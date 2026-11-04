@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// The screen the app opens on: what today asks for, the days in a row, how
@@ -16,6 +17,7 @@ struct HomeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Metrics.sectionSpacing) {
+                if let failure = store.inboxFailure { inboxFailure(failure) }
                 today
                 streak
                 activity
@@ -28,6 +30,41 @@ struct HomeView: View {
         }
         .navigationTitle(AppSection.home.title)
         .navigationSubtitle(profile.languagePair)
+    }
+
+    // MARK: - A package from the browser that did not open
+
+    /// One line, above everything else, until it is dismissed.
+    ///
+    /// The words that did come from the browser need no announcement — they
+    /// are simply in their deck. Only a package that did not make it is worth
+    /// saying, because nothing else would ever tell anybody it was lost.
+    private func inboxFailure(_ failure: LibraryStore.InboxFailure) -> some View {
+        GroupedRows {
+            GroupedRow(showsDivider: false) {
+                HStack(spacing: 10) {
+                    Image(systemName: "exclamationmark.triangle")
+                        .foregroundStyle(Palette.warning)
+                    Text("A package from the browser didn’t open: \(failure.reason)")
+                        .lineLimit(2)
+                        .help(failure.reason)
+                    Spacer(minLength: 8)
+                    if let file = failure.file {
+                        Button("Show in Finder") {
+                            NSWorkspace.shared.activateFileViewerSelecting([file])
+                        }
+                        .buttonStyle(.link)
+                    }
+                    Button {
+                        store.inboxFailure = nil
+                    } label: {
+                        Image(systemName: "xmark")
+                    }
+                    .buttonStyle(.borderless)
+                    .help("Dismiss")
+                }
+            }
+        }
     }
 
     // MARK: - Today

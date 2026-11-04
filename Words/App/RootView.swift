@@ -51,7 +51,9 @@ struct RootView: View {
             }
             clock.start()
             Speaker.warmUp()
-
+            // Last, so that packages waiting from the browser never hold up
+            // the window; they arrive while it is already up.
+            await store.watchInbox()
         }
         .sheet(item: $router.sheet) { route in
             sheet(for: route)
@@ -130,7 +132,10 @@ struct RootView: View {
 
         case .failed(let message):
             LibraryFailureState(message: message) {
-                Task { await store.load() }
+                Task {
+                    await store.load()
+                    await store.watchInbox()
+                }
             }
 
         case .ready:
