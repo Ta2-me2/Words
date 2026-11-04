@@ -38,6 +38,28 @@ final class LibraryStore {
     /// The save being written, or the last one written.
     private var writing: Task<Void, Never>?
 
+    // MARK: Packages from the browser
+
+    /// A package from the browser that would not open, for Home to say so.
+    struct InboxFailure: Equatable {
+        /// Why, in a few words.
+        var reason: String
+        /// Where the package was put: in `Inbox/Failed/`.
+        var file: URL?
+    }
+
+    /// The latest package from the browser that would not open, until it is
+    /// dismissed.
+    var inboxFailure: InboxFailure?
+
+    /// The folder being emptied, once `watchInbox` has been called.
+    private var inboxFolder: URL?
+    private var inboxWatcher: FolderWatcher?
+    /// The pass emptying the folder, while there is one.
+    private var collecting: Task<Void, Never>?
+    /// The folder changed while a pass was running: run another after it.
+    private var collectsAgain = false
+
     /// Long enough that typing a word does not write the file on every
     /// keystroke, short enough that closing the lid straight after an answer is
     /// safe.
@@ -91,7 +113,7 @@ final class LibraryStore {
     /// Saves run one after another: a save asked for while another is writing
     /// waits for it, then writes the library as it is by then. `writing` is the
     /// last of them, so anything that must not run in the middle of a write —
-    /// a package from the browser — can wait for it.
+    /// a package from the browser — can wait for it too.
     func saveNow() async {
         pendingSave?.cancel()
         pendingSave = nil
@@ -434,6 +456,109 @@ final class LibraryStore {
             }
         }
         return (added: plan.entries.count, filled: filled)
+    }
+
+    // MARK: - Packages from the browser
+
+    /// Starts taking packages out of `folder`: the ones already waiting, then
+    /// each one the browser adds while the app is open. Returns once the ones
+    /// already waiting are in.
+    ///
+    /// Only for a library that was really read. A package added to the empty
+    /// stand-in for a library that failed to open would be saved over the
+    /// real one.
+    func watchInbox(_ folder: URL = LibraryLocation.inboxURL) async {
+        guard loadState == .ready else { return }
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        if inboxFolder != folder {
+            inboxWatcher?.stop()
+            inboxFolder = folder
+            inboxWatcher = FolderWatcher(folder) { [weak self] in
+                guard let self else { return }
+                Task { await self.collectInbox() }
+            }
+        }
+        await collectInbox()
+    }
+
+    /// Imports every package waiting in the inbox, one at a time and in order
+    /// of name, and returns once there is nothing finished left in it.
+    ///
+    /// Asked while a pass is already running, it has that pass look again
+    /// when it is done, and waits for it: a package that lands in the middle
+    /// of a pass, or while the library is being written, is picked up rather
+    /// than lost.
+    func collectInbox() async {
+        if let running = collecting {
+            collectsAgain = true
+            await running.value
+            return
+        }
+        let pass = Task {
+            repeat {
+                self.collectsAgain = false
+                await self.collectOnce()
+            } while self.collectsAgain
+            // In the same breath as the last look, so that nobody can ask for
+            // another between the two and be told it was done.
+            self.collecting = nil
+        }
+        collecting = pass
+        await pass.value
+    }
+
+    private func collectOnce() async {
+        guard let folder = inboxFolder, loadState == .ready else { return }
+        for file in PackageInbox.pending(in: folder) {
+            // Never in the middle of a write: the import waits for the save
+            // in progress, and the save it asks for then waits for nobody.
+            await writing?.value
+            guard FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else { continue }
+            guard await takeIn(file, from: folder) else { return }
+        }
+    }
+
+    /// Imports one package from the inbox the way From Words would, with every
+    /// language sent where From Words would suggest. Returns false when the
+    /// pass should stop and try again later.
+    ///
+    /// The file is deleted only once the words are on the disk: a package
+    /// imported into memory and then lost to a crash before the save would be
+    /// a package gone. Left in place, it is read again next time, and adds
+    /// nothing it already added.
+    private func takeIn(_ file: URL, from folder: URL) async -> Bool {
+        let package: WordsPackage
+        do {
+            package = try WordsPackage(reading: file)
+        } catch {
+            setAside(file, in: folder, because: error.localizedDescription)
+            return true
+        }
+        guard !package.manifest.entries.isEmpty || !package.manifest.decks.isEmpty else {
+            setAside(file, in: folder, because: "There is nothing in it.")
+            return true
+        }
+
+        let destinations = Dictionary(
+            package.manifest.profiles.map { ($0.id, PackageImport.suggestedDestination(for: $0, in: library)) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let plan = PackageImport.plan(
+            package.manifest, into: library,
+            destinations: destinations,
+            mediaInPackage: package.mediaFiles
+        )
+        if !plan.isEmpty { await importPackage(package, applying: plan) }
+
+        await saveNow()
+        guard saveState == .saved else { return false }
+        try? FileManager.default.removeItem(at: file)
+        return true
+    }
+
+    private func setAside(_ file: URL, in folder: URL, because reason: String) {
+        let moved = PackageInbox.setAside(file, in: folder)
+        inboxFailure = InboxFailure(reason: reason, file: moved)
     }
 
     /// Fills a word in from a package. Returns whether anything changed.

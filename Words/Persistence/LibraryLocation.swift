@@ -37,4 +37,17 @@ nonisolated enum LibraryLocation {
     static var libraryURL: URL {
         folder.appending(path: libraryFilename)
     }
+
+    /// Packages from the browser, waiting to be read: the bridge puts them
+    /// here, and the app is the only one that takes them out. See
+    /// `PackageInbox`.
+    static let inboxFolder = "Inbox"
+
+    /// Packages from the browser that could not be read, kept for looking at.
+    static let failedFolder = "Failed"
+
+    /// `~/Library/Application Support/Words/Inbox`
+    static var inboxURL: URL {
+        folder.appending(path: inboxFolder, directoryHint: .isDirectory)
+    }
 }
