@@ -1011,3 +1011,15 @@ rather than a gap, and a language somebody adds marks none until it is told
 otherwise. Every rule that is written has checks behind it — what the mark
 looks like, whether it is spoken, and what the voice is handed — because a rule
 nobody has checked is worse than no rule.
+
+## The browser bridge
+
+`Words/Bridge/` holds what the native messaging host `words-bridge` runs: the
+framing (four bytes of length, then JSON) and a handler for `hello`, `snapshot`
+and `push`, written against Foundation alone so `Tests/run.sh` can exercise it.
+The host never writes `Library.json`: it reads it with a few small `Decodable`
+types of its own and drops `.wordspack` files into `Inbox/` through a `.tmp`
+name and a rename. `Bridge/main.swift` is the command-line entry point, and
+`Scripts/install-bridge.sh` builds it into `Words.app/Contents/MacOS/`, signs the
+app again ad hoc and writes the browser's permission file. The contract is
+`docs/BRIDGE.md` in the Words EX repository.

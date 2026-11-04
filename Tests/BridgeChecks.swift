@@ -1,0 +1,144 @@
+import Foundation
+
+// The broker Words EX talks to: framing, hello, snapshot, push. The same code
+// `words-bridge` runs, pointed at a folder of its own.
+
+func checkBridge() {
+    section("The browser bridge")
+
+    // MARK: Framing
+    let body = Data(#"{"v":1,"id":"a","op":"hello"}"#.utf8)
+    let framed = BridgeFrame.encode(body)
+    check("a frame is four bytes of length, then the JSON",
+          framed.count == 4 + body.count
+              && framed.prefix(4).withUnsafeBytes { $0.loadUnaligned(as: UInt32.self) } == UInt32(body.count)
+              && framed.dropFirst(4) == body)
+
+    var reader = BridgeFrameReader()
+    let two = framed + BridgeFrame.encode(Data("{}".utf8))
+    var got: [Data] = []
+    for byte in two { got += reader.feed(Data([byte])) ?? [] }
+    check("two frames arriving a byte at a time come out whole, in order",
+          got.count == 2 && got[0] == body && got[1] == Data("{}".utf8))
+
+    var lost = BridgeFrameReader()
+    check("a length nobody could mean ends the stream",
+          lost.feed(Data([0xFF, 0xFF, 0xFF, 0xFF])) == nil)
+
+    var reader2 = BridgeFrameReader()
+    let multi = BridgeFrame.encode(Data("é".utf8))
+    check("UTF-8 survives", reader2.feed(multi)?.first.flatMap { String(data: $0, encoding: .utf8) } == "é")
+
+    // MARK: A library on disk
+    let folder = FileManager.default.temporaryDirectory.appending(path: "bridge-checks-\(UUID().uuidString)")
+    try! FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let fixed = UUID(uuidString: "00000000-0000-0000-0000-0000000000AA")!
+    let handler = BridgeHandler(folder: folder, wordsVersion: "9.9.9", newID: { fixed })
+
+    func ask(_ json: String, _ handler: BridgeHandler = handler) -> [String: Any] {
+        let reply = handler.respond(to: Data(json.utf8))
+        return (try? JSONSerialization.jsonObject(with: reply)) as? [String: Any] ?? [:]
+    }
+    func code(_ reply: [String: Any]) -> String? { reply["code"] as? String }
+
+    check("no Library.json: hello says no-library", code(ask(#"{"v":1,"id":"1","op":"hello"}"#)) == "no-library")
+    check("no Library.json: snapshot says no-library", code(ask(#"{"v":1,"id":"1","op":"snapshot"}"#)) == "no-library")
+
+    var library = Library()
+    let english = LanguageProfile(name: "English", learningCode: "en", nativeCode: "ru")
+    let german = LanguageProfile(name: "Deutsch", learningCode: "de", nativeCode: "ru")
+    let englishForGermans = LanguageProfile(name: "English (de)", learningCode: "en", nativeCode: "de")
+    library.profiles = [english, german, englishForGermans]
+    let series = Deck(profileID: english.id, name: "Severance")
+    let other = Deck(profileID: german.id, name: "Haushalt")
+    library.decks = [series, other]
+    var word = Entry(profileID: english.id, term: "ajar", meaning: "приоткрытый")
+    word.deckID = series.id
+    var phrase = Entry(profileID: english.id, term: "Which one is it?", meaning: "Какой именно?")
+    phrase.kind = .phrase
+    library.entries = [
+        word, phrase,
+        Entry(profileID: german.id, term: "Brot", meaning: "хлеб"),
+        Entry(profileID: englishForGermans.id, term: "bread", meaning: "Brot"),
+    ]
+    let encoder = JSONEncoder()
+    encoder.dateEncodingStrategy = .iso8601
+    try! encoder.encode(library).write(to: folder.appending(path: "Library.json"))
+
+    // MARK: hello
+    let hello = ask(#"{"v":1,"id":"h1","op":"hello"}"#)
+    let value = hello["value"] as? [String: Any] ?? [:]
+    check("hello answers under the same id", hello["id"] as? String == "h1" && hello["ok"] as? Bool == true)
+    check("hello names the bridge, the app and the library",
+          value["bridge"] as? String == "1.0" && value["words"] as? String == "9.9.9"
+              && value["libraryID"] as? String == library.libraryID.uuidString)
+    check("changedAt is the time the file changed, to the second, in UTC",
+          (value["changedAt"] as? String)?.range(of: #"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$"#, options: .regularExpression) != nil)
+
+    // MARK: snapshot
+    let snapshot = ask(#"{"v":1,"id":"s1","op":"snapshot"}"#)["value"] as? [String: Any] ?? [:]
+    let profiles = snapshot["profiles"] as? [[String: Any]] ?? []
+    let decks = snapshot["decks"] as? [[String: Any]] ?? []
+    let entries = snapshot["entries"] as? [[String: Any]] ?? []
+    check("snapshot keeps only English learned from Russian",
+          profiles.count == 1 && profiles[0]["id"] as? String == english.id.uuidString
+              && profiles[0]["learningCode"] as? String == "en" && profiles[0]["nativeCode"] as? String == "ru")
+    check("and the decks of that profile", decks.count == 1 && decks[0]["name"] as? String == "Severance")
+    check("and its entries, in the shape of KnownPack",
+          entries.count == 2
+              && entries.contains { $0["term"] as? String == "ajar" && $0["deckID"] as? String == series.id.uuidString && $0["kind"] == nil }
+              && entries.contains { $0["term"] as? String == "Which one is it?" && $0["kind"] as? String == "phrase" && $0["deckID"] == nil })
+    check("nothing but those keys leaves the library",
+          Set(entries.flatMap(\.keys)).isSubset(of: ["profileID", "deckID", "term", "kind"]))
+
+    // MARK: Bad requests
+    check("a version nobody knows is refused as such", code(ask(#"{"v":2,"id":"x","op":"hello"}"#)) == "version")
+    check("a missing version too", code(ask(#"{"id":"x","op":"hello"}"#)) == "version")
+    check("an unknown operation is a bad request", code(ask(#"{"v":1,"id":"x","op":"launch"}"#)) == "bad-request")
+    check("so is something that is not JSON", code(ask("not json")) == "bad-request")
+    check("so is a request with no id", code(ask(#"{"v":1,"op":"hello"}"#)) == "bad-request")
+
+    try! Data("{ nope".utf8).write(to: folder.appending(path: "Library.json"))
+    check("a Library.json that cannot be read is io, not a crash", code(ask(#"{"v":1,"id":"x","op":"hello"}"#)) == "io")
+    try! encoder.encode(library).write(to: folder.appending(path: "Library.json"))
+
+    // MARK: push
+    let packURL = folder.appending(path: "pack.wordspack")
+    let writer = try! ZipWriter(creating: packURL)
+    try! writer.add("words.json", data: Data(#"{"format":1}"#.utf8))
+    try! writer.finish()
+    let pack = try! Data(contentsOf: packURL).base64EncodedString()
+
+    let inbox = folder.appending(path: "Inbox")
+    let pushed = ask(#"{"v":1,"id":"p1","op":"push","name":"S01E03","pack":"\#(pack)"}"#)
+    let queued = (pushed["value"] as? [String: Any])?["queued"] as? String
+    check("push answers with the name it queued", queued == "\(fixed.uuidString.lowercased()).wordspack")
+    check("and the package is in Inbox, byte for byte",
+          queued.flatMap { try? Data(contentsOf: inbox.appending(path: $0)) } == (try! Data(contentsOf: packURL)))
+    check("with no .tmp left behind",
+          ((try? FileManager.default.contentsOfDirectory(atPath: inbox.path)) ?? []).allSatisfy { !$0.hasSuffix(".tmp") })
+
+    let before = (try? FileManager.default.contentsOfDirectory(atPath: inbox.path)) ?? []
+    let plainZip = folder.appending(path: "other.zip")
+    let other2 = try! ZipWriter(creating: plainZip)
+    try! other2.add("notes.txt", data: Data("hi".utf8))
+    try! other2.finish()
+    let notPack = ask(#"{"v":1,"id":"p2","op":"push","name":"x","pack":"\#(try! Data(contentsOf: plainZip).base64EncodedString())"}"#)
+    check("a zip without words.json is refused", code(notPack) == "bad-request")
+    check("so is a file that is not a zip at all",
+          code(ask(#"{"v":1,"id":"p3","op":"push","name":"x","pack":"\#(Data("hello".utf8).base64EncodedString())"}"#)) == "bad-request")
+    check("and so is text that is not base64", code(ask(#"{"v":1,"id":"p4","op":"push","name":"x","pack":"***"}"#)) == "bad-request")
+    check("and a push with no pack", code(ask(#"{"v":1,"id":"p5","op":"push","name":"x"}"#)) == "bad-request")
+    let huge = String(repeating: "A", count: (BridgeHandler.maxPack / 3 + 1) * 4)
+    check("more than 60 MB is too-big", code(ask(#"{"v":1,"id":"p6","op":"push","name":"x","pack":"\#(huge)"}"#)) == "too-big")
+    check("and none of those left anything in Inbox",
+          ((try? FileManager.default.contentsOfDirectory(atPath: inbox.path)) ?? []).sorted() == before.sorted())
+
+    // MARK: Size
+    var big = library
+    for i in 0 ..< 20_000 { big.entries.append(Entry(profileID: english.id, term: "word number \(i) of many", meaning: "")) }
+    try! encoder.encode(big).write(to: folder.appending(path: "Library.json"))
+    check("a snapshot that would not fit in a megabyte says so instead of being cut off",
+          code(ask(#"{"v":1,"id":"b","op":"snapshot"}"#)) == "too-big")
+}

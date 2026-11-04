@@ -4,11 +4,11 @@
 
 ## Статус
 
-Текущий этап: **Мост 1** (спайк, вместе с этапом М1 Words EX). Перед ним закоммитить этап 0.
+Текущий этап: **Мост 1** (спайк, вместе с этапом М1 Words EX). Этап 0 закоммитили.
 
-- [~] 0. Правки импорта для Words EX — код и проверки готовы, **не закоммичены** (на 04.11.2026 лежат в рабочей копии)
+- [~] 0. Правки импорта для Words EX — код и проверки готовы, закоммичены 04.11.2026; ждёт ручной проверки (источник-ссылка открывает браузер)
 - [ ] Мост ([`../Words EX/docs/BRIDGE.md`](../../Words%20EX/docs/BRIDGE.md))
-  - [ ] Мост 1. Спайк
+  - [~] Мост 1. Спайк — код, скрипт и проверки готовы (04.11.2026); ждёт ручной проверки с браузером (см. «Итоги спайков»)
   - [ ] Мост 2. Посредник и «Подключить браузер»
   - [ ] Мост 3. `Inbox`: тихий импорт
   - [ ] Мост 4. Живая проверка вместе с Words EX
@@ -92,4 +92,47 @@
 
 ## Итоги спайков
 
-Пока нет.
+### Мост 1 (04.11.2026, сторона Words; авто готово, ручное ждёт)
+
+**Сделано.** Этап 0 закоммитили (одним коммитом: три правки сплетены в `Entry.swift`, `PackageImport.swift` и тестах, по одной их не разрезать). Посредник:
+- `Words/Bridge/BridgeFrame.swift` — кадры (4 байта длины в порядке машины + JSON; отказ от кадра > 96 МБ, ответ > 1 МБ заменяется ошибкой `too-big`);
+- `Words/Bridge/BridgeHandler.swift` — `hello`, `snapshot`, `push` по BRIDGE.md, сверено с `tools/fake-bridge/handle.ts` (те же коды и условия). Только Foundation + `ZipArchive`; `Library.json` читается своими маленькими `Decodable`, а не `Library` приложения — посредник переживает смену формата, пока на месте эти ключи;
+- `Bridge/main.swift` — цикл stdin→stdout, в stdout только кадры, версия Words — из `Info.plist` рядом;
+- `Tests/BridgeChecks.swift` (29 проверок, в `Tests/run.sh`): кадры по байту, `hello`, `snapshot` на образце (только `en → ru`, ровно ключи `KnownPack`), `push` (байт в байт, без `.tmp`, не-zip, не-base64, > 60 МБ, нет `words.json`), `version`, `bad-request`, `no-library`, нечитаемый файл (`io`), слишком большой снимок. `Tests/run.sh` зелёный (1993 строки вывода, `all checks passed`), `xcodebuild` Debug — `BUILD SUCCEEDED`.
+- `Scripts/install-bridge.sh [--app PATH] [--hosts-dir DIR]…` — собирает `words-bridge` в `Words.app/Contents/MacOS/`, переподписывает приложение ad hoc (`codesign --deep`, проверка `--strict` проходит), пишет `com.words.bridge.json` с абсолютным `path`. По умолчанию — папка Chrome; Dia — через `--hosts-dir`.
+- `Scripts/bridge-call.py` — ручной клиент: `hello` / `snapshot` / `push PACK` / `raw JSON` (кадрирует как браузер, печатает ответ).
+
+**Проверено руками через stdin** (на временной библиотеке `WORDS_DATA_FOLDER`, не на настоящей): `no-library` без файла; `hello` (`words: 1.1.0`, `changedAt` в UTC до секунды); `snapshot` — профили/колоды/записи, de-профиль отфильтрован, `kind: phrase` на месте; `push` — `<uuid>.wordspack` в `Inbox`, не-zip → `bad-request`; `v: 2` → `version`. Запуск посредника и ответ на `hello` — ≈ 30 мс (локально, не из браузера).
+
+**Что получилось по вопросам спайка (только то, что видно без браузера).**
+- Q5, размер: запись в `snapshot` ≈ 130 байт (два UUID по 36 + слово), так что 1 МБ — это ≈ 7 000 записей `en → ru`; при 20 000 посредник отвечает `too-big`, а не обрывает канал (проверка). Для библиотеки 5 000 слов хватает; **если нужно больше — страницы (`cursor`/`next`) в Мост 2**. Расширение этой ошибки пока не знает: сказать в М1b.
+- Q6, подпись: приложение остаётся `Signature=adhoc`, `codesign --verify --deep --strict` проходит после добавления файла. Карантина у локальной сборки нет; для копии из DMG (скачанной) Gatekeeper может отказать посреднику — проверить в М1b.
+- Q1 (запуск Chrome при закрытом Words), Q2 (Dia), Q3 (Chromium Playwright), Q4 — **не проверены**: нужен браузер, это М1b вместе с пользователем.
+
+**Не сделано / на заметку.**
+- `snapshot` отдаёт `decks {id, name}` без `parentID`: контракт его не знает. Колода «Сериал › S01E02» приходит как есть из поля `name`.
+- Посредник пока не входит в `Words.xcodeproj` (цель сделаем в Мост 2); сейчас его собирает скрипт, и **любая пересборка приложения xcodebuild стирает посредника** — запускать скрипт заново.
+- Проверка `.wordspack` — только «zip с `words.json`». Битый `words.json` поймает импорт Words (Мост 3, `Inbox/Failed`).
+- `Inbox` пока никто не разбирает (Мост 3): пакеты пробы копятся, удалить руками.
+
+**Ручная проверка (вместе с М1b Words EX), по шагам.**
+1. Собрать приложение и поставить посредника в Chrome:
+```bash
+xcodebuild -project Words.xcodeproj -scheme Words -configuration Debug -derivedDataPath build -skipPackagePluginValidation -skipMacroValidation build
+Scripts/install-bridge.sh
+```
+2. Проверить посредника без браузера (настоящая библиотека только читается; `push` положит файл в её `Inbox`, поэтому для него — временная папка):
+```bash
+B="build/Build/Products/Debug/Words.app/Contents/MacOS/words-bridge"
+Scripts/bridge-call.py "$B" hello
+Scripts/bridge-call.py "$B" snapshot
+WORDS_DATA_FOLDER=/tmp/words-probe Scripts/bridge-call.py "$B" hello   # no-library
+```
+3. Закрыть Words (`pkill -x Words`), в Chrome: «Настройки» → «Мост к Words (dev)» → `hello`, `snapshot`, `push`. Записать время первого и повторного `hello`; число слов и выражений в `snapshot` сверить с импортом файлом (этап 24). Вопросы 1, 4, 5.
+4. `push`: файл появился в `~/Library/Application Support/Words/Inbox/`. Удалить его руками (Мост 3 ещё не готов).
+5. Dia: найти её папку `NativeMessagingHosts` (кандидат — `~/Library/Application Support/Dia/User Data/NativeMessagingHosts`, это догадка), поставить: `Scripts/install-bridge.sh --hosts-dir "<папка>"`, повторить шаг 3. Записать, работает ли вообще (вопрос 2).
+6. Playwright Chromium (`--user-data-dir`): по М1a файл ищется в `<user-data-dir>/NativeMessagingHosts/` — поставить туда тем же `--hosts-dir` (вопрос 3).
+7. Gatekeeper (вопрос 6): то же из копии из DMG (`Scripts/make-dmg.sh`, поставить в `/Applications`, скрипт с `--app /Applications/Words.app`) — запустится ли посредник из браузера с карантином.
+8. После проверок: удалить `com.words.bridge.json` из папок, которые не нужны дальше.
+
+Этап **не закрыт**: ждёт ручной проверки и решения, идёт ли мост дальше сейчас или после v1 Words EX.

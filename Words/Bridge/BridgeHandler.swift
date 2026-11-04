@@ -1,0 +1,200 @@
+import Foundation
+
+/// What the broker answers, operation by operation: `docs/BRIDGE.md` in
+/// Words EX is the contract, and this follows it to the letter.
+///
+/// The broker never writes the library. It reads `Library.json`, which the app
+/// replaces atomically, so a read sees the old file or the new one and never
+/// half of either; and it puts packages into `Inbox/`, which the app empties.
+nonisolated struct BridgeHandler {
+
+    static let bridgeVersion = "1.0"
+    static let maxPack = 60 * 1024 * 1024
+
+    /// The folder the library lives in: `LibraryLocation.folder`, passed in so
+    /// the checks can use a folder of their own.
+    let folder: URL
+    let wordsVersion: String
+    var newID: @Sendable () -> UUID = { UUID() }
+
+    private var libraryURL: URL { folder.appending(path: "Library.json") }
+    private var inboxURL: URL { folder.appending(path: "Inbox", directoryHint: .isDirectory) }
+
+    // MARK: - One request
+
+    /// The bytes of the answer to the bytes of one request.
+    func respond(to body: Data) -> Data {
+        let reply = reply(to: body)
+        let data = (try? JSONSerialization.data(withJSONObject: reply, options: [.withoutEscapingSlashes])) ?? Data()
+        guard data.count <= BridgeFrame.maxReply else {
+            // Chrome would drop the connection on this; say why instead.
+            return Self.encode(Self.failure(id: reply["id"] as? String ?? "", code: "too-big",
+                                            error: "Ответ больше 1 МБ"))
+        }
+        return data
+    }
+
+    private func reply(to body: Data) -> [String: Any] {
+        guard let object = try? JSONSerialization.jsonObject(with: body),
+              let request = object as? [String: Any]
+        else { return Self.failure(id: "", code: "bad-request", error: "Запрос не разобран") }
+
+        let id = request["id"] as? String ?? ""
+        let op = request["op"] as? String ?? ""
+        guard !id.isEmpty, !op.isEmpty else {
+            return Self.failure(id: id, code: "bad-request", error: "Запрос не разобран")
+        }
+        // JSON numbers arrive as NSNumber: 1 and 1.0 are the same version.
+        guard let v = request["v"] as? NSNumber, v.intValue == 1, v.doubleValue == 1 else {
+            return Self.failure(id: id, code: "version",
+                                error: "Незнакомая версия протокола: \(request["v"].map { "\($0)" } ?? "нет")")
+        }
+
+        switch op {
+        case "hello": return hello(id: id)
+        case "snapshot": return snapshot(id: id)
+        case "push": return push(id: id, request: request)
+        default: return Self.failure(id: id, code: "bad-request", error: "Неизвестная операция: \(op)")
+        }
+    }
+
+    // MARK: - hello
+
+    private func hello(id: String) -> [String: Any] {
+        switch readLibrary() {
+        case .failure(let failure): return failure.reply(id: id)
+        case .success(let read):
+            return Self.success(id: id, [
+                "bridge": Self.bridgeVersion,
+                "words": wordsVersion,
+                "libraryID": read.library.libraryID,
+                "changedAt": read.changedAt,
+            ])
+        }
+    }
+
+    // MARK: - snapshot
+
+    private func snapshot(id: String) -> [String: Any] {
+        switch readLibrary() {
+        case .failure(let failure): return failure.reply(id: id)
+        case .success(let read):
+            // The shape of `KnownPack` in Words EX: English learned from
+            // Russian, the decks of those profiles, their words.
+            let profiles = read.library.profiles.filter { $0.learningCode == "en" && $0.nativeCode == "ru" }
+            let ids = Set(profiles.map(\.id))
+            return Self.success(id: id, [
+                "changedAt": read.changedAt,
+                "profiles": profiles.map { ["id": $0.id, "learningCode": $0.learningCode, "nativeCode": $0.nativeCode] },
+                "decks": read.library.decks.filter { ids.contains($0.profileID) }
+                    .map { ["id": $0.id, "name": $0.name] },
+                "entries": read.library.entries.filter { ids.contains($0.profileID) }.map { entry -> [String: Any] in
+                    var out: [String: Any] = ["profileID": entry.profileID, "term": entry.term]
+                    if let deck = entry.deckID { out["deckID"] = deck }
+                    if let kind = entry.kind { out["kind"] = kind }
+                    return out
+                },
+            ])
+        }
+    }
+
+    // MARK: - push
+
+    private func push(id: String, request: [String: Any]) -> [String: Any] {
+        guard request["name"] is String, let pack = request["pack"] as? String else {
+            return Self.failure(id: id, code: "bad-request", error: "Нужны name и pack")
+        }
+        // Base64 is four characters to three bytes: refuse before decoding what
+        // would be decoded only to be thrown away.
+        guard pack.utf8.count / 4 * 3 <= Self.maxPack else {
+            return Self.failure(id: id, code: "too-big", error: "Пакет больше 60 МБ")
+        }
+        guard let bytes = Data(base64Encoded: pack) else {
+            return Self.failure(id: id, code: "bad-request", error: "Это не пакет Words")
+        }
+        guard bytes.count <= Self.maxPack else {
+            return Self.failure(id: id, code: "too-big", error: "Пакет больше 60 МБ")
+        }
+        guard let zip = try? ZipArchive(data: bytes), zip.contains("words.json") else {
+            return Self.failure(id: id, code: "bad-request", error: "Это не пакет Words")
+        }
+
+        let name = "\(newID().uuidString.lowercased()).wordspack"
+        let final = inboxURL.appending(path: name)
+        let temporary = inboxURL.appending(path: "\(name).tmp")
+        do {
+            try FileManager.default.createDirectory(at: inboxURL, withIntermediateDirectories: true)
+            try bytes.write(to: temporary)
+            // Same folder, so the rename is atomic: the app sees the whole
+            // package under its final name or does not see it at all.
+            try FileManager.default.moveItem(at: temporary, to: final)
+        } catch {
+            try? FileManager.default.removeItem(at: temporary)
+            return Self.failure(id: id, code: "io", error: "Не удалось записать в Inbox: \(error.localizedDescription)")
+        }
+        return Self.success(id: id, ["queued": name])
+    }
+
+    // MARK: - The library, read
+
+    private struct Read {
+        var library: Stored
+        var changedAt: String
+    }
+
+    private enum ReadFailure: Error {
+        case missing
+        case unreadable(String)
+
+        func reply(id: String) -> [String: Any] {
+            switch self {
+            case .missing: BridgeHandler.failure(id: id, code: "no-library", error: "Words ещё не запускали")
+            case .unreadable(let why): BridgeHandler.failure(id: id, code: "io", error: "Library.json не читается: \(why)")
+            }
+        }
+    }
+
+    /// Only what the broker answers with. Its own small types rather than the
+    /// app's `Library`: the broker keeps working across the app's format
+    /// changes for as long as these few keys stay where they are.
+    private struct Stored: Decodable {
+        var libraryID: String
+        var profiles: [Profile]
+        var decks: [Deck]
+        var entries: [Entry]
+
+        struct Profile: Decodable { var id: String; var learningCode: String; var nativeCode: String }
+        struct Deck: Decodable { var id: String; var profileID: String; var name: String }
+        struct Entry: Decodable { var profileID: String; var deckID: String?; var term: String; var kind: String? }
+    }
+
+    private func readLibrary() -> Result<Read, ReadFailure> {
+        guard FileManager.default.fileExists(atPath: libraryURL.path) else { return .failure(.missing) }
+        do {
+            let data = try Data(contentsOf: libraryURL)
+            let stored = try JSONDecoder().decode(Stored.self, from: data)
+            let modified = try libraryURL.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate ?? Date()
+            return .success(Read(library: stored, changedAt: Self.stamp(modified)))
+        } catch {
+            return .failure(.unreadable(error.localizedDescription))
+        }
+    }
+
+    // MARK: - Envelopes
+
+    static func stamp(_ date: Date) -> String {
+        date.formatted(.iso8601.year().month().day().time(includingFractionalSeconds: false).timeZone(separator: .omitted))
+    }
+
+    static func success(id: String, _ value: [String: Any]) -> [String: Any] {
+        ["v": 1, "id": id, "ok": true, "value": value]
+    }
+
+    static func failure(id: String, code: String, error: String) -> [String: Any] {
+        ["v": 1, "id": id, "ok": false, "code": code, "error": error]
+    }
+
+    private static func encode(_ object: [String: Any]) -> Data {
+        (try? JSONSerialization.data(withJSONObject: object)) ?? Data()
+    }
+}
