@@ -559,7 +559,9 @@ One JSON file at `~/Library/Application Support/Words/Library.json`, written by
 an actor through a temporary file and an atomic replace. A file that cannot be
 decoded is moved aside intact, never overwritten. `LibraryStore` holds the one
 in-memory copy, autosaves 800 ms after the last change, and saves immediately
-when a session ends or the app quits.
+when a session ends or the app quits. Saves run one after another: one asked
+for while another is writing waits for it, and the store keeps the task of the
+write in flight so that other work (the inbox, below) can wait for it too.
 
 ### Anki
 
@@ -1023,3 +1025,20 @@ name and a rename. `Bridge/main.swift` is the command-line entry point, and
 `Scripts/install-bridge.sh` builds it into `Words.app/Contents/MacOS/`, signs the
 app again ad hoc and writes the browser's permission file. The contract is
 `docs/BRIDGE.md` in the Words EX repository.
+
+The app empties `Inbox/` itself (`LibraryStore.watchInbox`, `PackageInbox`).
+Once the library has been read — never while it failed to load, or the empty
+stand-in would be saved over it — the store takes in whatever is waiting and
+then watches the folder with a `DispatchSource`, so a package the bridge renames
+into place arrives while the window is open. Packages go in one at a time, in
+order of file name, and never in the middle of a save. Each is read with
+`WordsPackage` and planned with `PackageImport` exactly as From Words would,
+with every language sent where From Words would suggest (the same pair of
+languages, or a new one), and with no preview: duplicates are filled in, not
+repeated, so the same package twice adds nothing. The file is deleted only once
+the save holding its words has landed; if that save fails the file stays and is
+read again next time. A file that does not open goes to `Inbox/Failed/` under a
+name that overwrites nothing, the library untouched, and `inboxFailure` puts
+one line on Home with Show in Finder. `.tmp` files are the bridge's, still being
+written, and are left alone. Requests to collect while a pass is running are
+folded into that pass, which looks again before it ends.
