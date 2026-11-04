@@ -78,6 +78,21 @@ func checkInbox() async {
           LibraryLocation.inboxURL.deletingLastPathComponent() == LibraryLocation.libraryURL.deletingLastPathComponent())
     check("and is called Inbox", LibraryLocation.inboxURL.lastPathComponent == "Inbox")
 
+    section("Inbox: order is the order of names, not of dates")
+
+    // Written in the wrong order and dated the wrong way round: the name says
+    // which was asked for first.
+    let ordered = root.appending(path: "Ordered", directoryHint: .isDirectory)
+    try! fileManager.createDirectory(at: ordered, withIntermediateDirectories: true)
+    let late = ordered.appending(path: "1793793600500-\(UUID().uuidString.lowercased()).wordspack")
+    let early = ordered.appending(path: "1793793600100-\(UUID().uuidString.lowercased()).wordspack")
+    try! Data("late".utf8).write(to: late)
+    try! Data("early".utf8).write(to: early)
+    try! fileManager.setAttributes([.modificationDate: Date(timeIntervalSince1970: 1_000)], ofItemAtPath: late.path)
+    try! fileManager.setAttributes([.modificationDate: Date(timeIntervalSince1970: 2_000)], ofItemAtPath: early.path)
+    check("the file with the smaller time in its name comes first, whatever its date",
+          PackageInbox.pending(in: ordered).map(\.lastPathComponent) == [early.lastPathComponent, late.lastPathComponent])
+
     section("Inbox: two packages in a row")
 
     let libraryURL = root.appending(path: "Library.json")

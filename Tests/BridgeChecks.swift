@@ -34,7 +34,8 @@ func checkBridge() {
     try! FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: folder) }
     let fixed = UUID(uuidString: "00000000-0000-0000-0000-0000000000AA")!
-    let handler = BridgeHandler(folder: folder, wordsVersion: "9.9.9", newID: { fixed })
+    let written = Date(timeIntervalSince1970: 1_793_793_600.1239)
+    let handler = BridgeHandler(folder: folder, wordsVersion: "9.9.9", newID: { fixed }, now: { written })
 
     func ask(_ json: String, _ handler: BridgeHandler = handler) -> [String: Any] {
         let reply = handler.respond(to: Data(json.utf8))
@@ -113,7 +114,14 @@ func checkBridge() {
     let inbox = folder.appending(path: "Inbox")
     let pushed = ask(#"{"v":1,"id":"p1","op":"push","name":"S01E03","pack":"\#(pack)"}"#)
     let queued = (pushed["value"] as? [String: Any])?["queued"] as? String
-    check("push answers with the name it queued", queued == "\(fixed.uuidString.lowercased()).wordspack")
+    check("push answers with the name it queued: milliseconds, a dash, the uuid",
+          queued == "1793793600123-\(fixed.uuidString.lowercased()).wordspack")
+    check("the milliseconds are thirteen digits even for a date near 1970",
+          BridgeHandler.inboxName(at: Date(timeIntervalSince1970: 5), id: fixed, extension: "wordspack")
+              == "0000000005000-\(fixed.uuidString.lowercased()).wordspack")
+    check("and a later time sorts after an earlier one, as names",
+          BridgeHandler.inboxName(at: Date(timeIntervalSince1970: 1_793_793_600.5), id: UUID(), extension: "wordsremove")
+              > BridgeHandler.inboxName(at: Date(timeIntervalSince1970: 999_999_999.9), id: UUID(), extension: "wordspack"))
     check("and the package is in Inbox, byte for byte",
           queued.flatMap { try? Data(contentsOf: inbox.appending(path: $0)) } == (try! Data(contentsOf: packURL)))
     check("with no .tmp left behind",

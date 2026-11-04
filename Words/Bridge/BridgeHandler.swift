@@ -16,6 +16,8 @@ nonisolated struct BridgeHandler {
     let folder: URL
     let wordsVersion: String
     var newID: @Sendable () -> UUID = { UUID() }
+    /// The time a file is written, for its name: the checks set their own.
+    var now: @Sendable () -> Date = { Date() }
 
     private var libraryURL: URL { folder.appending(path: "Library.json") }
     private var inboxURL: URL { folder.appending(path: "Inbox", directoryHint: .isDirectory) }
@@ -119,14 +121,29 @@ nonisolated struct BridgeHandler {
             return Self.failure(id: id, code: "bad-request", error: "Это не пакет Words")
         }
 
-        let name = "\(newID().uuidString.lowercased()).wordspack"
+        return queue(bytes, as: "wordspack", id: id)
+    }
+
+    /// `<ms>-<uuid>.<extension>`: the time the file is written, in milliseconds
+    /// since 1970 and thirteen digits long, then the uuid for two files in one
+    /// millisecond. The app takes the inbox in order of name, so what the
+    /// browser asked for first is done first.
+    static func inboxName(at date: Date, id: UUID, extension ext: String) -> String {
+        let milliseconds = Int((date.timeIntervalSince1970 * 1000).rounded(.down))
+        return "\(String(format: "%013ld", milliseconds))-\(id.uuidString.lowercased()).\(ext)"
+    }
+
+    /// Puts a file into `Inbox/` under a name of the kind above, through
+    /// `.tmp` and a rename, and answers with the name.
+    private func queue(_ bytes: Data, as ext: String, id: String) -> [String: Any] {
+        let name = Self.inboxName(at: now(), id: newID(), extension: ext)
         let final = inboxURL.appending(path: name)
         let temporary = inboxURL.appending(path: "\(name).tmp")
         do {
             try FileManager.default.createDirectory(at: inboxURL, withIntermediateDirectories: true)
             try bytes.write(to: temporary)
             // Same folder, so the rename is atomic: the app sees the whole
-            // package under its final name or does not see it at all.
+            // file under its final name or does not see it at all.
             try FileManager.default.moveItem(at: temporary, to: final)
         } catch {
             try? FileManager.default.removeItem(at: temporary)
