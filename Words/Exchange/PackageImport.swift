@@ -369,7 +369,7 @@ nonisolated enum PackageImport {
 
     /// Words are the same word whatever the case and whatever the accents did
     /// on the way through somebody else's keyboard.
-    private static func key(_ term: String) -> String {
+    static func key(_ term: String) -> String {
         term.trimmingCharacters(in: .whitespacesAndNewlines)
             .folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
     }

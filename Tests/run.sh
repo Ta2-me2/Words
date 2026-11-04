@@ -19,7 +19,7 @@ swiftc -swift-version 6 -default-isolation MainActor -O \
   SchedulerChecks.swift QueueChecks.swift PromptChecks.swift AssistantChecks.swift PracticeOptionChecks.swift StreakChecks.swift LimitChecks.swift LibraryChecks.swift \
   DeckChecks.swift InsightsChecks.swift ActivityLayoutChecks.swift ImportChecks.swift PracticeChecks.swift \
   SessionChecks.swift EndlessChecks.swift AudioChecks.swift AssociationChecks.swift AnkiChecks.swift GameChecks.swift \
-  PersistenceChecks.swift StoreChecks.swift InboxChecks.swift ExchangeChecks.swift EntryFieldChecks.swift BridgeChecks.swift BrowserConnectionChecks.swift DictationChecks.swift SentenceChecks.swift RetentionChecks.swift LanguageChecks.swift GreetingChecks.swift main.swift \
+  PersistenceChecks.swift StoreChecks.swift InboxChecks.swift RemovalChecks.swift ExchangeChecks.swift EntryFieldChecks.swift BridgeChecks.swift BrowserConnectionChecks.swift DictationChecks.swift SentenceChecks.swift RetentionChecks.swift LanguageChecks.swift GreetingChecks.swift main.swift \
   -o /tmp/words-modelchecks
 
 /tmp/words-modelchecks

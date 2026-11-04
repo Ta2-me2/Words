@@ -3,7 +3,7 @@ import Foundation
 /// A package the way Words EX sends one through the bridge: an English → Russian
 /// language, a show with one episode inside it, and the words of that episode.
 /// Every call is a different library, as every push is a fresh export.
-private func inboxPackage(_ words: [(String, String)], episode: String, at url: URL) {
+func inboxPackage(_ words: [(String, String)], episode: String, at url: URL) {
     var theirs = Library()
     let profile = LanguageProfile(name: "English", learningCode: "en", nativeCode: "ru")
     theirs.upsert(profile)
@@ -21,7 +21,7 @@ private func inboxPackage(_ words: [(String, String)], episode: String, at url: 
 }
 
 /// The way the bridge finishes a package: written under `.tmp`, then renamed.
-private func deliver(_ package: URL, to inbox: URL, as name: String) {
+func deliver(_ package: URL, to inbox: URL, as name: String) {
     let temporary = inbox.appending(path: "\(name).tmp")
     try! FileManager.default.copyItem(at: package, to: temporary)
     try! FileManager.default.moveItem(at: temporary, to: inbox.appending(path: name))

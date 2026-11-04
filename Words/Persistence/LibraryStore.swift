@@ -527,6 +527,9 @@ final class LibraryStore {
     /// a package gone. Left in place, it is read again next time, and adds
     /// nothing it already added.
     private func takeIn(_ file: URL, from folder: URL) async -> Bool {
+        if file.pathExtension == PackageInbox.removalExtension {
+            return await carryOut(file, from: folder)
+        }
         let package: WordsPackage
         do {
             package = try WordsPackage(reading: file)
@@ -552,6 +555,29 @@ final class LibraryStore {
 
         await saveNow()
         guard saveState == .saved else { return false }
+        try? FileManager.default.removeItem(at: file)
+        return true
+    }
+
+    /// Does what a `.wordsremove` asks, the way a package is imported: in
+    /// memory, then saved, and only then is the file deleted. Asked again it
+    /// finds nothing left to remove.
+    private func carryOut(_ file: URL, from folder: URL) async -> Bool {
+        let request: BrowserRemoval
+        do {
+            request = try BrowserRemoval(reading: file)
+        } catch {
+            setAside(file, in: folder, because: error.localizedDescription)
+            return true
+        }
+        // Nothing to remove is nothing to save: the file goes, and the disk
+        // is not written for a request that changed nothing.
+        var changed = library
+        if request.apply(to: &changed) > 0 {
+            update { $0 = changed }
+            await saveNow()
+            guard saveState == .saved else { return false }
+        }
         try? FileManager.default.removeItem(at: file)
         return true
     }
