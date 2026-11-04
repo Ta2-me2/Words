@@ -144,6 +144,7 @@ func checkBridge() {
           ((try? FileManager.default.contentsOfDirectory(atPath: inbox.path)) ?? []).sorted() == before.sorted())
 
     // MARK: remove
+    let libraryBytes = try? Data(contentsOf: folder.appending(path: "Library.json"))
     let item = #"{"learningCode":"en","nativeCode":"ru","deck":"Severance › S01E03","term":"run"}"#
     let removed = ask(#"{"v":1,"id":"r1","op":"remove","items":[\#(item)]}"#)
     let removedName = (removed["value"] as? [String: Any])?["queued"] as? String
@@ -157,7 +158,7 @@ func checkBridge() {
     check("with no .tmp left behind",
           ((try? FileManager.default.contentsOfDirectory(atPath: inbox.path)) ?? []).allSatisfy { !$0.hasSuffix(".tmp") })
     check("remove does not touch the library",
-          (try? Data(contentsOf: folder.appending(path: "Library.json"))) == (try? encoder.encode(library)))
+          libraryBytes != nil && (try? Data(contentsOf: folder.appending(path: "Library.json"))) == libraryBytes)
 
     let afterRemove = ((try? FileManager.default.contentsOfDirectory(atPath: inbox.path)) ?? []).sorted()
     func refused(_ items: String) -> Bool {
