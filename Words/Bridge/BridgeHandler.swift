@@ -56,6 +56,7 @@ nonisolated struct BridgeHandler {
         case "hello": return hello(id: id)
         case "snapshot": return snapshot(id: id)
         case "push": return push(id: id, request: request)
+        case "remove": return remove(id: id, request: request)
         default: return Self.failure(id: id, code: "bad-request", error: "Неизвестная операция: \(op)")
         }
     }
@@ -122,6 +123,39 @@ nonisolated struct BridgeHandler {
         }
 
         return queue(bytes, as: "wordspack", id: id)
+    }
+
+    // MARK: - remove
+
+    static let maxRemovals = 200
+
+    /// Takes a word back that the browser added. The broker only writes the
+    /// request down; the app, which alone writes the library, decides what
+    /// may go (`BrowserRemoval`).
+    private func remove(id: String, request: [String: Any]) -> [String: Any] {
+        guard let raw = request["items"] as? [Any], !raw.isEmpty, raw.count <= Self.maxRemovals else {
+            return Self.failure(id: id, code: "bad-request", error: "items — непустой список, не больше \(Self.maxRemovals) записей")
+        }
+        var items: [[String: String]] = []
+        for element in raw {
+            guard let fields = element as? [String: Any] else {
+                return Self.failure(id: id, code: "bad-request", error: "Запись списка — не объект")
+            }
+            var item: [String: String] = [:]
+            for key in ["learningCode", "nativeCode", "deck", "term"] {
+                guard let value = fields[key] as? String, !value.isEmpty else {
+                    return Self.failure(id: id, code: "bad-request", error: "Нужны непустые learningCode, nativeCode, deck и term")
+                }
+                item[key] = value
+            }
+            items.append(item)
+        }
+        guard let body = try? JSONSerialization.data(
+            withJSONObject: ["v": 1, "items": items] as [String: Any], options: [.sortedKeys, .withoutEscapingSlashes]
+        ) else {
+            return Self.failure(id: id, code: "bad-request", error: "Запрос не разобран")
+        }
+        return queue(body, as: "wordsremove", id: id)
     }
 
     /// `<ms>-<uuid>.<extension>`: the time the file is written, in milliseconds

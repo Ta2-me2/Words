@@ -143,6 +143,52 @@ func checkBridge() {
     check("and none of those left anything in Inbox",
           ((try? FileManager.default.contentsOfDirectory(atPath: inbox.path)) ?? []).sorted() == before.sorted())
 
+    // MARK: remove
+    let item = #"{"learningCode":"en","nativeCode":"ru","deck":"Severance › S01E03","term":"run"}"#
+    let removed = ask(#"{"v":1,"id":"r1","op":"remove","items":[\#(item)]}"#)
+    let removedName = (removed["value"] as? [String: Any])?["queued"] as? String
+    check("remove answers with the name it queued, ending in .wordsremove",
+          removedName == "1793793600123-\(fixed.uuidString.lowercased()).wordsremove")
+    let removedBody = removedName.flatMap { try? Data(contentsOf: inbox.appending(path: $0)) }
+        .flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
+    check("and the file says v 1 and the items, as they came",
+          removedBody?["v"] as? Int == 1
+              && (removedBody?["items"] as? [[String: String]]) == [["learningCode": "en", "nativeCode": "ru", "deck": "Severance › S01E03", "term": "run"]])
+    check("with no .tmp left behind",
+          ((try? FileManager.default.contentsOfDirectory(atPath: inbox.path)) ?? []).allSatisfy { !$0.hasSuffix(".tmp") })
+    check("remove does not touch the library",
+          (try? Data(contentsOf: folder.appending(path: "Library.json"))) == (try? encoder.encode(library)))
+
+    let afterRemove = ((try? FileManager.default.contentsOfDirectory(atPath: inbox.path)) ?? []).sorted()
+    func refused(_ items: String) -> Bool {
+        code(ask(#"{"v":1,"id":"r","op":"remove"\#(items)}"#)) == "bad-request"
+    }
+    check("remove without items is bad-request", refused(""))
+    check("so is items that is not a list", refused(#","items":"run""#))
+    check("so is an empty list", refused(#","items":[]"#))
+    check("so is a list of things that are not objects", refused(#","items":["run"]"#))
+    for field in ["learningCode", "nativeCode", "deck", "term"] {
+        var fields = ["learningCode": "en", "nativeCode": "ru", "deck": "Severance › S01E03", "term": "run"]
+        fields[field] = nil
+        let missing = String(data: try! JSONSerialization.data(withJSONObject: fields), encoding: .utf8)!
+        check("an item with no \(field) is bad-request", refused(#","items":[\#(missing)]"#))
+        fields[field] = ""
+        let empty = String(data: try! JSONSerialization.data(withJSONObject: fields), encoding: .utf8)!
+        check("an item with an empty \(field) is bad-request", refused(#","items":[\#(empty)]"#))
+    }
+    check("so is an item whose field is not a string",
+          refused(#","items":[{"learningCode":"en","nativeCode":"ru","deck":"A","term":5}]"#))
+    let many = Array(repeating: item, count: 200).joined(separator: ",")
+    // Another uuid, so that its file does not take the name of the first one.
+    let another = BridgeHandler(folder: folder, wordsVersion: "9.9.9",
+                                newID: { UUID(uuidString: "00000000-0000-0000-0000-0000000000BB")! }, now: { written })
+    check("two hundred items are fine", ask(#"{"v":1,"id":"r2","op":"remove","items":[\#(many)]}"#, another)["ok"] as? Bool == true)
+    check("two hundred and one are not", refused(#","items":[\#(many),\#(item)]"#))
+    check("remove with another v is version",
+          code(ask(#"{"v":2,"id":"r3","op":"remove","items":[\#(item)]}"#)) == "version")
+    let afterAll = ((try? FileManager.default.contentsOfDirectory(atPath: inbox.path)) ?? []).sorted()
+    check("the refused ones left nothing in Inbox (only the 200 that were fine)", afterAll.count == afterRemove.count + 1 && Set(afterRemove).isSubset(of: Set(afterAll)))
+
     // MARK: Size
     var big = library
     for i in 0 ..< 20_000 { big.entries.append(Entry(profileID: english.id, term: "word number \(i) of many", meaning: "")) }
