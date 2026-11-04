@@ -12,7 +12,7 @@ final class PackageImportModel {
         case empty
         case read(WordsPackage)
         case importing
-        case added(words: Int, duplicates: Int, languages: [String])
+        case added(words: Int, filled: Int, duplicates: Int, languages: [String])
         case failed(String, String?)
     }
 
@@ -154,15 +154,22 @@ final class PackageImportModel {
         // Read before the import, because a language made by it does not exist
         // in the library yet and one it went into is about to have more words.
         let landed = languages(of: plan, in: store.library)
-        let words = await store.importPackage(package, applying: plan)
-        state = .added(words: words, duplicates: plan.duplicates, languages: landed)
+        let outcome = await store.importPackage(package, applying: plan)
+        state = .added(words: outcome.added, filled: outcome.filled,
+                       duplicates: plan.duplicates, languages: landed)
     }
 
     /// The languages the words ended up in, named, so that somebody who sent
     /// six words into a language they are not looking at is told which.
+    ///
+    /// The words filled in are in here too: a package that adds nothing and
+    /// only fills gaps still happened somewhere, and that somewhere is worth
+    /// naming.
     private func languages(of plan: PackageImport.Plan, in library: Library) -> [String] {
         var names: [String] = []
-        for id in Set(plan.entries.map(\.profileID)) {
+        let touched = Set(plan.entries.map(\.profileID))
+            .union(plan.updates.compactMap { library.entry(id: $0.id)?.profileID })
+        for id in touched {
             if let made = plan.profiles.first(where: { $0.id == id }) {
                 names.append(made.name)
             } else if let mine = library.profile(id: id) {

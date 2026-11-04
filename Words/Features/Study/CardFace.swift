@@ -122,6 +122,27 @@ struct CardFace<BeforeAnswer: View, AfterAnswer: View>: View {
                         .textSelection(.enabled)
                         .layoutValue(key: MayOverflow.self, value: true)
                 }
+
+                // Where the word was picked up, under everything it means. A
+                // line of its own, and scrollable like the note, so that the
+                // name of a two-hour film cannot take height from the photo.
+                // Only an address the app would open is made into a link; the
+                // rest is a label, because the package it came from is
+                // somebody else's file.
+                if let source = entry.source, !source.label.isEmpty {
+                    Group {
+                        if let link = source.link {
+                            Link(source.label, destination: link)
+                        } else {
+                            Text(source.label)
+                                .textSelection(.enabled)
+                        }
+                    }
+                    .font(.caption)
+                    .foregroundStyle(Palette.tertiaryText)
+                    .multilineTextAlignment(.center)
+                    .layoutValue(key: MayOverflow.self, value: true)
+                }
             }
         }
     }

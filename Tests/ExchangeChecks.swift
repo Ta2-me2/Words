@@ -290,3 +290,176 @@ func checkExchange() {
     check("and says to update rather than blaming the file",
           explained.contains("newer version") && !explained.contains("damaged"))
 }
+
+/// A word the language already has is never replaced — but a package may fill
+/// in what is empty on it. Everything here is the one rule said about a
+/// different field.
+func checkFillingIn() {
+    section("Filling in a word already here")
+
+    let day = moment(2026, 6, 1, 9)
+    var ours = Library()
+    let mine = LanguageProfile(name: "German", learningCode: "de", nativeCode: "en")
+    ours.upsert(mine)
+    let shelf = Deck(profileID: mine.id, name: "A1", createdAt: day)
+    ours.upsert(shelf)
+
+    // Nothing but the word and what it means.
+    var bare = Entry(profileID: mine.id, deckID: shelf.id, term: "wiederholen", meaning: "to repeat",
+                     note: "mine to keep", createdAt: day)
+    bare.cards[0].scheduling.intervalDays = 47
+    bare.cards[0].scheduling.dueDate = day.addingTimeInterval(86_400 * 47)
+    // An example of its own, and no translation under it.
+    let written = Entry(profileID: mine.id, term: "sagen", meaning: "to say",
+                        example: "Ich sage es dir.", createdAt: day)
+    // The same sentence the package carries, spelled differently.
+    let echoed = Entry(profileID: mine.id, term: "hören", meaning: "to hear",
+                       example: "Hören Sie das?", exampleTranslation: "Can you hear that?", createdAt: day)
+    // A recording of its own already.
+    let voiced = Entry(profileID: mine.id, term: "sehen", meaning: "to see",
+                       audio: AudioClip(file: "Media/mine.m4a", source: .recorded), createdAt: day)
+    for entry in [bare, written, echoed, voiced] { ours.upsert(entry) }
+
+    let theirProfile = LanguageProfile(name: "Deutsch", learningCode: "de", nativeCode: "en")
+    let source = EntrySource(label: "Friends S02E05 · 12:34", url: "https://example.com/watch?t=754")
+    let sent = [
+        Entry(profileID: theirProfile.id, term: "wiederholen", meaning: "to say once more",
+              example: "Könnten Sie das wiederholen?", exampleTranslation: "Could you repeat that?",
+              note: "theirs", audio: AudioClip(file: "Media/rep-word.m4a", source: .imported),
+              exampleAudio: AudioClip(file: "Media/rep.m4a", source: .imported), source: source),
+        Entry(profileID: theirProfile.id, term: "sagen", meaning: "to tell",
+              example: "Sag es noch einmal.", exampleTranslation: "Say it again.",
+              exampleAudio: AudioClip(file: "Media/sagen.m4a", source: .imported), source: source),
+        // The same sentence, with the spacing and capitals of somebody else.
+        Entry(profileID: theirProfile.id, term: "hören", meaning: "to listen",
+              example: "  hören sie DAS?  ", exampleTranslation: "их перевод",
+              exampleAudio: AudioClip(file: "Media/hoeren.m4a", source: .imported), source: source),
+        Entry(profileID: theirProfile.id, term: "sehen", meaning: "to watch",
+              audio: AudioClip(file: "Media/sehen.m4a", source: .imported), source: source)
+    ]
+    let manifest = PackageManifest(
+        createdBy: "Words checks", includesProgress: false,
+        profiles: [theirProfile], decks: [], entries: sent
+    )
+    let packed: Set<String> = ["Media/rep.m4a", "Media/rep-word.m4a", "Media/sagen.m4a",
+                               "Media/hoeren.m4a", "Media/sehen.m4a"]
+
+    var plan = PackageImport.plan(
+        manifest, into: ours,
+        destinations: [theirProfile.id: .existing(mine.id)],
+        mediaInPackage: packed
+    )
+
+    check("a word already here is still not added again", plan.entries.isEmpty)
+    check("and is still counted as one that was here", plan.duplicates == 4)
+
+    let forBare = plan.updates.first { $0.id == bare.id }
+    check("an empty example is filled from the package", forBare?.example == "Könnten Sie das wiederholen?")
+    check("and its translation comes with it", forBare?.exampleTranslation == "Could you repeat that?")
+    check("the voice saying that sentence comes too", forBare?.exampleAudio != nil)
+    check("so does a recording of the word itself", forBare?.audio != nil)
+    check("and where it was all picked up", forBare?.source?.label == "Friends S02E05 · 12:34")
+
+    let forWritten = plan.updates.first { $0.id == written.id }
+    check("a word with an example of its own is left entirely alone", forWritten == nil)
+
+    let forEchoed = plan.updates.first { $0.id == echoed.id }
+    check("the same sentence written differently keeps the learner's wording", forEchoed?.example == nil)
+    check("but gains the voice that says it", forEchoed?.exampleAudio != nil)
+    check("and the source, because something of the package's is now on the card",
+          forEchoed?.source != nil)
+
+    let forVoiced = plan.updates.first { $0.id == voiced.id }
+    check("a word that already has a recording gains nothing", forVoiced == nil)
+    check("and the recording it would have had is not promised a place",
+          !plan.media.values.contains { $0.contains("sehen") } && plan.media["Media/sehen.m4a"] == nil)
+    check("only the files actually being attached are", plan.media.count == 3)
+    check("the one belonging to a sentence nobody took is not",
+          plan.media["Media/sagen.m4a"] == nil)
+
+    check("a package that only fills words in is still worth opening", !plan.isEmpty)
+
+    section("What filling in may never touch")
+
+    // The shape of the update is the guarantee: there is no field in it for a
+    // meaning, a note, a deck or a card, so no import can reach them.
+    var applied = ours
+    for change in plan.updates {
+        guard let index = applied.entries.firstIndex(where: { $0.id == change.id }) else { continue }
+        if let example = change.example, applied.entries[index].example.isEmpty {
+            applied.entries[index].example = example
+            applied.entries[index].exampleTranslation = change.exampleTranslation ?? ""
+        }
+        if let clip = change.exampleAudio, applied.entries[index].exampleAudio == nil {
+            applied.entries[index].exampleAudio = clip
+        }
+        if let clip = change.audio, applied.entries[index].audio == nil {
+            applied.entries[index].audio = clip
+        }
+        if let source = change.source, applied.entries[index].source == nil {
+            applied.entries[index].source = source
+        }
+    }
+
+    let filledBare = applied.entry(id: bare.id)
+    check("the meaning stays the learner's", filledBare?.meaning == "to repeat")
+    check("so does the note", filledBare?.note == "mine to keep")
+    check("and the deck it was filed in", filledBare?.deckID == shelf.id)
+    check("the schedule is exactly the one it had",
+          filledBare?.cards == bare.cards)
+    check("a word that already had a recording still has its own",
+          applied.entry(id: voiced.id)?.audio?.file == "Media/mine.m4a")
+    check("and the one with its own example still reads its own",
+          applied.entry(id: written.id)?.example == "Ich sage es dir.")
+    check("with no translation put under it from somewhere else",
+          applied.entry(id: written.id)?.exampleTranslation.isEmpty == true)
+
+    let again = PackageImport.plan(
+        manifest, into: applied,
+        destinations: [theirProfile.id: .existing(mine.id)],
+        mediaInPackage: packed
+    )
+    check("opening the same package a second time fills nothing in", again.updates.isEmpty)
+    check("and asks for no files", again.media.isEmpty)
+    check("so there is nothing left to do with it", again.isEmpty)
+
+    section("A clip that was not packed")
+
+    plan = PackageImport.plan(
+        manifest, into: ours,
+        destinations: [theirProfile.id: .existing(mine.id)],
+        mediaInPackage: packed.subtracting(["Media/rep.m4a"])
+    )
+    let partial = plan.updates.first { $0.id == bare.id }
+    check("the sentence still arrives", partial?.example == "Könnten Sie das wiederholen?")
+    check("without a voice that is not in the package", partial?.exampleAudio == nil)
+    check("and nothing is promised for it", plan.media["Media/rep.m4a"] == nil)
+
+    section("One file, two words")
+
+    var pair = Library()
+    pair.upsert(mine)
+    let first = Entry(profileID: mine.id, term: "eins", meaning: "one", createdAt: day)
+    let second = Entry(profileID: mine.id, term: "zwei", meaning: "two", createdAt: day)
+    pair.upsert(first)
+    pair.upsert(second)
+
+    let shared = AudioClip(file: "Media/both.m4a", source: .imported)
+    let twice = PackageManifest(
+        createdBy: "Words checks", includesProgress: false,
+        profiles: [theirProfile], decks: [],
+        entries: [
+            Entry(profileID: theirProfile.id, term: "eins", meaning: "one", audio: shared),
+            Entry(profileID: theirProfile.id, term: "zwei", meaning: "two", audio: shared)
+        ]
+    )
+    let both = PackageImport.plan(
+        twice, into: pair,
+        destinations: [theirProfile.id: .existing(mine.id)],
+        mediaInPackage: ["Media/both.m4a"]
+    )
+    check("two words sharing one recording fill in from it", both.updates.count == 2)
+    check("and it is written once, under one name", both.media.count == 1)
+    check("which both of them point at",
+          Set(both.updates.compactMap { $0.audio?.file }).count == 1)
+}

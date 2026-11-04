@@ -383,7 +383,10 @@ final class LibraryStore {
     /// word that wanted it, so nothing ever points at something that is not
     /// there.
     @discardableResult
-    func importPackage(_ package: WordsPackage, applying plan: PackageImport.Plan) async -> Int {
+    func importPackage(
+        _ package: WordsPackage,
+        applying plan: PackageImport.Plan
+    ) async -> (added: Int, filled: Int) {
         let persistence = self.persistence
         let media = plan.media
 
@@ -400,13 +403,90 @@ final class LibraryStore {
             return missing
         }.value
 
+        var filled = 0
         update { library in
             for profile in plan.profiles { library.upsert(profile) }
             for deck in plan.decks { library.upsert(deck) }
             for entry in plan.entries { library.upsert(Self.withoutMissingFiles(entry, missing: missing)) }
             library.reviews.append(contentsOf: plan.reviews)
+
+            // Applied to the word as it stands now, not to the copy the
+            // preview was worked out from: between looking at a package and
+            // pressing the button, the learner may have answered that very
+            // card. Every field is asked again whether it is still empty, so
+            // the worst a stale plan can do is nothing.
+            for change in plan.updates where Self.fill(change, in: &library, missing: missing) {
+                filled += 1
+            }
         }
-        return plan.entries.count
+        return (added: plan.entries.count, filled: filled)
+    }
+
+    /// Fills a word in from a package. Returns whether anything changed.
+    ///
+    /// A word deleted since the preview is simply not there, and a file that
+    /// did not make it onto the disk is not hung on anything.
+    private static func fill(
+        _ change: PackageImport.EntryUpdate,
+        in library: inout Library,
+        missing: Set<String>
+    ) -> Bool {
+        guard let index = library.entries.firstIndex(where: { $0.id == change.id }) else { return false }
+        var entry = library.entries[index]
+        var changed = false
+
+        /// Whether anything of the package's is now on the card — which is what
+        /// decides whether saying where it came from would be true.
+        var tookSomething = false
+
+        if let example = change.example,
+           entry.example.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            entry.example = example
+            entry.exampleTranslation = change.exampleTranslation ?? ""
+            changed = true
+            tookSomething = true
+        }
+
+        // Asked again here, not trusted from the plan: between the preview and
+        // this line the learner may have written an example of their own, and
+        // a voice reading a different sentence from the one on the card is
+        // worse than no voice at all.
+        if let clip = change.exampleAudio, entry.exampleAudio == nil, !missing.contains(clip.file),
+           Self.saysWhatIsWritten(change.spokenSentence, on: entry) {
+            entry.exampleAudio = clip
+            changed = true
+            tookSomething = true
+        }
+
+        // The word is spelled the same here as there, so this needs no second
+        // thought — only that the field is still empty.
+        if let clip = change.audio, entry.audio == nil, !missing.contains(clip.file) {
+            entry.audio = clip
+            changed = true
+        }
+
+        if let source = change.source, entry.source == nil, tookSomething {
+            entry.source = source
+            changed = true
+        }
+
+        guard changed else { return false }
+        entry.updatedAt = .now
+        library.entries[index] = entry
+        return true
+    }
+
+    /// Whether the sentence a clip says is the sentence the card now shows.
+    ///
+    /// Spacing and capitals are whoever typed it; the words are the thing. A
+    /// clip that came with no sentence attached to it has nothing to agree
+    /// with, so it is refused.
+    private static func saysWhatIsWritten(_ spoken: String?, on entry: Entry) -> Bool {
+        guard let spoken else { return false }
+        let said = spoken.trimmingCharacters(in: .whitespacesAndNewlines)
+        let written = entry.example.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !said.isEmpty, !written.isEmpty else { return false }
+        return said.caseInsensitiveCompare(written) == .orderedSame
     }
 
     /// A word with the links to files that never arrived taken off it.

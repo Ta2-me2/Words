@@ -185,6 +185,9 @@ nonisolated struct Library: Codable, Sendable {
         return entries
             .filter { entry in
                 guard entry.profileID == profileID else { return false }
+                // A phrase is already a sentence. Offering to write it one is
+                // offering something it has no use for.
+                guard entry.kind != .phrase else { return false }
                 guard entry.example.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
                 return scope?.contains(entry) ?? true
             }

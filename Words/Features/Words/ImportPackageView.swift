@@ -39,10 +39,12 @@ struct ImportPackageView: View {
             case .importing:
                 ImportProgress(title: "Adding…")
 
-            case .added(let words, let duplicates, let languages):
+            case .added(let words, let filled, let duplicates, let languages):
                 ImportSuccess(
-                    title: "Added \(words) \(words == 1 ? "Word" : "Words")",
-                    description: summary(words: words, duplicates: duplicates, languages: languages),
+                    title: words > 0
+                        ? "Added \(words) \(words == 1 ? "Word" : "Words")"
+                        : "Filled In \(filled) \(filled == 1 ? "Word" : "Words")",
+                    description: summary(words: words, filled: filled, duplicates: duplicates, languages: languages),
                     showTitle: "Show in Library",
                     show: { router.show(.library) },
                     againTitle: "Open Another Package…",
@@ -151,7 +153,7 @@ struct ImportPackageView: View {
             if model.plan.isEmpty {
                 Label(
                     model.plan.duplicates > 0
-                        ? "Every word in this package is already in your library."
+                        ? "Every word in this package is already in your library, with nothing left to fill in."
                         : "Every language is being left out — nothing would be added.",
                     systemImage: "exclamationmark.circle"
                 )
@@ -293,11 +295,28 @@ struct ImportPackageView: View {
 
                     Spacer(minLength: 0)
                 }
+            } else if !model.plan.isEmpty {
+                // Nothing to leaf through, but something will still happen:
+                // every word here is one the library already has, and some of
+                // them are about to gain what they were missing. Saying
+                // "Nothing to Add" over a button that adds something is the
+                // one thing this panel must not do.
+                let filled = model.plan.updates.count
+                ContentUnavailableView(
+                    filled > 0
+                        ? "\(filled) \(filled == 1 ? "Word" : "Words") to Fill In"
+                        : "No Words to Look At",
+                    systemImage: filled > 0 ? "square.and.pencil" : "rectangle.on.rectangle",
+                    description: Text(filled > 0
+                        ? "No new words: you have every one of these already. \(filled == 1 ? "One of them is" : "\(filled) of them are") missing an example or a recording that this package can fill in, and nothing you have studied changes."
+                        : "There are no words in what you have chosen, but there is still something to add.")
+                )
+                .frame(height: 330)
             } else {
                 ContentUnavailableView(
                     "Nothing to Add",
                     systemImage: "rectangle.on.rectangle.slash",
-                    description: Text("Every word here is already in your library, or every language is being left out.")
+                    description: Text("Every word here is already in your library with nothing left to fill in, or every language is being left out.")
                 )
                 .frame(height: 330)
             }
@@ -312,7 +331,7 @@ struct ImportPackageView: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
 
-            Text("Words already in the language you choose are left as they are — nothing you have studied is ever overwritten.")
+            Text("A word the language already has is never replaced. Where it has no example or no recording yet, the one in this package fills the gap — its meaning, its schedule and everything you have studied stay exactly as they are.")
                 .font(.caption)
                 .foregroundStyle(Palette.tertiaryText)
                 .fixedSize(horizontal: false, vertical: true)
@@ -323,9 +342,14 @@ struct ImportPackageView: View {
 
     private func footer(_ package: WordsPackage) -> some View {
         let count = model.plan.wordCount
+        let filled = model.plan.updates.count
+        // A package that adds nothing and only fills gaps is still worth
+        // opening, and the button has to say what pressing it does.
         return ImportFooter(
             summary: summary(model.plan, in: package),
-            buttonTitle: "Add \(count) \(count == 1 ? "Word" : "Words")",
+            buttonTitle: count > 0
+                ? "Add \(count) \(count == 1 ? "Word" : "Words")"
+                : "Fill In \(filled) \(filled == 1 ? "Word" : "Words")",
             isDisabled: model.plan.isEmpty,
             action: {
                 speaker.stop()
@@ -336,6 +360,7 @@ struct ImportPackageView: View {
 
     private func summary(_ plan: PackageImport.Plan, in package: WordsPackage) -> String {
         var parts = ["\(plan.wordCount) \(plan.wordCount == 1 ? "word" : "words")"]
+        if !plan.updates.isEmpty { parts.append("\(plan.updates.count) filled in") }
         if plan.duplicates > 0 { parts.append("\(plan.duplicates) already here") }
         if !plan.decks.isEmpty { parts.append("\(plan.decks.count) \(plan.decks.count == 1 ? "deck" : "decks")") }
         if !plan.media.isEmpty { parts.append("\(plan.media.count) files") }
@@ -345,11 +370,17 @@ struct ImportPackageView: View {
         return parts.joined(separator: " · ")
     }
 
-    private func summary(words: Int, duplicates: Int, languages: [String]) -> String {
+    private func summary(words: Int, filled: Int, duplicates: Int, languages: [String]) -> String {
         let into = languages.isEmpty ? "" : " to \(languages.formatted(.list(type: .and)))"
-        var text = "Added \(words) \(words == 1 ? "word" : "words")\(into)."
+        var text = words > 0
+            ? "Added \(words) \(words == 1 ? "word" : "words")\(into)."
+            : "Nothing new was added\(into)."
+        if filled > 0 {
+            text += " \(filled) \(filled == 1 ? "word you already had" : "words you already had")"
+                + " gained an example or a recording; what you had studied is untouched."
+        }
         if duplicates > 0 {
-            text += " \(duplicates) \(duplicates == 1 ? "was" : "were") already in your library and left alone."
+            text += " \(duplicates) \(duplicates == 1 ? "was" : "were") already in your library."
         }
         return text
     }

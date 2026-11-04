@@ -76,6 +76,10 @@ nonisolated enum GameVocabulary {
 
     private static func words(_ entries: [Entry], profile: LanguageProfile) -> [GameWord] {
         entries.compactMap { entry in
+            // A whole line of dialogue among three answers to choose from
+            // answers itself: it is the long one. Phrases are studied in
+            // reviews and in dictation, not guessed at here.
+            guard entry.kind != .phrase else { return nil }
             let word = entry.displayTerm(in: profile).trimmingCharacters(in: .whitespacesAndNewlines)
             let translation = entry.meaning.trimmingCharacters(in: .whitespacesAndNewlines)
             // A blank on either side would make the game refuse the whole

@@ -9,7 +9,46 @@ import Foundation
 /// an import a thing that only ever adds, and make importing the same file
 /// twice a thing that adds nothing the second time, because the words are
 /// matched by how they are spelled rather than by a number nobody can see.
+///
+/// A word the language already has is still never replaced, but it is no
+/// longer simply skipped: an empty field on it can be filled from the package.
+/// Somebody who has studied *wiederholen* for a year and then hears it said in
+/// a film should end up with the year's schedule and the actor's voice, not a
+/// choice between them. See `EntryUpdate` for exactly what may be filled.
 nonisolated enum PackageImport {
+
+    /// What a package has to offer a word that is already here.
+    ///
+    /// Only fields that are empty, and only fields whose meaning cannot be got
+    /// wrong by filling them. Nothing here can change a word that already says
+    /// something: no field in it is ever written over, and the cards — the
+    /// schedule — are not in it at all.
+    nonisolated struct EntryUpdate: Hashable, Sendable {
+        /// The word here that this fills in.
+        var id: UUID
+
+        /// The two move together or not at all: half of somebody else's
+        /// sentence under the other half of yours is a translation of the
+        /// wrong thing.
+        var example: String?
+        var exampleTranslation: String?
+
+        /// Only where the sentence on the card is the sentence the clip says.
+        var exampleAudio: AudioClip?
+
+        /// The sentence `exampleAudio` says, carried so that the store can ask
+        /// the question again at the moment it writes. The plan was worked out
+        /// against the card as it stood when the package was opened, and a
+        /// learner who writes their own example in between must not end up
+        /// with a voice reading somebody else's.
+        var spokenSentence: String?
+
+        /// The word is spelled the same, so a recording of it says the same.
+        var audio: AudioClip?
+
+        /// Only where something of the package's is now on the card.
+        var source: EntrySource?
+    }
 
     /// Where one language inside a package should land.
     nonisolated enum Destination: Hashable, Sendable {
@@ -31,15 +70,22 @@ nonisolated enum PackageImport {
         var entries: [Entry] = []
         var reviews: [ReviewRecord] = []
 
+        /// Words already here that the package has something to add to.
+        var updates: [EntryUpdate] = []
+
         /// Where each file in the package should be written: its path inside
         /// the package, against the name it takes in this library.
         var media: [String: String] = [:]
 
-        /// Words left out because the language already has them.
+        /// Words not added because the language already has them. Counted
+        /// whether or not anything of theirs was taken: the word itself, with
+        /// its meaning and its schedule, is still the one that was here.
         var duplicates: Int = 0
 
         var wordCount: Int { entries.count }
-        var isEmpty: Bool { entries.isEmpty && decks.isEmpty && profiles.isEmpty }
+
+        /// A package that only fills words in is still worth opening.
+        var isEmpty: Bool { entries.isEmpty && decks.isEmpty && profiles.isEmpty && updates.isEmpty }
     }
 
     /// The language in this library a package's language belongs in, if there
@@ -92,10 +138,20 @@ nonisolated enum PackageImport {
         guard !profileFor.isEmpty else { return plan }
 
         // The words each destination already has, so that a package handed to
-        // somebody who has half of it already adds the other half.
+        // somebody who has half of it already adds the other half — and so
+        // that the half they have can be filled in from the half being sent.
         var taken: [UUID: Set<String>] = [:]
+        var here: [UUID: [String: Entry]] = [:]
         for destination in Set(profileFor.values) {
-            taken[destination] = Set(library.entries(in: destination).map { key($0.term) })
+            var byKey: [String: Entry] = [:]
+            // Where a language somehow holds the same word twice, the first is
+            // the one filled in. Which of them is arbitrary; that it is the
+            // same one in the preview and in the writing is not.
+            for entry in library.entries(in: destination) where byKey[key(entry.term)] == nil {
+                byKey[key(entry.term)] = entry
+            }
+            here[destination] = byKey
+            taken[destination] = Set(byKey.keys)
         }
 
         // Decks, parents first, so a subdeck can find the deck it sits in.
@@ -130,12 +186,28 @@ nonisolated enum PackageImport {
         var cardFor: [UUID: UUID] = [:]
         var entryFor: [UUID: UUID] = [:]
 
+        /// Words here that have already had their one chance to be filled in.
+        var considered: Set<UUID> = []
+
         for packaged in manifest.entries {
             guard let destination = profileFor[packaged.profileID] else { continue }
             let identity = key(packaged.term)
             guard !identity.isEmpty else { continue }
             if taken[destination, default: []].contains(identity) {
                 plan.duplicates += 1
+                // The word stays the learner's. What the package may do is
+                // fill a field of it that is empty — and only the first copy
+                // in the package gets to: a word repeated inside one package
+                // has nothing of its own to add.
+                if let mine = here[destination]?[identity], !considered.contains(mine.id) {
+                    considered.insert(mine.id)
+                    if let update = update(
+                        for: mine, from: packaged,
+                        in: mediaInPackage, using: &mediaFor, newID: newID
+                    ) {
+                        plan.updates.append(update)
+                    }
+                }
                 continue
             }
             taken[destination, default: []].insert(identity)
@@ -180,6 +252,61 @@ nonisolated enum PackageImport {
     }
 
     // MARK: - Working out
+
+    /// What a package has to add to a word that is already here, or `nil` if
+    /// it has nothing.
+    ///
+    /// Every rule in here is the same rule said about a different field: fill
+    /// what is empty, never write over what is not, and never put two things
+    /// together that would say different things. A file is only renamed — and
+    /// so only promised a place in the library — once its clip is actually
+    /// being attached, so a package that changes nothing leaves nothing behind.
+    private static func update(
+        for mine: Entry,
+        from packaged: Entry,
+        in mediaInPackage: Set<String>,
+        using mediaFor: inout [String: String],
+        newID: () -> UUID
+    ) -> EntryUpdate? {
+        var update = EntryUpdate(id: mine.id)
+
+        let offered = packaged.example.trimmingCharacters(in: .whitespacesAndNewlines)
+        let own = mine.example.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        // Both or neither. A word whose example is already written keeps its
+        // translation too, even where that translation is missing: half of one
+        // sentence under half of another is worse than a gap.
+        if own.isEmpty, !offered.isEmpty {
+            update.example = packaged.example
+            update.exampleTranslation = packaged.exampleTranslation
+        }
+
+        // The voice has to be saying the sentence the card shows — the one it
+        // will show after this import, which may be the one arriving now.
+        let resulting = (update.example ?? mine.example).trimmingCharacters(in: .whitespacesAndNewlines)
+        let saysWhatIsWritten = !resulting.isEmpty
+            && resulting.caseInsensitiveCompare(offered) == .orderedSame
+        if mine.exampleAudio == nil, saysWhatIsWritten,
+           let clip = rename(packaged.exampleAudio, in: mediaInPackage, using: &mediaFor, newID: newID) {
+            update.exampleAudio = clip
+            update.spokenSentence = packaged.example
+        }
+
+        // The word is spelled the same here as there, so a recording of it is
+        // a recording of this word.
+        if mine.audio == nil {
+            update.audio = rename(packaged.audio, in: mediaInPackage, using: &mediaFor, newID: newID)
+        }
+
+        // Where the word came from is worth saying only where something of the
+        // package's is now on the card to have come from there. A recording of
+        // the word alone does not count: it says nothing about an episode.
+        if mine.source == nil, update.example != nil || update.exampleAudio != nil {
+            update.source = packaged.source
+        }
+
+        return update == EntryUpdate(id: mine.id) ? nil : update
+    }
 
     /// Decks with the ones they sit inside before them, so that a parent is
     /// always resolved by the time its child is read. A deck whose parent is

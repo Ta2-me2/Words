@@ -319,6 +319,24 @@ card today, with `.production`, audio, images and other exercises fitting the
 same shape later. Deleting a word takes its cards with it; the review history is
 never deleted, because it is a record of study that happened.
 
+Two fields on an `Entry` say where it stands rather than what it means, and both
+are absent on an ordinary typed-in word, so a library of those looks exactly as
+it did before either existed. `kind` marks an entry that is studied like a word
+but is not one — `.phrase`, a line of dialogue somebody could not make out. It
+is scheduled, asked in reviews and dictated like anything else, and kept out of
+exactly two places: a game, where its length among three answers would give the
+answer away, and the screen offering to write an example for words that have
+none, which it has no use for. It is read out of a package as a string and
+turned into a case afterwards, so a kind a later version invents leaves the word
+readable as an ordinary one rather than refusing the file. `EntrySource` is
+where the word was picked up — a label like "Friends S02E05 · 12:34" and,
+sometimes, somewhere to go back to. It is a field rather than a line at the end
+of the note because the note is drawn on the back of a card as plain text, and
+an address in it is a long string nobody can follow; given its own line the card
+can make the label the thing you click. Only `http` and `https` are offered as
+links: the package it arrived in was written by another program, and a
+`file:///` behind a friendly label is the oldest trick there is.
+
 `EndlessDeck` is the order of an endless sitting, and the one place in the app
 where chance decides anything. It is a value with an injectable generator, so
 the checks below can assert what a distribution does rather than hoping.
@@ -377,6 +395,26 @@ slightly more than it started as.
   ever adds; words are matched by how they are spelled, so opening the same
   package twice adds nothing the second time, and a deck of a name already in
   that place is that deck rather than a second one.
+- **A word already here is filled in, never replaced.** Only ever adding does
+  not have to mean only ever adding *words*. Somebody who has studied
+  *wiederholen* for a year and then hears it said in a film should end up with
+  the year's schedule and the actor's voice, not a choice between them — so a
+  duplicate is no longer simply skipped. `PackageImport.EntryUpdate` is the
+  whole of what a package may do to a word that is here: an empty example takes
+  the package's, together with its translation, because half of one sentence
+  under half of another is worse than a gap; the voice saying that sentence is
+  attached only where the sentence on the card is the sentence the clip says,
+  and a recording of the word only where there is none, because the word is
+  spelled the same here as there; where it was picked up is kept only where
+  something of the package's is now on the card to have come from there. There
+  is no field in that update for a meaning, a note, a deck or a card, which is
+  how the schedule is safe: not by a rule that could be got wrong, but by
+  there being nothing to write it with. Every field is asked again whether it
+  is still empty at the moment of writing, so a card answered between the
+  preview and the button keeps the answer it was given, and a word deleted in
+  between is simply not there. A file is renamed — and so promised a place in
+  the library — only once its clip is actually being attached, so a package
+  that changes nothing leaves nothing behind.
 - **Files before words.** The store writes the media first and the words after,
   so nothing ever points at a file that is not there; a file that cannot be
   written is dropped from the word that wanted it. A file missing from the

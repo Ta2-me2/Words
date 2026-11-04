@@ -1,5 +1,20 @@
 import Foundation
 
+/// What an entry is, where it is not simply a word.
+///
+/// A line of dialogue somebody could not make out is studied like a word and
+/// scheduled like a word, but it is not one: a game that asks for its meaning
+/// among three answers gives itself away by its length, and a screen offering
+/// to write it an example is offering something it has no use for. Everything
+/// else — the queue, the cards, dictation — treats it as it treats any entry.
+///
+/// Read from a string rather than decoded as a case, so a package written by a
+/// later version, with a kind this one has never heard of, still opens: an
+/// unknown kind is no kind at all, which is an ordinary word.
+nonisolated enum EntryKind: String, Codable, Sendable {
+    case phrase
+}
+
 /// A word and what it means: the thing the learner actually adds.
 ///
 /// The fields that will arrive later — examples, audio, an image, a gender —
@@ -20,6 +35,11 @@ nonisolated struct Entry: Identifiable, Codable, Hashable, Sendable {
 
     /// What it means, in the language the learner already speaks.
     var meaning: String
+
+    /// What this entry is, where it is not an ordinary word. Absent is the
+    /// ordinary case and writes no key, so a library of words looks exactly as
+    /// it did before phrases existed.
+    var kind: EntryKind?
 
     /// The word's grammatical gender, where its language has one. Stored as a
     /// gender rather than as an article: the article is the language's business.
@@ -45,6 +65,11 @@ nonisolated struct Entry: Identifiable, Codable, Hashable, Sendable {
     /// A recording of the example sentence, if it has one. Absent means the
     /// system voice reads the example.
     var exampleAudio: AudioClip?
+
+    /// Where the word was picked up, where anything said so. Absent is the
+    /// ordinary case and writes no key: a word typed in by hand came from
+    /// nowhere but the learner.
+    var source: EntrySource?
 
     /// A photograph kept with the word and shown with it. Never at the same
     /// time as an association: see `Picture`.
@@ -76,13 +101,17 @@ nonisolated struct Entry: Identifiable, Codable, Hashable, Sendable {
         association: Association? = nil,
         createdAt: Date = .now,
         updatedAt: Date = .now,
-        cards: [Card] = [Card()]
+        cards: [Card] = [Card()],
+        kind: EntryKind? = nil,
+        source: EntrySource? = nil
     ) {
         self.id = id
         self.profileID = profileID
         self.deckID = deckID
         self.term = term
         self.meaning = meaning
+        self.kind = kind
+        self.source = source
         self.gender = gender
         self.transcription = transcription
         self.example = example
@@ -104,6 +133,9 @@ nonisolated struct Entry: Identifiable, Codable, Hashable, Sendable {
         deckID = try container.decodeIfPresent(UUID.self, forKey: .deckID)
         term = try container.decode(String.self, forKey: .term)
         meaning = try container.decode(String.self, forKey: .meaning)
+        // Through the string rather than straight into the case: one field this
+        // version does not recognise must not make a whole package unreadable.
+        kind = try container.decodeIfPresent(String.self, forKey: .kind).flatMap(EntryKind.init(rawValue:))
         gender = try container.decodeIfPresent(Gender.self, forKey: .gender)
         transcription = try container.decodeIfPresent(String.self, forKey: .transcription) ?? ""
         example = try container.decodeIfPresent(String.self, forKey: .example) ?? ""
@@ -111,6 +143,7 @@ nonisolated struct Entry: Identifiable, Codable, Hashable, Sendable {
         note = try container.decodeIfPresent(String.self, forKey: .note) ?? ""
         audio = try container.decodeIfPresent(AudioClip.self, forKey: .audio)
         exampleAudio = try container.decodeIfPresent(AudioClip.self, forKey: .exampleAudio)
+        source = try container.decodeIfPresent(EntrySource.self, forKey: .source)
         picture = try container.decodeIfPresent(Picture.self, forKey: .picture)
         association = try container.decodeIfPresent(Association.self, forKey: .association)
         createdAt = try container.decodeIfPresent(Date.self, forKey: .createdAt) ?? .now
@@ -179,9 +212,11 @@ nonisolated struct Entry: Identifiable, Codable, Hashable, Sendable {
         return mark.text
     }
 
-    /// Everything a search should look through.
+    /// Everything a search should look through — the source's label among it,
+    /// so that typing the name of a series finds the words it left behind.
     var searchableText: String {
-        [term, meaning, transcription, example, exampleTranslation, note].joined(separator: " ")
+        [term, meaning, transcription, example, exampleTranslation, note, source?.label ?? ""]
+            .joined(separator: " ")
     }
 
     func matches(_ query: String) -> Bool {

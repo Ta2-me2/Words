@@ -88,3 +88,137 @@ func checkStore() async {
     check("its words with it", afterDeletion.library.entries.isEmpty)
     check("and the app is back to its empty state", afterDeletion.library.isEmpty)
 }
+
+/// Filling a word in, through the store that actually writes it: the files land
+/// on the disk, and a card answered between the preview and the button keeps
+/// the schedule that answer gave it.
+func checkFillingInApplied() async {
+    let fileManager = FileManager.default
+    let root = URL(fileURLWithPath: NSTemporaryDirectory())
+        .appending(path: "words-fill-\(UUID().uuidString)", directoryHint: .isDirectory)
+    try! fileManager.createDirectory(at: root, withIntermediateDirectories: true)
+    defer { try? fileManager.removeItem(at: root) }
+
+    section("Filling a word in, for real")
+
+    let day = moment(2026, 7, 1, 9)
+    let store = LibraryStore(persistence: FileLibraryPersistence(fileURL: root.appending(path: "Library.json")))
+    await store.load()
+    let profile = store.addProfile(name: "German", learningCode: "de", nativeCode: "en")
+
+    // A word studied for weeks, with nothing written under it.
+    let mineID = UUID()
+    store.update { library in
+        var entry = Entry(id: mineID, profileID: profile.id, term: "wiederholen",
+                          meaning: "to repeat", createdAt: day)
+        entry.cards[0].scheduling.intervalDays = 47
+        entry.cards[0].scheduling.dueDate = day.addingTimeInterval(86_400 * 47)
+        library.upsert(entry)
+    }
+
+    // Somebody else's library, exported with its schedule, holding the same
+    // word with a sentence and the voice of whoever said it.
+    var theirs = Library()
+    let theirProfile = LanguageProfile(name: "Deutsch", learningCode: "de", nativeCode: "en")
+    theirs.upsert(theirProfile)
+    theirs.upsert(Entry(
+        profileID: theirProfile.id, term: "wiederholen", meaning: "to say again",
+        example: "Könnten Sie das wiederholen?", exampleTranslation: "Could you repeat that?",
+        exampleAudio: AudioClip(file: "Media/rep.m4a", source: .imported),
+        createdAt: day,
+        source: EntrySource(label: "Friends S02E05 · 12:34", url: "https://example.com/watch?t=754")
+    ))
+    try! Data("bytes are bytes".utf8).write(to: root.appending(path: "rep.m4a"))
+
+    var selection = ExportSelection()
+    selection.set(.unfiled(theirProfile.id), to: true)
+    selection.includesProgress = true
+    let exported = ExportPlan.make(from: theirs, selection: selection)
+
+    let packageURL = root.appending(path: "Heard.wordspack")
+    _ = try! WordsPackage.write(
+        exported, to: packageURL, appVersion: "Words checks",
+        mediaURL: { root.appending(path: ($0 as NSString).lastPathComponent) }
+    )
+    let package = try! WordsPackage(reading: packageURL)
+    check("the package carries its owner's schedule", package.manifest.includesProgress)
+
+    let plan = PackageImport.plan(
+        package.manifest, into: store.library,
+        destinations: [theirProfile.id: .existing(profile.id)],
+        mediaInPackage: package.mediaFiles
+    )
+    check("it has one word to fill in and none to add",
+          plan.updates.count == 1 && plan.entries.isEmpty)
+
+    // The learner answers that very card while the package is on screen.
+    let answered = day.addingTimeInterval(86_400)
+    store.update { library in
+        guard let index = library.entries.firstIndex(where: { $0.id == mineID }) else { return }
+        library.entries[index].cards[0].scheduling.intervalDays = 90
+        library.entries[index].cards[0].scheduling.dueDate = answered.addingTimeInterval(86_400 * 90)
+    }
+
+    let outcome = await store.importPackage(package, applying: plan)
+    check("nothing is added", outcome.added == 0)
+    check("one word is filled in", outcome.filled == 1)
+
+    let filled = store.library.entry(id: mineID)
+    check("the sentence is there", filled?.example == "Könnten Sie das wiederholen?")
+    check("and its translation", filled?.exampleTranslation == "Could you repeat that?")
+    check("the voice is hung on the word", filled?.exampleAudio != nil)
+    check("and its file is on the disk",
+          filled?.exampleAudio.map { fileManager.fileExists(atPath: store.mediaURL(for: $0.file).path) } == true)
+    check("where it came from is kept", filled?.source?.label == "Friends S02E05 · 12:34")
+    check("the meaning is still the learner's", filled?.meaning == "to repeat")
+    check("the answer given in between stands",
+          filled?.cards.first?.scheduling.intervalDays == 90)
+    check("and the date it promised with it",
+          filled?.cards.first?.scheduling.dueDate == answered.addingTimeInterval(86_400 * 90))
+
+    let again = PackageImport.plan(
+        package.manifest, into: store.library,
+        destinations: [theirProfile.id: .existing(profile.id)],
+        mediaInPackage: package.mediaFiles
+    )
+    check("opening it a second time leaves nothing to do", again.isEmpty)
+    let twice = await store.importPackage(package, applying: again)
+    check("and doing it anyway changes nothing", twice.added == 0 && twice.filled == 0)
+    check("the word is the same word", store.library.entry(id: mineID) == filled)
+
+    section("An example written while the package was open")
+
+    let other = LibraryStore(persistence: FileLibraryPersistence(fileURL: root.appending(path: "Other.json")))
+    await other.load()
+    let theirs2 = other.addProfile(name: "German", learningCode: "de", nativeCode: "en")
+    let otherID = UUID()
+    other.update { library in
+        library.upsert(Entry(id: otherID, profileID: theirs2.id, term: "wiederholen",
+                             meaning: "to repeat", createdAt: day))
+    }
+
+    let planned = PackageImport.plan(
+        package.manifest, into: other.library,
+        destinations: [theirProfile.id: .existing(theirs2.id)],
+        mediaInPackage: package.mediaFiles
+    )
+    check("the package has a sentence, a voice and a source to offer",
+          planned.updates.first?.example != nil
+            && planned.updates.first?.exampleAudio != nil
+            && planned.updates.first?.source != nil)
+
+    // The learner writes a sentence of their own before pressing the button.
+    other.update { library in
+        guard let index = library.entries.firstIndex(where: { $0.id == otherID }) else { return }
+        library.entries[index].example = "Ich wiederhole es für dich."
+    }
+
+    let late = await other.importPackage(package, applying: planned)
+    let own = other.library.entry(id: otherID)
+    check("the sentence they wrote stands", own?.example == "Ich wiederhole es für dich.")
+    check("no translation of somebody else's sentence is put under it",
+          own?.exampleTranslation.isEmpty == true)
+    check("the voice saying a different sentence is not hung on it", own?.exampleAudio == nil)
+    check("nor a source for something that was never taken", own?.source == nil)
+    check("so the word counts as not filled in at all", late.filled == 0 && late.added == 0)
+}
