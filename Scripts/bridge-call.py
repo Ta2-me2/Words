@@ -4,7 +4,11 @@
   Scripts/bridge-call.py BRIDGE hello
   Scripts/bridge-call.py BRIDGE snapshot
   Scripts/bridge-call.py BRIDGE push PACK.wordspack [NAME]
+  Scripts/bridge-call.py BRIDGE remove DECK TERM [LEARNING NATIVE]
   Scripts/bridge-call.py BRIDGE raw '{"v":2,"id":"x","op":"hello"}'
+
+remove asks the app to take back a word the browser added; DECK is the full
+path, "Severance › S01E03", and the languages are en and ru unless given.
 
 BRIDGE is the path to Words.app/Contents/MacOS/words-bridge. WORDS_DATA_FOLDER
 is passed on, so a library made up for the occasion can stand in for yours.
@@ -20,6 +24,10 @@ else:
     if op == "push":
         request["name"] = rest[1] if len(rest) > 1 else "manual"
         request["pack"] = base64.b64encode(open(rest[0], "rb").read()).decode()
+    if op == "remove":
+        deck, term, *codes = rest
+        learning, native = codes if len(codes) == 2 else ("en", "ru")
+        request["items"] = [{"learningCode": learning, "nativeCode": native, "deck": deck, "term": term}]
 body = json.dumps(request).encode()
 frame = struct.pack("=I", len(body)) + body
 done = subprocess.run([bridge], input=frame, capture_output=True)
