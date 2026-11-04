@@ -35,6 +35,9 @@ final class LibraryStore {
     private let persistence: any LibraryPersistence
     private var pendingSave: Task<Void, Never>?
 
+    /// The save being written, or the last one written.
+    private var writing: Task<Void, Never>?
+
     /// Long enough that typing a word does not write the file on every
     /// keystroke, short enough that closing the lid straight after an answer is
     /// safe.
@@ -84,18 +87,29 @@ final class LibraryStore {
 
     /// Writes immediately. Used when the app is quitting and when a study
     /// session ends, where waiting out the autosave delay would be wrong.
+    ///
+    /// Saves run one after another: a save asked for while another is writing
+    /// waits for it, then writes the library as it is by then. `writing` is the
+    /// last of them, so anything that must not run in the middle of a write —
+    /// a package from the browser — can wait for it.
     func saveNow() async {
         pendingSave?.cancel()
         pendingSave = nil
-        saveState = .saving
-        let snapshot = library
-        do {
-            try await persistence.save(snapshot)
-            saveState = .saved
-            lastSavedAt = .now
-        } catch {
-            saveState = .failed(error.localizedDescription)
+        let previous = writing
+        let save = Task { [persistence] in
+            await previous?.value
+            self.saveState = .saving
+            let snapshot = self.library
+            do {
+                try await persistence.save(snapshot)
+                self.saveState = .saved
+                self.lastSavedAt = .now
+            } catch {
+                self.saveState = .failed(error.localizedDescription)
+            }
         }
+        writing = save
+        await save.value
     }
 
     // MARK: - Languages
