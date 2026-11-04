@@ -18,7 +18,7 @@ nonisolated enum BrowserConnection {
     /// Words EX. The id is fixed by the key in its manifest.
     static let allowedOrigin = "chrome-extension://lmnfdianmjjpnibeccgjmfamhmhgeedj/"
 
-    struct Browser: Identifiable, Equatable, Sendable {
+    struct Browser: Identifiable, Hashable, Sendable {
         var name: String
         /// The browser's own data folder, relative to Application Support. If
         /// it is not there the browser is not installed (or never run).

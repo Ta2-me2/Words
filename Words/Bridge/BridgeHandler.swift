@@ -29,7 +29,7 @@ nonisolated struct BridgeHandler {
         guard data.count <= BridgeFrame.maxReply else {
             // Chrome would drop the connection on this; say why instead.
             return Self.encode(Self.failure(id: reply["id"] as? String ?? "", code: "too-big",
-                                            error: "Ответ больше 1 МБ"))
+                                            error: "Библиотека слишком велика для браузера: ответ больше 1 МБ. Постраничной выдачи пока нет"))
         }
         return data
     }

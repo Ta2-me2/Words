@@ -35,9 +35,103 @@ private struct GeneralSettings: View {
                 }
             }
             .pickerStyle(.segmented)
+
+            BrowserSettings()
         }
         .formStyle(.grouped)
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Words EX reads the words you know and puts the ones from an episode into a
+/// deck, through a small tool inside this app. A browser starts it only once
+/// it has been told where it is.
+private struct BrowserSettings: View {
+    @State private var states: [BrowserConnection.Browser: BrowserConnection.State] = [:]
+    @State private var problem: String?
+
+    private var bridge: URL { BrowserConnection.bridgeURL() }
+    private var found: [BrowserConnection.Browser] {
+        BrowserConnection.known.filter { $0.isInstalled(in: BrowserConnection.applicationSupport) }
+    }
+    private var connected: [BrowserConnection.Browser] {
+        BrowserConnection.known.filter { states[$0] == .connected }
+    }
+
+    var body: some View {
+        Section {
+            if found.isEmpty && connected.isEmpty {
+                Text("No supported browser found. Words connects to Chrome and Dia.")
+                    .foregroundStyle(Palette.secondaryText)
+            }
+            ForEach(BrowserConnection.known.filter { found.contains($0) || states[$0] != .notConnected }) { browser in
+                LabeledContent(browser.name) {
+                    switch states[browser] ?? .notConnected {
+                    case .connected:
+                        Label("Connected", systemImage: "checkmark.circle")
+                            .foregroundStyle(Palette.secondaryText)
+                    case .outOfDate:
+                        Text("Needs reconnecting")
+                            .foregroundStyle(Palette.secondaryText)
+                    case .notConnected:
+                        Text("Not connected")
+                            .foregroundStyle(Palette.secondaryText)
+                    }
+                }
+            }
+            HStack {
+                Button("Connect Browser") { connect() }
+                    .disabled(found.isEmpty)
+                Button("Disconnect") { disconnect() }
+                    .disabled(connected.isEmpty && !states.values.contains { if case .outOfDate = $0 { true } else { false } })
+                Spacer()
+                if let folder = firstFolder {
+                    Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([folder]) }
+                        .buttonStyle(.link)
+                }
+            }
+        } header: {
+            Text("Browser")
+        } footer: {
+            if let problem {
+                Text(problem).foregroundStyle(.red)
+            } else {
+                Text("Lets Words EX see the words you know and add the ones from a series to your decks. Words does not have to be open.")
+            }
+        }
+        .onAppear { reload() }
+    }
+
+    private var firstFolder: URL? {
+        BrowserConnection.known.first { states[$0].map { $0 != .notConnected } ?? false }
+            .map { $0.permissionFile(in: BrowserConnection.applicationSupport) }
+    }
+
+    private func reload() {
+        let support = BrowserConnection.applicationSupport
+        states = Dictionary(uniqueKeysWithValues: BrowserConnection.known.map {
+            ($0, BrowserConnection.state(of: $0, bridge: bridge, in: support))
+        })
+    }
+
+    private func connect() {
+        do {
+            try BrowserConnection.connect(found, bridge: bridge)
+            problem = nil
+        } catch BrowserConnection.Failure.noBridge {
+            problem = "This copy of Words has no browser tool in it. Build or install the app again."
+        } catch BrowserConnection.Failure.write(let name, let reason) {
+            problem = "Could not connect \(name): \(reason)"
+        } catch {
+            problem = error.localizedDescription
+        }
+        reload()
+    }
+
+    private func disconnect() {
+        BrowserConnection.disconnect(BrowserConnection.known)
+        problem = nil
+        reload()
     }
 }
 

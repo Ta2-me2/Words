@@ -26,6 +26,9 @@ struct WordsApp: App {
                 )
                 .task {
                     settings.apply()
+                    // A browser connected before Words was moved still points
+                    // at the old place.
+                    BrowserConnection.refresh(bridge: BrowserConnection.bridgeURL())
                     // Quitting has to write the library, and only the delegate
                     // is told that the app is about to go.
                     delegate.store = store
