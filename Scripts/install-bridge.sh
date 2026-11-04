@@ -1,25 +1,16 @@
 #!/bin/zsh
-# Puts the browser bridge into a built Words.app and tells browsers where it is.
+# Writes the permission file that lets a browser start words-bridge — by hand,
+# for a browser Settings → General → Connect Browser does not know (Chromium
+# under Playwright, say). words-bridge itself is built with the app.
 #
 #   Scripts/install-bridge.sh [--app PATH] [--hosts-dir DIR]...
 #
-# --app        the Words.app to put words-bridge into; default is the Debug
+# --app        the Words.app whose bridge to point at; default is the Debug
 #              build from the xcodebuild line in CLAUDE.md.
-# --hosts-dir  a NativeMessagingHosts folder to write com.words.bridge.json
-#              into; repeatable. Default is Chrome's. Dia keeps hers somewhere
-#              this script does not know yet — pass it here once found.
-#
-# 1. Builds words-bridge (Bridge/main.swift and the Foundation-only code it
-#    shares with the app) into Words.app/Contents/MacOS/.
-# 2. Signs the whole app again, ad hoc: adding a file to a signed bundle
-#    breaks its seal, and an app with a broken seal does not open.
-# 3. Writes the permission file. `path` is where this copy's bridge is, so run
-#    it again after moving the app.
+# --hosts-dir  a NativeMessagingHosts folder; repeatable. Default is Chrome's.
 set -e
 cd "$(dirname "$0")/.."
-ROOT=$PWD
-
-APP="$ROOT/build/Build/Products/Debug/Words.app"
+APP="$PWD/build/Build/Products/Debug/Words.app"
 HOSTS=()
 while (( $# )); do
   case $1 in
@@ -29,32 +20,21 @@ while (( $# )); do
   esac
 done
 (( ${#HOSTS} )) || HOSTS=("$HOME/Library/Application Support/Google/Chrome/NativeMessagingHosts")
-
-[[ -d $APP/Contents/MacOS ]] || { echo "no app at $APP — build it first (xcodebuild line in CLAUDE.md)" >&2; exit 1; }
-APP=${APP:A}
-BRIDGE="$APP/Contents/MacOS/words-bridge"
-
-swiftc -swift-version 6 -default-isolation MainActor -O -target arm64-apple-macos26.0 \
-  "$ROOT/Bridge/main.swift" \
-  "$ROOT"/Words/Bridge/*.swift \
-  "$ROOT/Words/Exchange/ZipArchive.swift" \
-  "$ROOT/Words/Persistence/LibraryLocation.swift" \
-  -o "$BRIDGE"
-
-codesign --force --sign - --deep "$APP" 2>&1 | grep -v "replacing existing signature" || true
-codesign --verify --deep --strict "$APP"
+BRIDGE="${APP:A}/Contents/MacOS/words-bridge"
+[[ -x $BRIDGE ]] || { echo "no bridge at $BRIDGE — build the app first (xcodebuild line in CLAUDE.md)" >&2; exit 1; }
 
 for DIR in "${HOSTS[@]}"; do
   mkdir -p "$DIR"
   cat > "$DIR/com.words.bridge.json" <<JSON
 {
-  "name": "com.words.bridge",
-  "description": "Words ↔ Words EX",
-  "path": "$BRIDGE",
-  "type": "stdio",
-  "allowed_origins": ["chrome-extension://lmnfdianmjjpnibeccgjmfamhmhgeedj/"]
+  "allowed_origins" : [
+    "chrome-extension://lmnfdianmjjpnibeccgjmfamhmhgeedj/"
+  ],
+  "description" : "Words ↔ Words EX",
+  "name" : "com.words.bridge",
+  "path" : "$BRIDGE",
+  "type" : "stdio"
 }
 JSON
   echo "permission file: $DIR/com.words.bridge.json"
 done
-echo "bridge: $BRIDGE"
