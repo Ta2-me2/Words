@@ -9,7 +9,7 @@
 - [~] 0. Правки импорта для Words EX — код и проверки готовы, закоммичены 04.11.2026; ждёт ручной проверки (источник-ссылка открывает браузер)
 - [ ] Мост ([`../Words EX/docs/BRIDGE.md`](../../Words%20EX/docs/BRIDGE.md))
   - [~] Мост 1. Спайк — код, скрипт и проверки готовы (04.11.2026); ждёт ручной проверки с браузером (см. «Итоги спайков»)
-  - [ ] Мост 2. Посредник и «Подключить браузер»
+  - [~] Мост 2. Посредник и «Подключить браузер» — код и проверки готовы (04.11.2026); ждёт ручной проверки (см. «Итоги спайков → Мост 2»)
   - [ ] Мост 3. `Inbox`: тихий импорт
   - [ ] Мост 4. Живая проверка вместе с Words EX
 
@@ -111,7 +111,7 @@
 
 **Не сделано / на заметку.**
 - `snapshot` отдаёт `decks {id, name}` без `parentID`: контракт его не знает. Колода «Сериал › S01E02» приходит как есть из поля `name`.
-- Посредник пока не входит в `Words.xcodeproj` (цель сделаем в Мост 2); сейчас его собирает скрипт, и **любая пересборка приложения xcodebuild стирает посредника** — запускать скрипт заново.
+- ~~Посредник не входит в `Words.xcodeproj`~~ — исправлено в Мост 2 (см. ниже).
 - Проверка `.wordspack` — только «zip с `words.json`». Битый `words.json` поймает импорт Words (Мост 3, `Inbox/Failed`).
 - `Inbox` пока никто не разбирает (Мост 3): пакеты пробы копятся, удалить руками.
 
@@ -136,3 +136,23 @@ WORDS_DATA_FOLDER=/tmp/words-probe Scripts/bridge-call.py "$B" hello   # no-libr
 8. После проверок: удалить `com.words.bridge.json` из папок, которые не нужны дальше.
 
 Этап **не закрыт**: ждёт ручной проверки и решения, идёт ли мост дальше сейчас или после v1 Words EX.
+
+### Мост 2 (04.11.2026; авто готово, ручное ждёт)
+
+**Сделано.**
+- Цель `words-bridge` (tool) в `Words.xcodeproj`: `Bridge/main.swift` + `BridgeFrame`, `BridgeHandler`, `ZipArchive`, `LibraryLocation` (те же файлы, что в `Tests/run.sh`). Приложение зависит от неё и копирует в `Contents/MacOS/` (фаза «Copy Bridge», подпись при копировании). После обычного `xcodebuild` посредник на месте, `codesign --verify --deep --strict` проходит, `Scripts/bridge-call.py … hello` отвечает.
+- `Words/Bridge/BrowserConnection.swift` — файл-разрешение (содержимое, пути, состояние, подключить/отключить/обновить `path`), только Foundation; Chrome `…/Google/Chrome/NativeMessagingHosts/`, Dia `…/Dia/User Data/NativeMessagingHosts/`. Браузер «найден», если есть его папка данных. `Tests/BrowserConnectionChecks.swift` — 17 проверок.
+- Settings → General → «Browser»: статус каждого браузера, «Connect Browser» (ставит во все найденные), «Disconnect», «Show in Finder». При запуске `BrowserConnection.refresh` переписывает файл только там, где он уже был и не совпадает (Words переехал); неподключённые браузеры не трогает.
+- `Scripts/install-bridge.sh` свёрнут до записи файла-разрешения для ручных случаев (Playwright Chromium: `--hosts-dir`); не собирает и не подписывает.
+- `too-big` по-русски: «Библиотека слишком велика для браузера: ответ больше 1 МБ. Постраничной выдачи пока нет».
+
+**Не сделано.** Страницы `snapshot` (`cursor`/`next`) — **решить с пользователем до релиза**: Chrome режет ответ ≈ 1 МБ (≈ 8 000 записей), у пользователя 3291 (388 КБ). Контракт BRIDGE.md не менялся. Копия из DMG с карантином (Gatekeeper) не проверена.
+
+**Ручная проверка (пользователь).**
+1. `xcodebuild …` (строка в CLAUDE.md), запустить `build/Build/Products/Debug/Words.app`.
+2. Words → Settings → General → «Browser»: Chrome и Dia в списке; «Connect Browser» → оба «Connected».
+3. `ls ~/Library/Application\ Support/Google/Chrome/NativeMessagingHosts/ "$HOME/Library/Application Support/Dia/User Data/NativeMessagingHosts/"` — `com.words.bridge.json` в обеих.
+4. `Scripts/bridge-call.py build/Build/Products/Debug/Words.app/Contents/MacOS/words-bridge hello`.
+5. Закрыть Words (`pkill -x Words`), перезапустить браузер, Words EX: «Настройки» → «Мост к Words (dev)» → `hello`, `snapshot`, `push` (файл в `~/Library/Application Support/Words/Inbox/`, удалить руками до Мост 3).
+6. Переезд: `cp -R build/Build/Products/Debug/Words.app /tmp/Words.app`, запустить копию, закрыть; в файле-разрешении `path` указывает на `/tmp/Words.app/…`. Затем запустить исходную — `path` вернулся.
+7. «Disconnect» убирает файлы; чужие файлы в папке остаются.
