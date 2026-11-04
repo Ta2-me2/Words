@@ -1018,10 +1018,11 @@ nobody has checked is worse than no rule.
 
 `Words/Bridge/` holds what the native messaging host `words-bridge` runs: the
 framing (four bytes of length, then JSON) and a handler for `hello`, `snapshot`
-and `push`, written against Foundation alone so `Tests/run.sh` can exercise it.
+`push` and `remove`, written against Foundation alone so `Tests/run.sh` can exercise it.
 The host never writes `Library.json`: it reads it with a few small `Decodable`
-types of its own and drops `.wordspack` files into `Inbox/` through a `.tmp`
-name and a rename. `Bridge/main.swift` is the command-line entry point, and
+types of its own and drops `.wordspack` packages and `.wordsremove` requests
+into `Inbox/` through a `.tmp` name and a rename, each named `<ms>-<uuid>`: the
+time of writing in milliseconds, thirteen digits, then a uuid. `Bridge/main.swift` is the command-line entry point, and
 `Scripts/install-bridge.sh` builds it into `Words.app/Contents/MacOS/`, signs the
 app again ad hoc and writes the browser's permission file. The contract is
 `docs/BRIDGE.md` in the Words EX repository.
@@ -1042,3 +1043,14 @@ name that overwrites nothing, the library untouched, and `inboxFailure` puts
 one line on Home with Show in Finder. `.tmp` files are the bridge's, still being
 written, and are left alone. Requests to collect while a pass is running are
 folded into that pass, which looks again before it ends.
+
+A `.wordsremove` is a list of words the extension added and the learner then
+took back. It is taken in the same pass and in the same order as the packages —
+by name, so "added, then taken back" arrives as it happened, whatever dates the
+files carry — and `BrowserRemoval` carries it out: profile by language codes,
+deck by its full path ("Show › S01E03"), word by the same folded spelling the
+duplicate check uses. It removes a word only if that word is not a phrase, every
+card is still New and the review history has no answer for it; anything else,
+and anything it cannot find, is left alone, so asking twice is harmless. Decks
+are never removed. The file goes after the save, or straight away when nothing
+changed; one that cannot be read goes to `Inbox/Failed/` like a package.
