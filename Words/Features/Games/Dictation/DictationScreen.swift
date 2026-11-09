@@ -42,6 +42,11 @@ struct DictationScreen: View {
                 home
             }
         }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if let message = progress.writeFailure {
+                SaveFailureBanner(message: message) { Task { await progress.flush() } }
+            }
+        }
         .task(id: profile.id) { await progress.load(for: profile.id) }
         .onDisappear { Task { await progress.flush() } }
         // The sitting is a sheet, like a review: a task with a beginning and

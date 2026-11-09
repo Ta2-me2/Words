@@ -16,9 +16,14 @@ final class DictationStore {
     private(set) var progress = DictationProgress()
     private(set) var isLoaded = false
     private(set) var failure: String?
+    /// Why the last write failed, until one works. Progress that is not on disk
+    /// is progress the learner is about to lose.
+    private(set) var writeFailure: String?
 
     private var profileID: UUID?
     private var pendingSave: Task<Void, Never>?
+    private var writing: Task<Void, Never>?
+    private var isDirty = false
     private let scheduler: any ReviewScheduler
     private let root: URL
 
@@ -68,34 +73,62 @@ final class DictationStore {
     }
 
     private func scheduleSave() {
-        guard isLoaded, let profileID else { return }
+        guard isLoaded, profileID != nil else { return }
+        isDirty = true
         pendingSave?.cancel()
-        let progress = progress
-        let url = Self.url(for: profileID, root: root)
-        pendingSave = Task { [root] in
+        pendingSave = Task {
             try? await Task.sleep(for: .milliseconds(400))
             guard !Task.isCancelled else { return }
-            await Self.write(progress, to: url, root: root)
+            await self.writeNow()
         }
     }
 
-    /// Writes anything still waiting. Called when the game is left.
-    func flush() async {
-        guard isLoaded, let profileID else { return }
+    /// Writes anything still waiting, and returns whether the file is current.
+    /// Called when the game is left and when the app quits.
+    @discardableResult
+    func flush() async -> Bool {
         pendingSave?.cancel()
         pendingSave = nil
-        await Self.write(progress, to: Self.url(for: profileID, root: root), root: root)
+        await writeNow()
+        return writeFailure == nil
     }
 
-    private static func write(_ progress: DictationProgress, to url: URL, root: URL) async {
-        await Task.detached(priority: .utility) {
-            let folder = GameStorage.folder(game: gameName, root: root)
-            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            let encoder = JSONEncoder()
-            encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-            encoder.dateEncodingStrategy = .iso8601
-            guard let data = try? encoder.encode(progress) else { return }
-            try? data.write(to: url, options: .atomic)
+    /// Writes one after another: a write asked for while another is under way
+    /// waits for it, then writes the progress as it is by then, so an older
+    /// state can never land on top of a newer one.
+    private func writeNow() async {
+        guard isLoaded, let profileID, isDirty || writeFailure != nil else { return }
+        let url = Self.url(for: profileID, root: root)
+        let previous = writing
+        let task = Task { [root] in
+            await previous?.value
+            self.isDirty = false
+            let outcome = await Self.write(self.progress, to: url, root: root)
+            if let outcome {
+                self.isDirty = true
+                self.writeFailure = outcome
+            } else {
+                self.writeFailure = nil
+            }
+        }
+        writing = task
+        await task.value
+    }
+
+    /// The reason the write failed, or nil when it worked.
+    private static func write(_ progress: DictationProgress, to url: URL, root: URL) async -> String? {
+        await Task.detached(priority: .utility) { () -> String? in
+            do {
+                let folder = GameStorage.folder(game: gameName, root: root)
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                let encoder = JSONEncoder()
+                encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+                encoder.dateEncodingStrategy = .iso8601
+                try encoder.encode(progress).write(to: url, options: .atomic)
+                return nil
+            } catch {
+                return error.localizedDescription
+            }
         }.value
     }
 

@@ -390,3 +390,42 @@ func checkDictationStoreReading() async {
     try! fileManager.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path)
     check("changes made meanwhile write nothing", storedSentences(file) == ["The house is old"])
 }
+
+func checkDictationStoreWriting() async {
+    let fileManager = FileManager.default
+    let root = dictationFolder()
+    defer {
+        try? fileManager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: root.path)
+        try? fileManager.removeItem(at: root)
+    }
+    let profile = UUID()
+    let file = GameStorage.progressURL(game: DictationStore.gameName, profileID: profile, root: root)
+
+    section("Dictation progress: a write that fails is seen")
+
+    try! fileManager.setAttributes([.posixPermissions: 0o555], ofItemAtPath: root.path)
+    let refused = DictationStore(root: root)
+    await refused.load(for: profile)
+    check("a folder that cannot be written to still opens", refused.isLoaded)
+    refused.add(sentence("Lost for now"))
+    let written = await refused.flush()
+    check("the write reports that it failed", !written)
+    check("and the store says why", refused.writeFailure != nil)
+
+    try! fileManager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: root.path)
+    let retried = await refused.flush()
+    check("a retry once the folder is back writes it", retried && refused.writeFailure == nil)
+    check("with what was waiting", storedSentences(file) == ["Lost for now"])
+
+    section("Dictation progress: the last state is the one in the file")
+
+    let store = DictationStore(root: root)
+    await store.load(for: profile)
+    store.add(sentence("Second phrase"))
+    // Past the delay, so the scheduled write is under way or done.
+    try? await Task.sleep(for: .milliseconds(420))
+    store.add(sentence("Third phrase"))
+    await store.flush()
+    check("two writes in a row leave the newer one",
+          storedSentences(file) == ["Lost for now", "Second phrase", "Third phrase"])
+}
