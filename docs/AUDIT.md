@@ -215,7 +215,7 @@
 - **Подтверждено:** чтением — `grep -rn 'saveState\|lastSavedAt' Words Bridge` вне `LibraryStore.swift` пуст; путь: ответ (`LibraryStore.answer`, строка 1022) → `update` → `scheduleSave` (100-108) → `saveNow` (117) ловит ошибку записи в `.failed` (129-131) → никто не читает → `applicationShouldTerminate` (`WordsApp.swift:57`) ждёт `saveNow()` и отвечает `terminateNow` в любом случае.
 - **Чем проверить фикс:** новая проверка в `Tests/StoreChecks.swift`: хранилище с заглушкой `LibraryPersistence`, у которой `save` бросает ошибку, — после изменения `saveState == .failed`, следующее изменение или явный вызов пробует снова, а функция выхода сообщает о неудаче (решить в этапе 2x, что видит человек); показ в окне — `xcodebuild` + вручную: заполнить диск или снять права на папку, ответить на карточку — на экране видно, что не сохранено.
 - **Этап:** 2c
-- **Статус:** открыта
+- **Статус:** закрыта `87297cc`
 
 ### A-014. После неудачного чтения выход перезаписывает библиотеку пустой заглушкой
 - **Место:** `Words/Persistence/LibraryStore.swift:78-87`, `Words/Persistence/LibraryStore.swift:117-135`, `Words/App/WordsApp.swift:57-67`
@@ -226,7 +226,7 @@
 - **Подтверждено:** проверкой — заглушка `LibraryPersistence`, у которой `load` бросает `unreadable`: после `store.load()` (`loadState == .failed`) вызов `saveNow()` дошёл до `persistence.save` с библиотекой без языков (профилей 0); на настоящем файле с правами 000 запись отказала по правам, поэтому сам перетёртый файл получить не удалось.
 - **Чем проверить фикс:** новая проверка в `Tests/StoreChecks.swift`: заглушка с `load`, бросающим ошибку, — `saveNow()` и автосохранение не вызывают `persistence.save`, пока `loadState != .ready`; после успешного повторного `load()` сохранение снова работает.
 - **Этап:** 2c
-- **Статус:** открыта
+- **Статус:** закрыта `5115c4a`
 
 ### A-015. Файлы медиа удаляются раньше, чем запись о них стёрта с диска
 - **Место:** `Words/Persistence/LibraryStore.swift:953-960`, `Words/Persistence/LibraryStore.swift:196-202`, `Words/Persistence/LibraryStore.swift:252-262`, `Words/Persistence/LibraryStore.swift:383-391`, `Words/Persistence/LibraryStore.swift:683-689`, `Words/Persistence/LibraryStore.swift:770-776`
@@ -237,7 +237,7 @@
 - **Подтверждено:** чтением — `deleteEntries` (383) → `update` (389: `scheduleSave` ждёт 800 мс) → `discard(files)` (390) → `Task { removeMedia }` (957-959) идёт сразу; `saveNow` в этой цепочке не вызывается.
 - **Чем проверить фикс:** новая проверка в `Tests/StoreChecks.swift`: заглушка с медленной записью — после `deleteEntries` файл существует, пока сохранение не завершилось, и удаляется после него; при ошибке записи файл остаётся.
 - **Этап:** 2c
-- **Статус:** открыта
+- **Статус:** закрыта `953aa89`
 
 ### A-016. Слова, снятые браузером, оставляют после себя файлы в Media
 - **Место:** `Words/Persistence/LibraryStore.swift:565-583`, `Words/Exchange/BrowserRemoval.swift:90-92`
@@ -248,7 +248,7 @@
 - **Подтверждено:** чтением — `takeIn` → `carryOut` (565) → `request.apply(to: &changed)` (576) → `update { $0 = changed }` (577) → `saveNow` (578); в 565-583 нет вызова `discard`, а в `BrowserRemoval.apply` — только `library.removeEntries` (91).
 - **Чем проверить фикс:** новая проверка в `Tests/RemovalChecks.swift`: пакет со словом и озвучкой, затем `.wordsremove` для него — после обработки файла озвучки в `Media/` нет; озвучка, на которую ссылается другое слово, остаётся.
 - **Этап:** 2c
-- **Статус:** открыта
+- **Статус:** закрыта `727987d`
 
 ### A-017. Прогресс игр: сбой записи не виден, и две записи могут прийти не по порядку
 - **Место:** `Words/Persistence/DictationStore.swift:63-91`
@@ -259,7 +259,7 @@
 - **Подтверждено:** чтением — `scheduleSave` (63-73) → `Task` после `sleep` вызывает `write` (72); `flush` (76-81) отменяет `pendingSave`, но отмена не прерывает уже идущий `write`; оба пишут `try? data.write(to: url, options: .atomic)` (91).
 - **Чем проверить фикс:** новая проверка в `Tests/DictationChecks.swift`: запись в папку без прав выставляет `failure`; два подряд `record` + `flush` оставляют в файле последнее состояние.
 - **Этап:** 2c
-- **Статус:** открыта
+- **Статус:** закрыта `9677d5c`
 
 ### A-018. «schön» дополняет «schon» чужим примером и озвучкой, а «schon» снимает вместо «schön»
 - **Место:** `Words/Exchange/PackageImport.swift:372-375`, `Words/Exchange/PackageImport.swift:196-211`, `Words/Exchange/PackageImport.swift:264-309`, `Words/Exchange/BrowserRemoval.swift:77-85`, `Words/Exchange/BrowserRemoval.swift:105-107`
@@ -611,7 +611,7 @@
 - **Подтверждено:** проверкой — `DictationStore` с корнем во временной папке: записаны одно своё предложение и прогресс, файлу выставлены права 000; новый `DictationStore.load` вернул `failure == nil`, `sentences == 0`, `isLoaded == true`; после `add` и `flush` старое предложение из файла исчезло.
 - **Чем проверить фикс:** новая проверка в `Tests/DictationChecks.swift` (сейчас `DictationStore` там не проверяется вовсе, A-063): файл с правами 000 → `load` выставляет `failure`, `isLoaded == false`, `flush` и `add` ничего не пишут; отсутствующий файл (`fileExists == false`) по-прежнему даёт пустой прогресс.
 - **Этап:** 2c
-- **Статус:** открыта
+- **Статус:** закрыта `a34fb50`
 
 ### A-050. Добавление записей пачкой роняет приложение, если в списке два файла с одним именем
 - **Место:** `Words/Features/Audio/AudioMatchSheet.swift:226`, `Words/Features/Audio/AudioMatchSheet.swift:190-216`, `Words/Model/AudioMatch.swift:34-59`
@@ -677,7 +677,7 @@
 - **Подтверждено:** чтением — `scheduleSave` (`DictationStore.swift:63-73`) ждёт 400 мс; `AppDelegate` (`WordsApp.swift:57-67`) о `DictationStore` не знает, `onDisappear` при завершении процесса не обязан сработать.
 - **Чем проверить фикс:** новая проверка в `Tests/DictationChecks.swift`: после `record` без ожидания `flush()` файл уже содержит ответ; хранилище доступно для вызова из `applicationShouldTerminate` (общий реестр, как у `WortfallHost`).
 - **Этап:** 2c
-- **Статус:** открыта
+- **Статус:** закрыта `657f6cd`
 
 ### A-056. Закрытие окна «Make Sentences» не останавливает работу компаньона
 - **Место:** `Words/Features/Companion/SentenceMaker.swift:72-118`, `Words/Features/Companion/MakeSentencesView.swift:39-53`, `Words/Features/Companion/MakeSentencesView.swift:219-222`
@@ -809,7 +809,7 @@
 - **Подтверждено:** чтением — `load` (`FileLibraryPersistence.swift:58-62`): ошибка декодирования → `quarantine()`; следующий `load` (44-48): файла нет → `Library()` и `write`; `RootView` (95): `profiles.isEmpty` → `.intro`. Об отложенном файле нигде не говорится.
 - **Чем проверить фикс:** новая проверка в `Tests/StoreChecks.swift`: пока рядом есть `Library (unreadable …).json`, загрузка сообщает о нём (состояние или список отложенных файлов), а не только создаёт пустую; показ — `xcodebuild` + вручную: испортить `Library.json` во временной папке (`WORDS_DATA_FOLDER`), запустить дважды — на втором запуске видно, где лежит старый файл.
 - **Этап:** 2c
-- **Статус:** открыта
+- **Статус:** закрыта `16b7d5f`
 
 ### A-068. Итоги Диктанта считают фразы удалённых слов
 - **Место:** `Words/Model/DictationProgress.swift:168-173`

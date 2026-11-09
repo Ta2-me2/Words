@@ -586,6 +586,26 @@ words" (code `und`) so they appear and are written out again. The Dictation
 progress file reads the same way: every key optional, unfamiliar hints and
 sources replaced or stepped over.
 
+Saving and quitting. After a read that failed, the in-memory library is an
+empty stand-in, so `saveNow` and the autosave do nothing until a `load` succeeds
+(a file that is only temporarily out of reach is never replaced by it). A save
+that fails leaves `saveState = .failed`; the window shows a bar across the top
+(`SaveFailureBanner`) until a save works, and the next change tries again. A
+word's recordings and photos are not deleted when the word is: `discard` only
+marks them, and they are removed after the library without them has been written
+(`removeWrittenOff`), so a failed or interrupted write leaves files the disk's
+library still points at. `.wordsremove` goes through the same path. When a
+library file was moved aside (`Library (unreadable …).json`, `Library (newer
+version …).json`) the store lists it (`setAside`) and the window says where it
+is (`SetAsideNotice`) on the introduction and in the app, until dismissed.
+Quitting (`AppDelegate.applicationShouldTerminate`) waits for the library
+(`saveForQuit`), WordFall (`WortfallHost.flushAll`) and every open
+`DictationStore` (`DictationStore.flushAll`); if any write failed it asks —
+Try Again, Don't Quit, Quit Without Saving — instead of closing. `DictationStore`
+writes one state after another, reports a failed write (`writeFailure`), and
+tells a progress file that exists but cannot be read from one that is not there:
+the first is never replaced.
+
 Dates a card is due are whole calendar days from the start of the day it was
 answered (`Calendar.date(byAdding: .day)`), not 86 400 seconds, so the night the
 clocks change does not move a due date by one.
