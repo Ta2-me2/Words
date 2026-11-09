@@ -160,6 +160,9 @@ struct AudioMatchSheet: View {
         + plan.unmatched.map {
             Row(id: UUID(), term: "—", filename: $0, note: "No word", isMatch: false)
         }
+        + plan.duplicates.map {
+            Row(id: UUID(), term: "—", filename: $0, note: "Same word", isMatch: false)
+        }
     }
 
     private struct Row: Identifiable {
@@ -188,7 +191,7 @@ struct AudioMatchSheet: View {
     }
 
     private func take(_ dropped: [URL]) {
-        var files: [URL] = []
+        var gathered: [URL] = []
 
         for url in dropped {
             var isDirectory: ObjCBool = false
@@ -200,12 +203,13 @@ struct AudioMatchSheet: View {
                     includingPropertiesForKeys: [.contentTypeKey],
                     options: [.skipsHiddenFiles]
                 )) ?? []
-                files.append(contentsOf: contents.filter(isAudio))
+                gathered.append(contentsOf: contents.filter(isAudio))
             } else if isAudio(url) {
-                files.append(url)
+                gathered.append(url)
             }
         }
 
+        let files = AudioMatcher.unique(gathered)
         urls = files
         added = nil
         plan = AudioMatcher.plan(
@@ -223,11 +227,7 @@ struct AudioMatchSheet: View {
     }
 
     private func performImport() {
-        let byName = Dictionary(uniqueKeysWithValues: urls.map { ($0.lastPathComponent, $0) })
-        let items = plan.matches.compactMap { match -> (url: URL, entryID: UUID)? in
-            guard let url = byName[match.filename] else { return nil }
-            return (url, match.entryID)
-        }
+        let items = AudioMatcher.pairs(plan, files: urls)
 
         isWorking = true
         Task {

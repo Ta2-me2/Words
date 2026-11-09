@@ -14,7 +14,7 @@ func checkAudio() async {
     ]
 
     var plan = AudioMatcher.plan(
-        filenames: ["Mutter.m4a", "berg.mp3", "STRASSE.wav", "der Berg.aiff", "Fluss.m4a", "notes.txt"],
+        filenames: ["Mutter.m4a", "berg.mp3", "STRASSE.wav", "Fluss.m4a", "notes.txt"],
         entries: entries,
         language: "de"
     )
@@ -22,7 +22,8 @@ func checkAudio() async {
     check("a file named after the word finds it", plan.matches.contains { $0.term == "Mutter" })
     check("capitals do not matter", plan.matches.contains { $0.filename == "berg.mp3" })
     check("an article in the filename is understood",
-          plan.matches.first { $0.filename == "der Berg.aiff" }?.term == "Berg")
+          AudioMatcher.plan(filenames: ["der Berg.aiff"], entries: entries, language: "de")
+              .matches.first?.term == "Berg")
     check("a word nobody recorded is not invented", !plan.matches.contains { $0.term == "Brot" })
     check("a file matching nothing is reported", plan.unmatched.contains("Fluss.m4a"))
     check("and so is one that is not a recording at all", plan.unmatched.contains("notes.txt"))
@@ -34,6 +35,31 @@ func checkAudio() async {
     plan = AudioMatcher.plan(filenames: ["Mutter.m4a"], entries: entries, language: "de")
     check("a word that already has one is marked as being replaced",
           plan.matches.first?.replacesExisting == true)
+
+    section("One recording a word")
+
+    entries[0].audio = nil
+    plan = AudioMatcher.plan(filenames: ["Mutter.m4a", "Mutter.m4a"], entries: entries, language: "de")
+    check("the same name twice makes one match and one duplicate",
+          plan.matches.count == 1 && plan.duplicates == ["Mutter.m4a"])
+    plan = AudioMatcher.plan(filenames: ["die Mutter.mp3", "Mutter.m4a"], entries: entries, language: "de")
+    check("the whole name beats the one with an article",
+          plan.matches.map(\.filename) == ["Mutter.m4a"] && plan.duplicates == ["die Mutter.mp3"])
+    plan = AudioMatcher.plan(filenames: ["Mutter.m4a", "die Mutter.mp3"], entries: entries, language: "de")
+    check("whatever the order",
+          plan.matches.map(\.filename) == ["Mutter.m4a"] && plan.duplicates == ["die Mutter.mp3"])
+    plan = AudioMatcher.plan(filenames: ["Mutter.m4a", "mutter.wav"], entries: entries, language: "de")
+    check("between two whole names the first stays",
+          plan.matches.map(\.filename) == ["Mutter.m4a"] && plan.duplicates == ["mutter.wav"])
+
+    let here = URL(fileURLWithPath: "/x/A1/Mutter.m4a")
+    let again = URL(fileURLWithPath: "/x/A1/../A1/Mutter.m4a")
+    let there = URL(fileURLWithPath: "/x/A2/Mutter.m4a")
+    check("one file given twice counts once", AudioMatcher.unique([here, again, there]).count == 2)
+    plan = AudioMatcher.plan(filenames: [here, there].map(\.lastPathComponent), entries: entries, language: "de")
+    let pairs = AudioMatcher.pairs(plan, files: [here, there])
+    check("two folders with one name give one pair, from the first",
+          pairs.count == 1 && pairs[0].url == here)
 
     section("How a word can be heard")
 

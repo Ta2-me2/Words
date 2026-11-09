@@ -14,8 +14,10 @@ nonisolated struct AudioMatch: Identifiable, Hashable, Sendable {
 nonisolated struct AudioMatchPlan: Hashable, Sendable {
     var matches: [AudioMatch] = []
     var unmatched: [String] = []
+    /// Files for a word another file in the pile already covers.
+    var duplicates: [String] = []
 
-    var isEmpty: Bool { matches.isEmpty && unmatched.isEmpty }
+    var isEmpty: Bool { matches.isEmpty && unmatched.isEmpty && duplicates.isEmpty }
 }
 
 /// Lining up a pile of audio files with the words they were recorded for.
@@ -33,21 +35,38 @@ nonisolated enum AudioMatcher {
         }
 
         var plan = AudioMatchPlan()
+        // One recording a word: where it sits in `plan.matches`, and whether
+        // its file is named exactly as the word is.
+        var slot: [UUID: (index: Int, exact: Bool)] = [:]
 
         for filename in filenames {
             let stem = (filename as NSString).deletingPathExtension
             // A file named the way the word is written down, article and all.
             let (bare, _) = LanguageGenders.split(term: stem, language: language)
 
-            if let entry = byKey[key(stem)] ?? byKey[key(bare)] {
-                plan.matches.append(
-                    AudioMatch(
-                        filename: filename,
-                        entryID: entry.id,
-                        term: entry.term,
-                        replacesExisting: entry.audio != nil
-                    )
+            let exactEntry = byKey[key(stem)]
+            if let entry = exactEntry ?? byKey[key(bare)] {
+                let exact = exactEntry != nil
+                let match = AudioMatch(
+                    filename: filename,
+                    entryID: entry.id,
+                    term: entry.term,
+                    replacesExisting: entry.audio != nil
                 )
+                if let taken = slot[entry.id] {
+                    // The name that is the whole word beats one that only is
+                    // once its article is off; between equals, the first.
+                    if exact, !taken.exact {
+                        plan.duplicates.append(plan.matches[taken.index].filename)
+                        plan.matches[taken.index].filename = filename
+                        slot[entry.id] = (taken.index, true)
+                    } else {
+                        plan.duplicates.append(filename)
+                    }
+                } else {
+                    slot[entry.id] = (plan.matches.count, exact)
+                    plan.matches.append(match)
+                }
             } else {
                 plan.unmatched.append(filename)
             }
@@ -62,5 +81,20 @@ nonisolated enum AudioMatcher {
         text
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+    }
+
+    /// The same file given twice — a folder and a file from it, or one folder
+    /// chosen twice — counts once.
+    static func unique(_ files: [URL]) -> [URL] {
+        var seen: Set<String> = []
+        return files.filter { seen.insert($0.standardizedFileURL.path).inserted }
+    }
+
+    /// Which file goes to which word: one file a word, the first of a name.
+    static func pairs(_ plan: AudioMatchPlan, files: [URL]) -> [(url: URL, entryID: UUID)] {
+        let byName = Dictionary(files.map { ($0.lastPathComponent, $0) }, uniquingKeysWith: { first, _ in first })
+        return plan.matches.compactMap { match in
+            byName[match.filename].map { ($0, match.entryID) }
+        }
     }
 }
