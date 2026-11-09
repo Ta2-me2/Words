@@ -436,7 +436,11 @@ file at the destination is touched.
 `Speaker` decides how a word is said — its own file or the language's voice, the
 article included, and the example sentence after it if the language is set to
 read it — so no screen has to know which. `Recorder` writes the learner's own voice to a
-temporary file, and only a recording that is kept is copied into the library.
+temporary file, and only a recording that is kept is copied into the library. A
+recording stops at 20 seconds (`RecordingRules`); one that stops by itself is not
+thrown away but waits on a `RecordingShelf` for the open editor to collect it and say
+it was cut, a microphone that will not start gives a reason, and an editor that goes
+away stops the recording and removes its file.
 Both live in `Services`, both are given to the interface through the
 environment, and neither knows anything about the vocabulary.
 
@@ -801,7 +805,10 @@ places where somebody is already looking at a word that has none.
 
 What all three share is `SentenceWriter` — the session, the options, the asking,
 and how a failure is described in a line that fits beside a field.
-`SentenceMaker` is the run over many words and asks through the same two calls;
+`SentenceMaker` is the run over many words: it knows nothing of the model (the asking is a
+closure; `SentenceMaker+Companion.swift` supplies it, so the rules are checked in
+`Tests/run.sh`). It stops when its sheet closes, gives up on four refusals in a row rather
+than four in all, and "Continue" takes the words still waiting. It asks through the same two calls;
 `SentencePrompt` holds what the model is told and what counts as an answer.
 
 The reading is the part worth writing down, because it is what has to survive a
@@ -1106,3 +1113,16 @@ card is still New and the review history has no answer for it; anything else,
 and anything it cannot find, is left alone, so asking twice is harmless. Decks
 are never removed. The file goes after the save, or straight away when nothing
 changed; one that cannot be read goes to `Inbox/Failed/` like a package.
+
+### Asking before words are lost, and photographs pointed at
+
+Deleting words or starting them again cannot be undone (a deletion takes history and
+files with it), so every way of doing either — Backspace in the table, the menus, the
+word window, the trash in "Added Just Now" — goes through `WordActionRequest`, a
+dialog worded by `WordActionPrompt` (`Model`) that counts the words that exist, not the
+ids it was handed. A photograph dropped on a word or chosen in a panel is read by
+`PhotoIntake` (`Model`) off the main thread, refused above 50 MB before it is read, and
+downloaded with a time and size limit when it is a web address; `PhotoPreparation`
+checks that the bytes are a picture and every refusal comes back as a sentence.
+`ExportModel.reset()` ignores a changed tick while a package is being written and
+`perform` turns a second write away.

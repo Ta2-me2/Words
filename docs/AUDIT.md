@@ -468,7 +468,7 @@
 - **Подтверждено:** чтением — `WordTableView.keyDown` (`WordTable.swift:240-243`) → `onDelete` → `Coordinator.deleteSelection` (208-211) → `LibraryView.delete` (305) → `LibraryStore.deleteEntries` (`LibraryStore.swift:383-391`): ни одного `confirmationDialog`/`alert` на пути (`grep` по `Features`: диалоги только у языков)
 - **Чем проверить фикс:** `xcodebuild` + вручную: выделить всё и нажать Backspace — приложение спрашивает с числом слов; после «Delete» есть путь назад (решить в этапе 2x: диалог, Undo или то и другое); логику «сколько удаляется» вынести в `Model` и проверить в `Tests/LibraryChecks.swift`
 - **Этап:** 2d
-- **Статус:** открыта
+- **Статус:** закрыта `039e8e3`
 
 ### A-037. Таблица слов пересчитывает все строки и сортировку на каждый клик
 - **Место:** `Words/Features/Library/LibraryView.swift:143-164`, `Words/Features/Library/LibraryView.swift:113-121`, `Words/Features/Library/LibraryView.swift:88-90`, `Words/Features/Library/LibraryView.swift:20`
@@ -512,7 +512,7 @@
 - **Подтверждено:** чтением — `ExportView.save` (206-230) → `Task { model.write }` → `state = .writing` (`ExportModel.swift:101`) → щелчок по `TickRow` меняет `selection` → `.onChange(of: model.selection)` (`ExportView.swift:59`) → `reset()` (81-82) ставит `.choosing` → кнопка снова доступна (191).
 - **Чем проверить фикс:** новая проверка в `Tests/ExchangeChecks.swift` (после переноса `ExportModel` в проверяемую сборку): `reset()` во время `.writing` ничего не меняет; запись одновременно с другой записью отклоняется
 - **Этап:** 2d
-- **Статус:** открыта
+- **Статус:** закрыта `8a02fd3`
 
 ### A-041. ExportModel не проверяется, план считается прямо в body
 - **Место:** `Words/Features/Export/ExportModel.swift:47-57`, `Words/Features/Export/ExportModel.swift:62-76`, `Words/Features/Export/ExportModel.swift:87-97`, `Words/Features/Export/ExportView.swift:16`, `Words/Features/Export/ExportView.swift:103-105`
@@ -556,7 +556,7 @@
 - **Подтверждено:** предположение
 - **Чем проверить фикс:** `xcodebuild` + вручную: показать ответ, открыть чат, набрать «please» — слово не звучит; если звучит, передать `isAsking` в `CardFace` и отключать клавиши P
 - **Этап:** 2d
-- **Статус:** открыта
+- **Статус:** оставлена по коду не подтверждается: чат — поповер, отдельное окно с полем ввода (DECISIONS п. 69); проверить вручную
 
 ### A-045. Переименование своего языка теряется без Return
 - **Место:** `Words/Features/Language/CustomLanguagesView.swift:135`, `Words/Features/Language/CustomLanguagesView.swift:141`, `Words/Features/Language/CustomLanguagesView.swift:165-176`
@@ -644,7 +644,7 @@
 - **Подтверждено:** чтением — `startMetering` (`Recorder.swift:107-120`) при `seconds >= limit` вызывает `stop()` и отбрасывает значение; единственный потребитель результата — `AudioEditor.toggleRecording` (`grep 'recorder\.stop\|recorder\.cancel' Words` — одна строка), а `cancel()` не зовёт никто.
 - **Чем проверить фикс:** `xcodebuild` + вручную: говорить 25 секунд — запись либо сохраняется (с предупреждением, что обрезана), либо понятно отклоняется; закрыть окно во время записи — запись останавливается и временный файл удаляется; отказ микрофона и сбой старта показывают сообщение.
 - **Этап:** 2d
-- **Статус:** открыта
+- **Статус:** закрыта `b5bc7aa`
 
 ### A-053. Файл прогресса Диктанта требует все поля и знает только нынешние значения перечислений
 - **Место:** `Words/Model/DictationProgress.swift:25-47`, `Words/Model/DictationProgress.swift:57-69`, `Words/Model/DictationProgress.swift:73-86`, `Words/Model/Dictation.swift:4`, `Words/Model/Dictation.swift:117`, `Words/Persistence/DictationStore.swift:46-61`
@@ -688,7 +688,7 @@
 - **Подтверждено:** чтением — `start` (77-117) держит `self` на всё время цикла; в `MakeSentencesView.swift` нет ни `onDisappear`, ни `task`-привязки к жизни вида (файл прочитан целиком).
 - **Чем проверить фикс:** `xcodebuild` + вручную: запустить прогон на 50 словах, закрыть лист Esc — нагрузка компаньона прекращается; логику «отмена при уничтожении» — в проверку `Tests/SentenceChecks.swift` после выноса цикла из `FoundationModels`.
 - **Этап:** 2d
-- **Статус:** открыта
+- **Статус:** закрыта `183d343`
 
 ### A-057. Четвёртый отказ за запуск обрывает всю пачку предложений
 - **Место:** `Words/Features/Companion/SentenceMaker.swift:107-115`, `Words/Features/Companion/MakeSentencesView.swift:199-214`
@@ -699,7 +699,7 @@
 - **Подтверждено:** чтением — `lines.count { … refused } > 3` (111) после каждого отказа; после `return` (113) `isRunning == false`, в подвале виден только `Discard`/`Save` (209-213).
 - **Чем проверить фикс:** новая проверка в `Tests/SentenceChecks.swift` после выноса правил прогона из `FoundationModels` (подряд идущие отказы, а не всего; продолжение остановленного запуска): четыре отказа вразброс из двадцати не обрывают прогон; четыре подряд — обрывают, и «Continue» доводит остаток.
 - **Этап:** 2d
-- **Статус:** открыта
+- **Статус:** закрыта `183d343`
 
 ### A-058. Выбор модели компаньона по ключу из настроек написан в шести местах
 - **Место:** `Words/Features/Companion/MakeSentencesView.swift:30`, `Words/Features/Companion/SentenceButton.swift:28`, `Words/Features/Games/Dictation/DictationScreen.swift:380`, `Words/Features/Library/LibraryView.swift:93`, `Words/Features/Library/LibraryView.swift:104`, `Words/Features/Study/StudySessionView.swift:296`
@@ -721,7 +721,7 @@
 - **Подтверждено:** чтением — `dropDestination` (85) → `takePhoto(from:)` (87, 153) → `try? Data(contentsOf: url)` (156); для `http(s)`-URL `Data(contentsOf:)` — синхронный сетевой запрос.
 - **Чем проверить фикс:** `xcodebuild` + вручную: перетащить картинку со страницы в браузере — окно не замирает; перетащить текстовый файл и повреждённую картинку — человек видит причину отказа; вынесенную логику «принять/отклонить данные» (тип по первым байтам, предел размера) — в `Tests/AssociationChecks.swift`.
 - **Этап:** 2d
-- **Статус:** открыта
+- **Статус:** закрыта `e730454`
 
 ### A-060. Проверки пакета WordFallSDK не входят в Tests/run.sh
 - **Место:** `Packages/WordFallSDK/Package.swift:12-13`, `Tests/run.sh:7-25`
