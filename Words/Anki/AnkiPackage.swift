@@ -143,6 +143,11 @@ nonisolated struct AnkiPackage: Sendable {
             )
         }
         guard !notes.isEmpty else { throw Failure.empty }
+        // Notes of a type the collection does not describe cannot be shown.
+        let known = Set(noteTypes.map(\.id))
+        guard notes.contains(where: { known.contains($0.noteTypeID) }) else {
+            throw Failure.unreadable("None of its notes has a note type Words can read.")
+        }
 
         var deckOfNote: [Int64: Int64] = [:]
         var cardsPerNoteByType: [Int64: Set<Int64>] = [:]

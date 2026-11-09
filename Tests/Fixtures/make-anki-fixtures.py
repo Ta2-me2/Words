@@ -7,7 +7,8 @@ carries the article and the plural, with a duplicate and two homonyms, packed th
 way current Anki packs a deck for older versions (a real collection.anki21 and a
 stub collection.anki2 that says "please update"); a picture deck in the oldest
 format with markup, placeholders and a picture called photo.jpg!d; and a package
-in the newest format, which Words cannot read and has to say so.
+in the newest format, which Words cannot read and has to say so; and two packages
+whose notes have no note type Words can read.
 
 Run from this folder: python3 make-anki-fixtures.py
 """
@@ -139,4 +140,20 @@ with tempfile.TemporaryDirectory() as tmp:
         ("meta", b"\x08\x03", False),
         ("collection.anki21b", bytes(range(200)), False),
         ("media", b"\x0a\x04\x0a\x02ab", False),
+    ])
+
+    # --- Notes of a type the package does not describe -----------------------------------------
+    orphan = os.path.join(tmp, "orphan.anki2")
+    collection(orphan, {}, {"1": {"id": 1, "name": "Default"}}, [(99, 1, ["Haus", "house"], "")])
+    package("orphan-notes.apkg", [
+        ("collection.anki2", open(orphan, "rb").read(), True),
+        ("media", b"{}", True),
+    ])
+    other = os.path.join(tmp, "other.anki2")
+    collection(other, {"12": model(12, "Basic", ["Front", "Back"], [
+        ("Card 1", "{{Front}}", "{{FrontSide}}<hr id=answer>{{Back}}")])},
+        {"1": {"id": 1, "name": "Default"}}, [(99, 1, ["Haus", "house"], "")])
+    package("unknown-note-type.apkg", [
+        ("collection.anki2", open(other, "rb").read(), True),
+        ("media", b"{}", True),
     ])

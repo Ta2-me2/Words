@@ -24,12 +24,14 @@ final class AnkiImportModel {
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
 
         let package = try AnkiPackage.open(url)
-        return prepare(package, profile: profile, type: chosen)
+        return try prepare(package, profile: profile, type: chosen)
     }
 
-    nonisolated static func prepare(_ package: AnkiPackage, profile: LanguageProfile, type chosen: Int64?) -> Prepared {
+    nonisolated static func prepare(_ package: AnkiPackage, profile: LanguageProfile, type chosen: Int64?) throws -> Prepared {
         let types = package.usedNoteTypes
-        let type = types.first { $0.id == chosen } ?? types[0]
+        guard let type = types.first(where: { $0.id == chosen }) ?? types.first else {
+            throw AnkiPackage.Failure.unreadable("None of its notes has a note type Words can read.")
+        }
         let notes = package.notes(of: type.id).map(ParsedAnkiNote.init)
         return Prepared(
             package: package,
@@ -134,7 +136,7 @@ final class AnkiImportModel {
     /// Another note type from the same package: the guess starts again.
     func switchType(to id: Int64) {
         guard id != type.id else { return }
-        let prepared = Self.prepare(package, profile: profile, type: id)
+        guard let prepared = try? Self.prepare(package, profile: profile, type: id) else { return }
         type = prepared.type
         notes = prepared.notes
         fields = prepared.fields

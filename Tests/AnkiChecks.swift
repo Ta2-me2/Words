@@ -36,6 +36,18 @@ func checkAnki() async {
         check("the newest format is refused with a reason", false)
     }
 
+    for name in ["orphan-notes", "unknown-note-type"] {
+        do {
+            _ = try AnkiPackage.open(URL(fileURLWithPath: "Fixtures/\(name).apkg"))
+            check("\(name): notes with no readable type are refused", false)
+        } catch let failure as AnkiPackage.Failure {
+            check("\(name): notes with no readable type are refused",
+                  failure.errorDescription?.hasPrefix("The package could not be read.") == true)
+        } catch {
+            check("\(name): notes with no readable type are refused with a reason", false)
+        }
+    }
+
     let notAPackage = FileManager.default.temporaryDirectory.appending(path: "words-not-a-package.apkg")
     try? Data("just some text".utf8).write(to: notAPackage)
     check("a file that is not a package says so", (try? AnkiPackage.open(notAPackage)) == nil)
