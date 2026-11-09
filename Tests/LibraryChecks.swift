@@ -119,7 +119,8 @@ func checkLibrary() {
     }
     """
     let cleaned = try! decoder.decode(Library.self, from: Data(orphaned.utf8))
-    check("a word whose language is gone is dropped", cleaned.entries.isEmpty)
+    check("a word whose language is gone is kept", cleaned.entries.count == 1)
+    check("under a language brought back for it", cleaned.profiles.count == 1)
 
     let sparse = """
     {
@@ -324,4 +325,65 @@ func checkWordTableOrder() {
           terms(WordSort(column: .word, ascending: true)) == ["ändern", "Apfel", "Brot", "Zug"])
     check("and backwards when asked", terms(WordSort(column: .word, ascending: false)) == ["Zug", "Brot", "Apfel", "ändern"])
     check("the mark is shown but never sorted on", rows.first { $0.term == "Zug" }?.mark == "der")
+}
+
+/// Words filed under a language the file no longer lists are brought back
+/// under a language of their own, not dropped.
+func checkOrphanedWords() {
+    section("Words whose language is missing from the file")
+
+    let decoder = JSONDecoder()
+    decoder.dateDecodingStrategy = .iso8601
+    let encoder = JSONEncoder()
+    encoder.dateEncodingStrategy = .iso8601
+
+    let german = UUID().uuidString
+    let lost = UUID().uuidString
+    let lostDeck = UUID().uuidString
+    let today = Calendar.current.startOfDay(for: .now)
+    let stamp = ISO8601DateFormatter().string(from: today)
+    func word(_ profile: String, _ term: String, deck: String? = nil) -> String {
+        """
+        {"id": "\(UUID().uuidString)", "profileID": "\(profile)", "term": "\(term)", "meaning": "m",
+         "createdAt": "2026-01-01T00:00:00Z", "updatedAt": "2026-01-01T00:00:00Z"\(deck.map { ", \"deckID\": \"\($0)\"" } ?? "")}
+        """
+    }
+    let json = """
+    {
+      "formatVersion": \(Library.currentFormatVersion),
+      "profiles": [{"id": "\(german)", "name": "German", "learningCode": "de", "nativeCode": "en"}],
+      "decks": [{"id": "\(lostDeck)", "profileID": "\(lost)", "name": "Kitchen", "createdAt": "2026-01-01T00:00:00Z"}],
+      "entries": [\(word(german, "Haus")), \(word(lost, "casa", deck: lostDeck)), \(word(lost, "mesa"))],
+      "sessions": [{"id": "\(UUID().uuidString)", "profileID": "\(lost)", "mode": {"kind": "scheduled"},
+                    "day": "\(stamp)", "remaining": [], "finished": [], "plannedCount": 0, "answerCount": 0, "updatedAt": "\(stamp)"}]
+    }
+    """
+
+    guard let library = try? decoder.decode(Library.self, from: Data(json.utf8)) else {
+        check("a file with words of an unlisted language is read", false)
+        return
+    }
+    check("a file with words of an unlisted language is read", true)
+    check("no word is dropped", library.entries.count == 3)
+    check("nor the deck", library.decks.count == 1)
+    check("the language is brought back, beside the one that was there",
+          library.profiles.count == 2 && library.profile(id: UUID(uuidString: lost)) != nil)
+    check("with the identity the words refer to",
+          library.entries(in: UUID(uuidString: lost)!).count == 2)
+    check("and a name that says what it is",
+          library.profile(id: UUID(uuidString: lost))?.name == "Recovered words")
+    check("the sitting that was under it is kept too", library.sessions.count == 1)
+    check("the words that had a language are untouched",
+          library.entries(in: UUID(uuidString: german)!).map(\.term) == ["Haus"])
+    check("the deck still holds its word",
+          library.entries.first { $0.term == "casa" }?.deckID == UUID(uuidString: lostDeck))
+
+    let again = try! decoder.decode(Library.self, from: try! encoder.encode(library))
+    check("after saving and reading again nothing has gone",
+          again.entries.count == 3 && again.profiles.count == 2 && again.decks.count == 1)
+
+    let two = json.replacingOccurrences(of: "\(lost)\", \"term\": \"mesa", with: "\(UUID().uuidString)\", \"term\": \"mesa")
+    let separate = try! decoder.decode(Library.self, from: Data(two.utf8))
+    check("two missing languages come back as two", separate.profiles.count == 3)
+    check("with names that tell them apart", Set(separate.profiles.map(\.name)).count == 3)
 }

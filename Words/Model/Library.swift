@@ -101,11 +101,18 @@ nonisolated struct Library: Codable, Sendable {
         streakFreezes = try container.decodeIfPresent([Date].self, forKey: .streakFreezes) ?? []
         customLanguages = try container.decodeIfPresent([CustomLanguage].self, forKey: .customLanguages) ?? []
 
-        // A word whose language is gone can never be shown or studied. Its
-        // reviews stay: they are a record of study that did happen.
+        // Words and decks filed under a language the file does not list are
+        // not thrown away: the file may have been edited by hand, restored in
+        // part, or written by a build with a bug, and the words are still the
+        // learner's. The language is brought back under the identity they
+        // refer to, so they show up, can be moved or exported, and are written
+        // out again with the next save.
+        Self.recoverLanguages(&profiles, entries: entries, decks: decks)
+
+        // What is left over is a sitting or an "I want more" of a language that
+        // has no words anywhere in the file. Both are only ever today's, and
+        // nothing of the learner's is in them.
         let known = Set(profiles.map(\.id))
-        decks.removeAll { !known.contains($0.profileID) }
-        entries.removeAll { !known.contains($0.profileID) }
         sessions.removeAll { !known.contains($0.profileID) }
         extras.removeAll { !known.contains($0.profileID) }
 
@@ -152,6 +159,33 @@ nonisolated struct Library: Codable, Sendable {
         }
 
         formatVersion = Self.currentFormatVersion
+    }
+
+    /// What a recovered language is called. The learner renames it, and
+    /// changes its language, from the profile's own settings.
+    static let recoveredLanguageName = "Recovered words"
+
+    private static func recoverLanguages(_ profiles: inout [LanguageProfile], entries: [Entry], decks: [Deck]) {
+        let known = Set(profiles.map(\.id))
+        var missing: [UUID] = []
+        for id in entries.map(\.profileID) + decks.map(\.profileID) where !known.contains(id) && !missing.contains(id) {
+            missing.append(id)
+        }
+        guard !missing.isEmpty else { return }
+
+        let native = Locale.current.language.languageCode?.identifier ?? "en"
+        for (offset, id) in missing.enumerated() {
+            // The language of the words is not written anywhere in them, so
+            // it is "undetermined" until the learner says which it was.
+            let earliest = entries.filter { $0.profileID == id }.map(\.createdAt).min()
+            profiles.append(LanguageProfile(
+                id: id,
+                name: offset == 0 ? recoveredLanguageName : "\(recoveredLanguageName) \(offset + 1)",
+                learningCode: "und",
+                nativeCode: native,
+                createdAt: earliest ?? Date(timeIntervalSince1970: 0)
+            ))
+        }
     }
 
     /// Words that carry their own article — "la casa" — become a word and a
