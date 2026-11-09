@@ -4,7 +4,7 @@
 
 ## Статус
 
-Текущий этап: **1b. Аудит: Persistence, Exchange, Anki, Bridge, Services, App, DesignSystem, Scripts** (блок 2.0, этап 1).
+Текущий этап: **1c. Аудит: Features — Study, Words, Library, Home, Statistics, Language, Export** (блок 2.0, этап 1).
 
 - [~] Этап 0. Правки импорта для Words EX — закоммичено; ждёт подтверждения пользователя, что ссылка-источник открывает браузер
 - [x] Блок «Мост» — закрыт 05.11.2026 вместе с М5 Words EX
@@ -16,7 +16,7 @@
 - [ ] Блок 2.0 — SPEC §8
   - [ ] 1. Аудит: обход и список
     - [x] 1a. Заготовка; Model, Scheduling
-    - [ ] 1b. Persistence, Exchange, Anki, Bridge, Services, App, DesignSystem, Scripts
+    - [x] 1b. Persistence, Exchange, Anki, Bridge, Services, App, DesignSystem, Scripts
     - [ ] 1c. Features: Study, Words, Library, Home, Statistics, Language, Export
     - [ ] 1d. Features: Games, Companion, Association, Audio, Intro; Packages; Tests
     - [ ] 1e. Сведение, этапы 2a…, согласование — ждёт пользователя
@@ -197,6 +197,7 @@
 **Деление (09.11.2026):** код ~39 тыс. строк — пять сессий 1a–1e по разделам; формат находок и порядок — в шапке `docs/AUDIT.md` и в [AUDIT-PLAN.md](AUDIT-PLAN.md). Сессии 1a–1d только дописывают находки, этапы им даёт 1e.
 
 - **Сделано 1a (09.11.2026):** `docs/AUDIT.md` (каркас, 12 находок и 6 решений в коде по `Model` и `Scheduling`), `Scripts/audit-check.py`, CLAUDE.md, DECISIONS п. 17. Скрипт проверен на подложенных ошибках: пустой каркас — 0 с `--partial` и 1 без него; несуществующий файл, «высокая» с предположением, опечатка в разделе, строка 99999, причина без источника, несуществующий коммит — каждая даёт ошибку. `Tests/run.sh` зелёный, код не менялся. Предупреждения компилятора: `xcodebuild` на этой машине не собирается (Xcode 27.2: не находит модули `swift-syntax` для макросов `mlx-swift-lm`, пробовали заново скачать prebuilts), поэтому предупреждения взяты из сборки `Tests/run.sh` (`build/audit-warnings.txt`): только `Tests/DictationChecks.swift:226` и `Tests/ExchangeChecks.swift:201`, в `Model` и `Scheduling` их нет; сессии 1c–1d, чьи разделы проверяет только `xcodebuild`, предупреждений SwiftUI-кода не увидят, пока сборка не починена. **Долг:** починить сборку `xcodebuild` — нужен до «Готово» любого этапа 2x.
+- **Сделано 1b (09.11.2026):** в `docs/AUDIT.md` ещё 20 находок (A-013…A-032: Persistence 5, Exchange 6, Anki 4, Bridge 1, Services 1, App 1, DesignSystem 1, Scripts 1) и 11 решений в коде (R-007…R-017). Высокие: A-013 (ошибка сохранения нигде не показывается — вид не читает `saveState`), A-014 (после неудачного чтения выход перезаписывает библиотеку заглушкой), A-018 («schön» дополняет «schon» чужим примером и озвучкой — продолжение A-006; правило сравнения записано в контракте моста), A-019 (экспорт из 65 536 и более файлов роняет приложение). Проверено временными пробами в scratchpad (не в репозитории): A-014, A-018, A-019, A-024, A-025, A-030, A-032. Пути в zip нигде не используются как пути на диске (имена файлов в `Media/` всегда свои), поэтому выхода из папки нет. `Tests/run.sh` зелёный, `python3 Scripts/audit-check.py --partial` без ошибок, код не менялся.
 
 ### Этап 2. Аудит: исправления
 *Спека: §8.3 «Аудит кода», §8.6 п. 7.*
