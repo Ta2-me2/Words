@@ -98,6 +98,9 @@ final class LibraryStore {
     }
 
     private func scheduleSave() {
+        // A library that was never read is a placeholder, not the learner's
+        // words: nothing to save, and nothing that may reach the disk.
+        guard loadState == .ready else { return }
         saveState = .pending
         pendingSave?.cancel()
         pendingSave = Task { [autosaveDelay] in
@@ -117,9 +120,14 @@ final class LibraryStore {
     func saveNow() async {
         pendingSave?.cancel()
         pendingSave = nil
+        // After a read that failed, `library` is an empty stand-in. Writing it
+        // would replace a file that is only temporarily out of reach (DECISIONS
+        // 58); a successful `load` is what makes saving possible again.
+        guard loadState == .ready else { return }
         let previous = writing
         let save = Task { [persistence] in
             await previous?.value
+            guard self.loadState == .ready else { return }
             self.saveState = .saving
             let snapshot = self.library
             do {
