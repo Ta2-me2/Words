@@ -167,3 +167,50 @@ func checkRemoval() async {
           store.library.entries.map(\.term) == wordsBefore && (try? Data(contentsOf: libraryURL)) == afterAll)
     check("and the home screen is told", store.inboxFailure?.file?.deletingLastPathComponent().lastPathComponent == "Failed")
 }
+
+func checkRemovalFiles() async {
+    let fileManager = FileManager.default
+    let root = URL(fileURLWithPath: NSTemporaryDirectory())
+        .appending(path: "words-removal-files-\(UUID().uuidString)", directoryHint: .isDirectory)
+    let inbox = root.appending(path: "Inbox", directoryHint: .isDirectory)
+    let media = root.appending(path: "Media", directoryHint: .isDirectory)
+    try! fileManager.createDirectory(at: inbox, withIntermediateDirectories: true)
+    try! fileManager.createDirectory(at: media, withIntermediateDirectories: true)
+    defer { try? fileManager.removeItem(at: root) }
+
+    var library = Library()
+    let english = LanguageProfile(name: "English", learningCode: "en", nativeCode: "ru")
+    library.upsert(english)
+    let show = Deck(profileID: english.id, name: "Severance")
+    let episode = Deck(profileID: english.id, name: "S01E03", parentID: show.id)
+    let mine = Deck(profileID: english.id, name: "My words")
+    for deck in [show, episode, mine] { library.upsert(deck) }
+
+    func word(_ term: String, in deck: Deck, file: String) -> Entry {
+        try! Data("sound".utf8).write(to: root.appending(path: file))
+        var entry = Entry(profileID: english.id, deckID: deck.id, term: term, meaning: "значение")
+        entry.audio = AudioClip(file: file, source: .imported, seconds: nil)
+        return entry
+    }
+    let echo = word("echo", in: episode, file: "Media/echo.m4a")
+    let shared = word("shared", in: episode, file: "Media/shared.m4a")
+    var ownShared = Entry(profileID: english.id, deckID: mine.id, term: "other", meaning: "значение")
+    ownShared.audio = AudioClip(file: "Media/shared.m4a", source: .imported, seconds: nil)
+    for entry in [echo, shared, ownShared] { library.upsert(entry) }
+
+    let store = LibraryStore(persistence: FileLibraryPersistence(fileURL: root.appending(path: "Library.json")))
+    await store.load()
+    store.update { $0 = library }
+    await store.saveNow()
+    await store.watchInbox(inbox)
+
+    section("Removal: the files of the words that went")
+
+    request([item("echo"), item("shared")], ms: 1_000, in: inbox)
+    await store.collectInbox()
+    check("the words are gone", !store.library.entries.contains { $0.term == "echo" || $0.term == "shared" })
+    check("their recording is gone from Media",
+          !fileManager.fileExists(atPath: root.appending(path: "Media/echo.m4a").path(percentEncoded: false)))
+    check("a recording another word still uses stays",
+          fileManager.fileExists(atPath: root.appending(path: "Media/shared.m4a").path(percentEncoded: false)))
+}

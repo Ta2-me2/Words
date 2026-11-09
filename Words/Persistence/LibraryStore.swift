@@ -598,7 +598,12 @@ final class LibraryStore {
         // is not written for a request that changed nothing.
         var changed = library
         if request.apply(to: &changed) > 0 {
+            // The recordings and photos of the words that went go with them,
+            // once the library without the words is written.
+            let kept = Set(changed.entries.map(\.id))
+            let files = library.entries.filter { !kept.contains($0.id) }.flatMap(\.mediaFiles)
             update { $0 = changed }
+            discard(files)
             await saveNow()
             guard saveState == .saved else { return false }
         }
