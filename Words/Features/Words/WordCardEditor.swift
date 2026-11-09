@@ -42,6 +42,7 @@ struct WordCardEditor: View {
     /// What this sitting has put in, newest first. Kept as identifiers so the
     /// rows follow any later edit.
     @State private var added: [UUID] = []
+    @State private var asking: WordActionRequest?
 
     /// The companion writing an example for the word in the card. Its own
     /// object, so a request in flight survives the card being retyped around
@@ -79,6 +80,7 @@ struct WordCardEditor: View {
             .frame(maxWidth: .infinity)
             .pageInsets()
         }
+        .wordActionDialog($asking)
         .task { focus = .term }
         .onChange(of: router.addWordsFocus) { focus = .term }
         .onChange(of: bareTerm) {
@@ -509,8 +511,10 @@ struct WordCardEditor: View {
                 .help("Edit this word")
 
             Button("Delete", systemImage: "trash") {
-                store.deleteEntries(ids: [entry.id])
-                added.removeAll { $0 == entry.id }
+                asking = WordActionRequest(.delete, ids: [entry.id], store: store) {
+                    store.deleteEntries(ids: [entry.id])
+                    added.removeAll { $0 == entry.id }
+                }
             }
             .buttonStyle(.borderless)
             .labelStyle(.iconOnly)

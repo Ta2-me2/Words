@@ -387,3 +387,33 @@ func checkOrphanedWords() {
     check("two missing languages come back as two", separate.profiles.count == 3)
     check("with names that tell them apart", Set(separate.profiles.map(\.name)).count == 3)
 }
+
+/// The question before deleting words or starting them over (A-036).
+func checkWordActionPrompts() {
+    section("Asking before deleting words")
+
+    var library = Library()
+    let german = LanguageProfile(name: "German", learningCode: "de", nativeCode: "en")
+    library.upsert(german)
+    let words = (0..<120).map { Entry(profileID: german.id, term: "Wort\($0)", meaning: "word") }
+    for word in words { library.upsert(word) }
+    let everything = Set(words.map(\.id))
+
+    let all = WordActionPrompt(.delete, ids: everything, in: library)
+    check("deleting all 120 names the number", all?.title == "Delete 120 words?" && all?.count == 120)
+    check("the button says the number too", all?.buttonTitle == "Delete 120 Words")
+    check("the message says it cannot be undone", all?.message.contains("cannot be undone") == true)
+
+    let one = WordActionPrompt(.delete, ids: [words[3].id], in: library)
+    check("one word is named", one?.title == "Delete “Wort3”?" && one?.buttonTitle == "Delete Word")
+
+    check("ids that no longer exist are not counted",
+          WordActionPrompt(.delete, ids: everything.union([UUID(), UUID()]), in: library)?.count == 120)
+    check("nothing to delete, nothing to ask", WordActionPrompt(.delete, ids: [UUID()], in: library) == nil)
+    check("an empty selection asks nothing", WordActionPrompt(.delete, ids: [], in: library) == nil)
+
+    let again = WordActionPrompt(.startAgain, ids: Set(words.prefix(7).map(\.id)), in: library)
+    check("starting over names the number", again?.title == "Start 7 words again?" && again?.buttonTitle == "Start 7 Words Again")
+    check("starting over says what is lost and what is kept",
+          again?.message.contains("intervals") == true && again?.message.contains("kept") == true)
+}

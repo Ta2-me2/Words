@@ -25,6 +25,9 @@ struct LibraryView: View {
 
     @State private var sort = WordSort()
 
+    /// A deletion or a restart waiting for the learner's yes (A-036).
+    @State private var asking: WordActionRequest?
+
     /// The words the companion has been asked to write examples for, while it
     /// is being asked. A sheet, like drawing: a run with an end, over the list
     /// it is filling in.
@@ -79,6 +82,7 @@ struct LibraryView: View {
             .sheet(item: $writingFor) { scope in
                 MakeSentencesView(profile: profile, deckID: deck?.id, only: scope.only)
             }
+            .wordActionDialog($asking)
     }
 
     // MARK: - Examples
@@ -288,7 +292,9 @@ struct LibraryView: View {
         // or a card so badly written that no schedule saves it — can be met
         // again as if for the first time.
         items.append(NSMenuItem.running(ids.count == 1 ? "Start This Word Again" : "Start \(ids.count) Words Again") {
-            store.forgetSchedule(ids: ids)
+            asking = WordActionRequest(.startAgain, ids: ids, store: store) {
+                store.forgetSchedule(ids: ids)
+            }
         })
         items.append(NSMenuItem.running(ids.count == 1 ? "Delete Word" : "Delete \(ids.count) Words") {
             delete(ids)
@@ -303,9 +309,10 @@ struct LibraryView: View {
     }
 
     private func delete(_ ids: Set<UUID>) {
-        guard !ids.isEmpty else { return }
-        store.deleteEntries(ids: ids)
-        selection.subtract(ids)
+        asking = WordActionRequest(.delete, ids: ids, store: store) {
+            store.deleteEntries(ids: ids)
+            selection.subtract(ids)
+        }
     }
 }
 

@@ -21,6 +21,7 @@ struct WordEditor: View {
     @State private var exampleTranslation: String
     @State private var note: String
     @State private var deckID: UUID?
+    @State private var asking: WordActionRequest?
 
     @FocusState private var isFocused: Bool
 
@@ -128,8 +129,10 @@ struct WordEditor: View {
 
             HStack(spacing: 10) {
                 Button("Delete", role: .destructive) {
-                    store.deleteEntries(ids: [entry.id])
-                    dismiss()
+                    asking = WordActionRequest(.delete, ids: [entry.id], store: store) {
+                        store.deleteEntries(ids: [entry.id])
+                        dismiss()
+                    }
                 }
 
                 Spacer(minLength: 0)
@@ -145,6 +148,7 @@ struct WordEditor: View {
             .padding(Metrics.cardPadding)
         }
         .frame(width: 480, height: 560)
+        .wordActionDialog($asking)
         .task { isFocused = true }
     }
 
