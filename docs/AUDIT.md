@@ -281,7 +281,7 @@
 - **Подтверждено:** проверкой — `ZipWriter` с 65 535 записями завершился, с 65 536 процесс завершился сигналом SIGTRAP (код 133) в `finish`.
 - **Чем проверить фикс:** новая проверка в `Tests/ExchangeChecks.swift`: `ExportPlan` с более чем 65 535 файлами (маленькими) не роняет запись — либо пишется zip64 и читается обратно, либо экспорт заранее отказывает с понятной ошибкой до записи; выбрать в этапе 2x.
 - **Этап:** 2a
-- **Статус:** открыта
+- **Статус:** закрыта `6e45340` — отказ до записи вместо zip64 (предел 65 534 файла — 65 535 читатель принимает за zip64) или 4 ГБ
 
 ### A-020. ZipArchive не проверяет CRC и верит размеру из каталога
 - **Место:** `Words/Exchange/ZipArchive.swift:53-76`, `Words/Exchange/ZipArchive.swift:127-141`
@@ -314,7 +314,7 @@
 - **Подтверждено:** чтением — `PackageImport.plan` (192-195) пропускает слово с `meaning == ""`; `LibraryStore.importPackage` (443-447) делает `library.upsert(entry)` без проверки.
 - **Чем проверить фикс:** новая проверка в `Tests/ExchangeChecks.swift`: пакет со словом без значения — слово пропущено и посчитано (как «incomplete» у Anki), остальные добавлены.
 - **Этап:** 2a
-- **Статус:** открыта
+- **Статус:** закрыта `ec18860` — слово без значения пропускается и считается `incomplete`
 
 ### A-023. Экспорт пишет прямо в выбранный файл и сначала удаляет прежний
 - **Место:** `Words/Exchange/ZipWriter.swift:32-39`, `Words/Exchange/ZipWriter.swift:96-133`, `Words/Exchange/WordsPackage.swift:150-167`
@@ -435,7 +435,7 @@
 - **Подтверждено:** чтением — Ask (`CardAssistant.swift:140`) → `Task` с `answer` (148) → пока идёт `for try await` (191), «Start Over» (`AssistantViews.swift:157`) → `startOver` (159-165): `task.cancel()`, `messages = []` → отменённая задача при следующем снимке `Task.checkCancellation()` (192) бросает → `catch is CancellationError` (198) → `lastAnswer` = "" (256-258) → `messages.removeLast()` (199) на пустом массиве. Поведение `ResponseStream` при отмене (бросает или завершается молча) не проверял: FoundationModels не собирается в `Tests/run.sh`
 - **Чем проверить фикс:** новая проверка в `Tests/AssistantChecks.swift` (после выноса разбора отмены из `CardAssistant` так, чтобы его можно было собрать без FoundationModels): `startOver` во время ответа не трогает пустой список, не сбрасывает флаг чужого ответа; в окне — `xcodebuild` + вручную: задать вопрос и сразу нажать «Start Over»
 - **Этап:** 2a
-- **Статус:** открыта
+- **Статус:** закрыта `f22fc6c` — учёт чата вынесен в `AssistantConversation` с номерами ходов; поздний ответ ничего не трогает
 
 ### A-034. Пакет с двумя языками под одним id роняет приложение при открытии
 - **Место:** `Words/Features/Words/PackageImportModel.swift:64-66`
@@ -446,7 +446,7 @@
 - **Подтверждено:** проверкой — `words.json` с двумя `LanguageProfile` под одним id: `WordsPackage(reading:)` прочитал пакет (profiles: 2), а то же выражение из `PackageImportModel.open` завершилось сигналом SIGTRAP: «Duplicate values for key».
 - **Чем проверить фикс:** новая проверка в `Tests/ExchangeChecks.swift`: пакет с повторяющимся id языка отклоняется при чтении (или id чинится) и не доходит до словаря; здесь же выражение заменить на безопасное (`Dictionary(_, uniquingKeysWith:)`)
 - **Этап:** 2a
-- **Статус:** открыта
+- **Статус:** закрыта `85c8719` — пакет с повторяющимся id языка отклоняется как повреждённый
 
 ### A-035. Колода Anki без описания типов заметок роняет приложение
 - **Место:** `Words/Features/Words/AnkiImportModel.swift:31-32`, `Words/Anki/AnkiPackage.swift:164-169`
@@ -457,7 +457,7 @@
 - **Подтверждено:** проверкой — `.apkg` с одной заметкой и `models = {}`: `AnkiPackage.open` вернул пакет с notes 1, noteTypes 0, usedNoteTypes 0; `types[0]` на пустом списке — остановка процесса (само обращение не запускал: `AnkiImportModel` тянет AppKit).
 - **Чем проверить фикс:** новая проверка в `Tests/AnkiChecks.swift`: пакет, у которого ни одна заметка не относится к известному типу, не открывается («the package could not be read»); `prepare` не обращается к пустому списку
 - **Этап:** 2a
-- **Статус:** открыта
+- **Статус:** закрыта `4878f6a` — пакет без заметок известного типа не открывается, `prepare` не берёт `types[0]`
 
 ### A-036. Слова удаляются одной клавишей без подтверждения и отмены
 - **Место:** `Words/Features/Library/WordTable.swift:240-247`, `Words/Features/Library/LibraryView.swift:305-309`, `Words/Features/Library/LibraryView.swift:290-295`, `Words/Features/Words/WordEditor.swift:130-133`, `Words/Features/Words/WordCardEditor.swift:511-514`
@@ -622,7 +622,7 @@
 - **Подтверждено:** проверкой — `AudioMatcher.plan(filenames: ["Mutter.m4a", "Mutter.m4a"], …)` собрал список, а то же выражение, что в `AudioMatchSheet.swift:226`, на двух `URL` с одним именем завершилось сигналом SIGTRAP (код 133): «Duplicate values for key: 'Mutter.m4a'».
 - **Чем проверить фикс:** новая проверка в `Tests/AudioChecks.swift` (после выноса сборки пар «файл → слово» из `performImport` в `AudioMatcher`): два файла с одним именем и один файл, поданный дважды, не роняют и дают одну пару на слово (какую — решить в этапе 2x, A-051); в окне — `xcodebuild` + вручную: бросить в окно две папки с одинаковыми именами файлов.
 - **Этап:** 2a
-- **Статус:** открыта
+- **Статус:** закрыта `586f688` — одна запись на слово: точное имя важнее имени с артиклем, при равенстве первый; остальные «Same word»
 
 ### A-051. Пачка записей: два файла одному слову оставляют сироту в Media, сбои копирования не видны
 - **Место:** `Words/Persistence/LibraryStore.swift:703-730`, `Words/Persistence/LibraryStore.swift:715-716`, `Words/Features/Audio/AudioMatchSheet.swift:225-239`
@@ -633,7 +633,7 @@
 - **Подтверждено:** чтением — `plan.matches` с двумя элементами на один `entryID` → `performImport` (`AudioMatchSheet.swift:227-230`) → `attachAudio` (`LibraryStore.swift:707-717`): первый проход кладёт `clips[id] = A`, второй заменяет на `B`; файл `A` в `clips` не остался, в `replaced` не попал.
 - **Чем проверить фикс:** новая проверка в `Tests/AudioChecks.swift`: пачка с двумя файлами на одно слово оставляет в `Media/` ровно один файл, слово ссылается на него; файл, который не удалось скопировать, попадает в итог (число и имена), а не пропадает молча.
 - **Этап:** 2a
-- **Статус:** открыта
+- **Статус:** закрыта `57e94d4` — второй файл слову не копируется, сбои копирования возвращаются списком и показываются
 
 ### A-052. Запись голоса, дошедшая до 20 секунд, пропадает; сбой старта и закрытие окна не обрабатываются
 - **Место:** `Words/Services/Recorder.swift:119`, `Words/Features/Audio/AudioEditor.swift:149-162`, `Words/Features/Audio/AudioEditor.swift:22-39`

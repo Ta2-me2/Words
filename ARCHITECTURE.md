@@ -378,7 +378,10 @@ says so and is refused, rather than read wrongly.
 
 `ZipArchive` reads; `ZipWriter` writes, entry by entry so an archive is never
 held in memory whole. Text is deflated and media is not: a JPEG deflates to
-slightly more than it started as.
+slightly more than it started as. A package holds at most 65,534 files and
+4 GB (there is no zip64; `ZipArchive` would not read it): `ZipWriter` and
+`WordsPackage.write` refuse beyond that with `ZipWriter.Failure` before the
+file at the destination is touched.
 
 - **What goes.** `ExportPlan` turns a set of ticks into a package. A deck keeps
   the deck above it only when that one is coming too, so exporting "A1" hands
@@ -394,7 +397,9 @@ slightly more than it started as.
   app that cannot be got back. New identifiers make an import a thing that only
   ever adds; words are matched by how they are spelled, so opening the same
   package twice adds nothing the second time, and a deck of a name already in
-  that place is that deck rather than a second one.
+  that place is that deck rather than a second one. A word with no meaning is
+  left out and counted (`Plan.incomplete`), and a package with two languages
+  under one identifier is refused as damaged.
 - **A word already here is filled in, never replaced.** Only ever adding does
   not have to mean only ever adding *words*. Somebody who has studied
   *wiederholen* for a year and then hears it said in a film should end up with
@@ -644,7 +649,10 @@ Beside every card in a sitting is a small sphere of moving colour that opens a
 conversation about that card, through the Foundation Models framework.
 `CardAssistant` holds one conversation for one card and goes when the card does;
 `AssistantText` writes everything the model is told, and the checks read it
-without the model.
+without the model. What the conversation holds lives in `AssistantConversation`
+(in `Model`): each question opens a numbered turn, and an answer still arriving
+for a turn that Start Over has since ended changes nothing — checked without a
+model.
 
 - **Which model.** Whichever the learner chose in Settings — Apple's, or one
   they installed (below). Private Cloud Compute — Apple's larger model with a
