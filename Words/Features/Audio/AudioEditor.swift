@@ -16,11 +16,19 @@ struct AudioEditor: View {
 
     @State private var isChoosingFile = false
     @State private var isMicrophoneDenied = false
+    /// Why a recording did not start, or what became of one that ran long.
+    @State private var failure: String?
+    @State private var note: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             current
             controls
+            if let note {
+                Text(note)
+                    .font(.caption)
+                    .foregroundStyle(Palette.secondaryText)
+            }
         }
         .fileImporter(
             isPresented: $isChoosingFile,
@@ -29,6 +37,26 @@ struct AudioEditor: View {
         ) { result in
             guard case .success(let urls) = result, let url = urls.first else { return }
             attach(url, kind: .imported)
+        }
+        // A recording that reached its limit stopped by itself; nobody pressed
+        // Stop, so this is where it is taken and kept.
+        .onChange(of: recorder.cutTake) {
+            guard let take = recorder.collectCutTake() else { return }
+            note = RecordingRules.note(for: take)
+            attach(take.url, kind: .recorded, seconds: take.seconds, thenRemoveSource: true)
+        }
+        // A window closed with the microphone open must not leave it open.
+        .onDisappear {
+            recorder.cancel()
+            recorder.discardCutTake()
+        }
+        .alert("The recording did not start", isPresented: Binding(
+            get: { failure != nil },
+            set: { if !$0 { failure = nil } }
+        )) {
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text(failure ?? "")
         }
         .alert("Words cannot hear the microphone", isPresented: $isMicrophoneDenied) {
             Button("Open System Settings…") { openMicrophoneSettings() }
@@ -148,7 +176,11 @@ struct AudioEditor: View {
 
     private func toggleRecording() {
         if recorder.isRecording {
-            guard let result = recorder.stop() else { return }
+            guard let result = recorder.stop() else {
+                note = "That was too short to be a word. Nothing was kept."
+                return
+            }
+            note = nil
             attach(result.url, kind: .recorded, seconds: result.seconds, thenRemoveSource: true)
         } else {
             Task {
@@ -157,7 +189,10 @@ struct AudioEditor: View {
                     return
                 }
                 speaker.stop()
-                _ = recorder.start(to: store.scratchURL())
+                note = nil
+                if !recorder.start(to: store.scratchURL()) {
+                    failure = recorder.startFailure ?? "The microphone could not be started."
+                }
             }
         }
     }

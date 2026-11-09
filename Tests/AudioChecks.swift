@@ -242,3 +242,37 @@ func checkAudioBatch() async {
     await store.saveNow()
     check("the library is saved", store.saveState == .saved)
 }
+
+/// What happens to a recording that reaches the limit (A-052).
+func checkRecordingLimit() {
+    section("A recording that runs to the limit")
+
+    let url = URL(fileURLWithPath: "/tmp/words-recording-a.m4a")
+
+    check("the limit is twenty seconds", RecordingRules.limit == 20)
+    check("a recording is over at the limit, not before",
+          RecordingRules.hasReachedLimit(20) && !RecordingRules.hasReachedLimit(19.9))
+    check("a recording shorter than a word is not kept",
+          RecordingRules.take(at: url, length: 0.1, stoppedAtLimit: false) == nil)
+
+    let cut = RecordingRules.take(at: url, length: 20.07, stoppedAtLimit: true)
+    check("one that hit the limit is kept, not thrown away", cut != nil)
+    check("it is never longer than the limit", cut?.seconds == 20)
+    check("and it is marked as cut", cut?.wasCutAtLimit == true)
+    check("the learner is told it was cut", cut.flatMap(RecordingRules.note(for:))?.contains("20 seconds") == true)
+
+    let whole = RecordingRules.take(at: url, length: 3.2, stoppedAtLimit: false)
+    check("one the learner stopped needs no note", whole.flatMap(RecordingRules.note(for:)) == nil)
+
+    var shelf = RecordingShelf()
+    check("nothing waits at first", shelf.collect() == nil)
+    check("a take put on the shelf waits", shelf.put(cut!) == nil && shelf.waiting == cut)
+    check("it is handed over once", shelf.collect() == cut && shelf.collect() == nil)
+
+    // A second take arriving before the first was collected hands the first
+    // back, so its file is removed instead of forgotten.
+    let other = RecordingTake(url: URL(fileURLWithPath: "/tmp/words-recording-b.m4a"), seconds: 20, wasCutAtLimit: true)
+    _ = shelf.put(cut!)
+    check("a take that is replaced is returned for its file to go", shelf.put(other) == cut)
+    check("and the newer one waits", shelf.collect() == other)
+}

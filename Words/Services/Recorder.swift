@@ -23,12 +23,18 @@ final class Recorder: NSObject, AVAudioRecorderDelegate {
     /// trusts until they play it back.
     private(set) var level: Double = 0
 
+    /// A recording that reached the limit and was stopped by the recorder
+    /// itself. The screen that started the recording collects it with
+    /// `collectCutTake`; whoever never does, `discardCutTake` removes the file.
+    private(set) var cutTake: RecordingTake?
+    private var shelf = RecordingShelf()
+
+    /// Why the last attempt to start did not, for the screen to say.
+    private(set) var startFailure: String?
+
     private var recorder: AVAudioRecorder?
     private var meter: Task<Void, Never>?
     private var startedAt = Date.now
-
-    /// A word is a word; anything longer is a mistake nobody meant to keep.
-    private let limit: Double = 20
 
     /// Asks the Mac for the microphone, once, the first time it is needed.
     func requestAccess() async -> Bool {
@@ -46,6 +52,8 @@ final class Recorder: NSObject, AVAudioRecorderDelegate {
     @discardableResult
     func start(to url: URL) -> Bool {
         stopEverything()
+        discardCutTake()
+        startFailure = nil
 
         let settings: [String: Any] = [
             AVFormatIDKey: Int(kAudioFormatMPEG4AAC),
@@ -58,7 +66,11 @@ final class Recorder: NSObject, AVAudioRecorderDelegate {
             let recorder = try AVAudioRecorder(url: url, settings: settings)
             recorder.delegate = self
             recorder.isMeteringEnabled = true
-            guard recorder.record() else { return false }
+            guard recorder.record() else {
+                try? FileManager.default.removeItem(at: url)
+                startFailure = "The microphone could not be started. Another app may be using it."
+                return false
+            }
 
             self.recorder = recorder
             isRecording = true
@@ -68,6 +80,7 @@ final class Recorder: NSObject, AVAudioRecorderDelegate {
             startMetering()
             return true
         } catch {
+            startFailure = "The recording could not be started: \(error.localizedDescription)"
             return false
         }
     }
@@ -80,11 +93,25 @@ final class Recorder: NSObject, AVAudioRecorderDelegate {
         let url = recorder.url
         let length = Date.now.timeIntervalSince(startedAt)
         stopEverything()
-        guard length >= 0.25 else {
+        guard let take = RecordingRules.take(at: url, length: length, stoppedAtLimit: false) else {
             try? FileManager.default.removeItem(at: url)
             return nil
         }
-        return (url, length)
+        return (take.url, take.seconds)
+    }
+
+    /// The recording that stopped at the limit, once.
+    func collectCutTake() -> RecordingTake? {
+        let take = shelf.collect()
+        cutTake = shelf.waiting
+        return take
+    }
+
+    /// Throws away a recording nobody collected.
+    func discardCutTake() {
+        if let take = collectCutTake() {
+            try? FileManager.default.removeItem(at: take.url)
+        }
     }
 
     func cancel() {
@@ -116,8 +143,24 @@ final class Recorder: NSObject, AVAudioRecorderDelegate {
                 self.level = max(0, min(1, (power + 50) / 50))
                 self.seconds = Date.now.timeIntervalSince(self.startedAt)
 
-                if self.seconds >= self.limit { _ = self.stop() }
+                if RecordingRules.hasReachedLimit(self.seconds) { self.stopAtLimit() }
             }
         }
+    }
+
+    /// Stops at the limit and keeps what was said, for the screen to collect.
+    private func stopAtLimit() {
+        guard let recorder, isRecording else { return }
+        let url = recorder.url
+        let length = Date.now.timeIntervalSince(startedAt)
+        stopEverything()
+        guard let take = RecordingRules.take(at: url, length: length, stoppedAtLimit: true) else {
+            try? FileManager.default.removeItem(at: url)
+            return
+        }
+        if let replaced = shelf.put(take) {
+            try? FileManager.default.removeItem(at: replaced.url)
+        }
+        cutTake = shelf.waiting
     }
 }
