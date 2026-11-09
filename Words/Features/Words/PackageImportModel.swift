@@ -61,9 +61,9 @@ final class PackageImportModel {
                 state = .failed("There is nothing in this package.", nil)
                 return
             }
-            destinations = Dictionary(uniqueKeysWithValues: package.manifest.profiles.map {
+            destinations = Dictionary(package.manifest.profiles.map {
                 ($0.id, PackageImport.suggestedDestination(for: $0, in: library))
-            })
+            }, uniquingKeysWith: { first, _ in first })
             state = .read(package)
             replan(in: library)
         } catch let failure as WordsPackage.Failure {

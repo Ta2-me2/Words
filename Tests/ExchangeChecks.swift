@@ -563,3 +563,46 @@ func checkIncompletePackage() {
     check("a copy of a word already here still fills it in",
           filled.duplicates == 1 && filled.incomplete == 0 && filled.updates.count == 1)
 }
+
+/// Two languages under one identifier cannot be told apart once the words
+/// point at it, so such a package is refused rather than mended.
+func checkPackageProfileIDs() async {
+    section("A package with two languages under one identifier")
+
+    let fileManager = FileManager.default
+    let root = URL(fileURLWithPath: NSTemporaryDirectory()).appending(path: "words-profileids-\(UUID().uuidString)")
+    try! fileManager.createDirectory(at: root, withIntermediateDirectories: true)
+    defer { try? fileManager.removeItem(at: root) }
+
+    let german = LanguageProfile(name: "German", learningCode: "de", nativeCode: "en")
+    var twin = german
+    twin.learningCode = "fr"
+    let manifest = PackageManifest(
+        createdBy: "Words checks", includesProgress: false,
+        profiles: [german, twin], decks: [],
+        entries: [Entry(profileID: german.id, term: "Haus", meaning: "house")]
+    )
+    let pack = root.appending(path: "twin.wordspack")
+    let writer = try! ZipWriter(creating: pack)
+    try! writer.add(WordsPackage.manifestName, data: try! WordsPackage.encoder.encode(manifest))
+    try! writer.finish()
+
+    var said = ""
+    do { _ = try WordsPackage(reading: pack) }
+    catch let failure as WordsPackage.Failure {
+        if case .damaged = failure { said = failure.errorDescription ?? "" }
+    } catch {}
+    check("is refused as damaged", said.contains("share one identifier"))
+
+    let inbox = root.appending(path: "Inbox", directoryHint: .isDirectory)
+    try! fileManager.createDirectory(at: inbox, withIntermediateDirectories: true)
+    let name = "A-\(UUID().uuidString).wordspack"
+    deliver(pack, to: inbox, as: name)
+    let store = LibraryStore(persistence: FileLibraryPersistence(fileURL: root.appending(path: "Library.json")))
+    await store.load()
+    await store.watchInbox(inbox)
+    check("the bridge sets it aside in Failed",
+          fileManager.fileExists(atPath: inbox.appending(path: "Failed/\(name)").path))
+    check("with nothing of it in the library", store.library.entries.isEmpty)
+    check("and Home told", store.inboxFailure != nil)
+}

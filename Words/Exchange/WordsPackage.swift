@@ -230,6 +230,10 @@ nonisolated struct WordsPackage: Sendable {
             throw Failure.damaged("\(Self.manifestName) is not readable")
         }
         guard manifest.format <= Self.currentFormat else { throw Failure.tooNew(manifest.format) }
+        // Mending the id would quietly mix the words of two languages.
+        guard Set(manifest.profiles.map(\.id)).count == manifest.profiles.count else {
+            throw Failure.damaged("two languages in it share one identifier")
+        }
 
         self.archive = archive
         self.manifest = manifest
