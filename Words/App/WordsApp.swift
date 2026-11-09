@@ -65,6 +65,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 // A game's last answers are queued, not written; the game asks
                 // to be flushed before the process goes.
                 problems += await WortfallHost.shared.flushAll()
+                problems += await DictationStore.flushAll()
 
                 if problems.isEmpty {
                     NSApplication.shared.reply(toApplicationShouldTerminate: true)

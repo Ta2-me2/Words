@@ -32,12 +32,30 @@ final class DictationStore {
         self.root = root
     }
 
+    // MARK: - Every open store
+
+    private struct Weak { weak var store: DictationStore? }
+    private static var open: [Weak] = []
+
+    /// Writes every open store's waiting progress: the app is quitting, and a
+    /// game screen is not told that. Returns why a write failed, one line per
+    /// store; empty when everything is on disk.
+    static func flushAll() async -> [String] {
+        open.removeAll { $0.store == nil }
+        var problems: [String] = []
+        for store in open.compactMap(\.store) where await !store.flush() {
+            problems.append(store.writeFailure ?? "Dictation progress could not be saved.")
+        }
+        return problems
+    }
+
     // MARK: - The file
 
     func load(for profileID: UUID) async {
         guard self.profileID != profileID else { return }
         await flush()
         self.profileID = profileID
+        if !Self.open.contains(where: { $0.store === self }) { Self.open.append(Weak(store: self)) }
         isLoaded = false
         failure = nil
 

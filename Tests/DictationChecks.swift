@@ -429,3 +429,32 @@ func checkDictationStoreWriting() async {
     check("two writes in a row leave the newer one",
           storedSentences(file) == ["Lost for now", "Second phrase", "Third phrase"])
 }
+
+func checkDictationStoreOnQuit() async {
+    let fileManager = FileManager.default
+    let root = dictationFolder()
+    defer {
+        try? fileManager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: root.path)
+        try? fileManager.removeItem(at: root)
+    }
+    let profile = UUID()
+    let file = GameStorage.progressURL(game: DictationStore.gameName, profileID: profile, root: root)
+
+    section("Dictation progress: quitting writes what is waiting")
+
+    let store = DictationStore(root: root)
+    await store.load(for: profile)
+    store.add(sentence("Said a moment ago"))
+    check("a change just made is not in the file yet", storedSentences(file) == nil)
+    let problems = await DictationStore.flushAll()
+    check("the app's quit writes every open store", problems.isEmpty)
+    check("and the file has the change", storedSentences(file) == ["Said a moment ago"])
+
+    try! fileManager.setAttributes([.posixPermissions: 0o000], ofItemAtPath: file.path)
+    try! fileManager.setAttributes([.posixPermissions: 0o555], ofItemAtPath: file.deletingLastPathComponent().path)
+    store.add(sentence("Not writable"))
+    let failed = await DictationStore.flushAll()
+    try? fileManager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: file.deletingLastPathComponent().path)
+    try? fileManager.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path)
+    check("a store that cannot write is reported to the quit", failed.count == 1)
+}
