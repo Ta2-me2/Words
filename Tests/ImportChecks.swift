@@ -19,6 +19,16 @@ func checkImport() {
     check("m is masculine", plan.words.first?.gender == .masculine)
     check("n is neuter", plan.words.last?.gender == .neuter)
 
+    for (language, phrase, meaning) in [("fr", "un peu", "a little"), ("de", "ein bisschen", "a bit"),
+                                         ("es", "un momento", "one moment"), ("pt", "o que", "what")] {
+        plan = WordImport.plan(text: "\(phrase);\(meaning)", language: language)
+        check("“\(phrase)” imported as \(language) stays as written",
+              plan.words.first?.term == phrase && plan.words.first?.gender == nil)
+    }
+    plan = WordImport.plan(text: "la maison;house", language: "fr")
+    check("while a noun with its article is still lifted into a gender",
+          plan.words.first?.term == "maison" && plan.words.first?.gender == .feminine)
+
     plan = WordImport.plan(text: "gehen;to go;Ich gehe nach Hause.;I am going home.", language: "de")
     check("a third field that is not a gender is an example",
           plan.words.first?.example == "Ich gehe nach Hause.")

@@ -167,4 +167,15 @@ func checkEntryFields() {
     let edited = theirs.entry(id: watched.id)
     check("editing the word keeps where it came from", edited?.source?.label == "Friends S02E05 · 12:34")
     check("and the edit itself landed", edited?.meaning == "to say again")
+
+    section("What the word windows do with the word that was typed")
+
+    // Both windows hand the field to `LanguageGenders.split` before it is
+    // stored, so what the field holds is what the word becomes.
+    for (code, typed) in [("fr", "un peu"), ("de", "ein bisschen"), ("es", "un momento")] {
+        let (bare, gender) = LanguageGenders.split(term: typed, language: code)
+        check("“\(typed)” typed in a word window is stored as typed", bare == typed && gender == nil)
+    }
+    let (kept, article) = LanguageGenders.split(term: "die Mutter", language: "de")
+    check("while “die Mutter” is still stored as Mutter, feminine", kept == "Mutter" && article == .feminine)
 }

@@ -134,8 +134,8 @@ func checkLanguageRules() {
     section("Language rules — reading what a learner typed")
 
     check("die Mutter is Mutter, feminine", LanguageGenders.split(term: "die Mutter", language: "de") == ("Mutter", .feminine))
-    check("ein Haus is Haus, and no gender, because ein is masculine and neuter both",
-          LanguageGenders.split(term: "ein Haus", language: "de") == ("Haus", nil))
+    check("ein Haus is left as written: an indefinite article is not taken off",
+          LanguageGenders.split(term: "ein Haus", language: "de") == ("ein Haus", nil))
     check("das ist gut is left exactly as written",
           LanguageGenders.split(term: "das ist gut", language: "de").term == "das ist gut")
     check("Mutter on its own is untouched", LanguageGenders.split(term: "Mutter", language: "de").term == "Mutter")
@@ -149,9 +149,12 @@ func checkLanguageRules() {
     check("a straight apostrophe works the same", LanguageGenders.split(term: "l'eau", language: "fr").term == "eau")
     check("and proves nothing, because l' is either gender",
           LanguageGenders.split(term: "l’eau", language: "fr").gender == nil)
-    check("un'amica proves feminine", LanguageGenders.split(term: "un’amica", language: "it").gender == .feminine)
-    check("en bok proves nothing in Bokmål", LanguageGenders.split(term: "en bok", language: "nb").gender == nil)
-    check("ei bok proves feminine", LanguageGenders.split(term: "ei bok", language: "nb") == ("bok", .feminine))
+    check("un'amica is left as written", LanguageGenders.split(term: "un’amica", language: "it") == ("un’amica", nil))
+    check("l'amica loses its article and proves nothing",
+          LanguageGenders.split(term: "l’amica", language: "it") == ("amica", nil))
+    check("en bok is left as written", LanguageGenders.split(term: "en bok", language: "nb") == ("en bok", nil))
+    check("ei bok is left as written", LanguageGenders.split(term: "ei bok", language: "nb") == ("ei bok", nil))
+    check("det hus is Bokmål neuter", LanguageGenders.split(term: "det hus", language: "nb") == ("hus", .neuter))
     check("a Danish definite suffix is not an article",
           LanguageGenders.split(term: "drengen", language: "da").term == "drengen")
     check("a Russian word has no article to lose", LanguageGenders.split(term: "мама", language: "ru").term == "мама")
@@ -326,4 +329,63 @@ func checkLanguageMigration() {
     }
     check("a Spanish word that carried its article is lifted", lifted.entries.first?.term == "casa")
     check("and the article it carried became its gender", lifted.entries.first?.gender == .feminine)
+}
+
+/// A phrase that happens to start with an article is a phrase, not a noun.
+func checkPhrasesKeepTheirArticle() {
+    section("Language rules — phrases that start with an article")
+
+    let phrases: [(String, String)] = [
+        ("fr", "un peu"), ("fr", "une fois"), ("de", "ein bisschen"), ("de", "eine Weile"),
+        ("es", "un momento"), ("es", "una vez"), ("pt", "um pouco"), ("pt", "o que"),
+        ("pt", "a que"), ("es", "lo que"), ("es", "el que"), ("fr", "la plupart"), ("fr", "le plus"),
+        ("it", "un po"), ("it", "il quale"), ("nl", "een beetje"), ("nl", "het is"), ("de", "das ist"),
+        ("sv", "en gång"), ("da", "et øjeblik")
+    ]
+    for (code, phrase) in phrases {
+        let result = LanguageGenders.split(term: phrase, language: code)
+        check("\(code) “\(phrase)” stays as written", result.term == phrase && result.gender == nil)
+        let dictionary = LanguageGenders.dictionaryForm(phrase, language: code)
+        check("\(code) “\(phrase)” stays as written in a dictionary form too",
+              dictionary.term == phrase && dictionary.gender == nil)
+    }
+
+    check("a definite article still comes off a noun",
+          LanguageGenders.split(term: "la maison", language: "fr") == ("maison", .feminine))
+    check("in every language that cites a noun with one",
+          LanguageGenders.split(term: "el libro", language: "es") == ("libro", .masculine)
+            && LanguageGenders.split(term: "o livro", language: "pt") == ("livro", .masculine)
+            && LanguageGenders.split(term: "il libro", language: "it") == ("libro", .masculine)
+            && LanguageGenders.split(term: "het huis", language: "nl") == ("huis", .neuter)
+            && LanguageGenders.split(term: "das Haus", language: "de") == ("Haus", .neuter))
+    check("and the elided one", LanguageGenders.split(term: "l’eau", language: "fr") == ("eau", nil))
+    check("an article in capitals is still an article",
+          LanguageGenders.split(term: "Die Mutter", language: "de") == ("Mutter", .feminine))
+    check("an indefinite article is still read as a gender where one is written in a column",
+          LanguageGenders.tokens(for: "es")["una"] == .feminine)
+
+    section("Phrases in a library of an older format")
+
+    let frenchLibrary = """
+    {
+      "formatVersion": 3,
+      "profiles": [{ "id": "33333333-3333-3333-3333-333333333333", "name": "Français",
+                     "learningCode": "fr", "nativeCode": "en" }],
+      "entries": [
+        { "id": "44444444-4444-4444-4444-444444444441", "profileID": "33333333-3333-3333-3333-333333333333",
+          "term": "un peu", "meaning": "a little" },
+        { "id": "44444444-4444-4444-4444-444444444442", "profileID": "33333333-3333-3333-3333-333333333333",
+          "term": "la maison", "meaning": "house" },
+        { "id": "44444444-4444-4444-4444-444444444443", "profileID": "33333333-3333-3333-3333-333333333333",
+          "term": "une fois", "meaning": "once" }
+      ]
+    }
+    """
+    let reader = JSONDecoder()
+    reader.dateDecodingStrategy = .iso8601
+    let lifted = try! reader.decode(Library.self, from: Data(frenchLibrary.utf8))
+    func found(_ term: String) -> Entry? { lifted.entries.first { $0.term == term } }
+    check("an expression written with “un” is not turned into a noun",
+          found("un peu")?.gender == nil && found("une fois")?.gender == nil)
+    check("a noun written with its article still is", found("maison")?.gender == .feminine)
 }

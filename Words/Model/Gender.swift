@@ -440,23 +440,70 @@ nonisolated enum LanguageGenders {
         rule(for: code)?.typed ?? [:]
     }
 
-    /// Takes an article off the front of a typed word and reports what it said.
+    /// Articles that mean "a" or "one" rather than "the". They are read on the
+    /// way in by `tokens(for:)` — a column that says "una" still means feminine
+    /// — but `split` leaves them on the word.
+    ///
+    /// Taken off, they turn an expression into a noun: "un peu" ("a little")
+    /// became *peu*, masculine, and was shown as "le peu"; "ein bisschen"
+    /// became *bisschen*; "un momento" was shown as "el momento". A definite
+    /// article in front of a noun is how a dictionary cites it; an indefinite
+    /// one in front of two words is as often the start of a phrase.
+    private static let indefinite: [String: Set<String>] = [
+        "de": ["ein", "eine"],
+        "el": ["ένας", "ενας", "έναν", "εναν", "μία", "μια", "ένα", "ενα"],
+        "es": ["un", "una"],
+        "pt": ["um", "uma"],
+        "fr": ["un", "une"],
+        "it": ["un", "uno", "una", "un'", "un’"],
+        "nl": ["een", "'n", "’n"],
+        "sv": ["en", "ett"],
+        "da": ["en", "et"],
+        "nb": ["en", "ei", "et"]
+    ]
+
+    /// Words that follow a definite article without being a noun: "o que"
+    /// ("what"), "la plupart", "das ist". The pair is a phrase, and is left as
+    /// written. Short on purpose — a word missing here is a phrase the learner
+    /// can fix in the picker, a word that does not belong here would be a
+    /// noun that never loses its article.
+    private static let notNouns: [String: Set<String>] = [
+        "de": ["ist", "sind", "war", "waren", "hat", "und", "oder", "wie", "wer", "was", "da", "hier"],
+        "es": ["que", "cual", "cuales", "mismo", "misma", "mas", "más"],
+        "pt": ["que", "qual", "quê", "mesmo", "mesma", "mais"],
+        "fr": ["plus", "moins", "mieux", "même", "mêmes", "plupart", "tout", "que", "qui"],
+        "it": ["che", "quale", "più", "stesso", "stessa", "cui"],
+        "nl": ["is", "zijn", "was", "en", "of", "hier", "daar"],
+        "sv": ["är", "och", "som", "här", "där"],
+        "da": ["er", "og", "som", "her", "der"],
+        "nb": ["er", "og", "som", "her", "der"],
+        "el": ["και", "είναι"]
+    ]
+
+    /// Takes a definite article off the front of a typed word and reports what
+    /// it said.
     ///
     /// This is the whole of the "choosing a gender" interface for a single
     /// word: a German learner types "die Mutter" without being asked to, and
     /// the app files it as Mutter, feminine.
+    ///
+    /// Only the definite article, and only in front of a noun. An indefinite
+    /// one ("un", "ein") stays on the word, and so does a pair that is plainly
+    /// a phrase ("o que"). A word that is left alone costs the learner a tap
+    /// on the picker; one that loses its first word costs them the word.
     static func split(term: String, language code: String) -> (term: String, gender: Gender?) {
         let trimmed = term.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let rule = rule(for: code) else { return (trimmed, nil) }
+        let skipped = indefinite[code] ?? []
 
         // An elided article is joined to the word, so there is no space to
-        // split on: "l'eau" and "un'amica" are one token each and still have
-        // an article on them. The longest match wins, so the answer does not
-        // depend on what order a dictionary happens to be in.
+        // split on: "l'eau" is one token and still has an article on it. The
+        // longest match wins, so the answer does not depend on what order a
+        // dictionary happens to be in.
         let elided = rule.typed.map { ($0.key, Optional($0.value)) }
             + rule.vague.map { ($0, Gender?.none) }
         for (article, gender) in elided
-            .filter({ $0.0.hasSuffix("'") || $0.0.hasSuffix("’") })
+            .filter({ ($0.0.hasSuffix("'") || $0.0.hasSuffix("’")) && !skipped.contains($0.0) })
             .sorted(by: { $0.0.count > $1.0.count })
         where trimmed.count > article.count && trimmed.lowercased().hasPrefix(article) {
             return (String(trimmed.dropFirst(article.count)), gender)
@@ -469,6 +516,9 @@ nonisolated enum LanguageGenders {
         guard parts.count == 2 else { return (trimmed, nil) }
 
         let head = parts[0].lowercased()
+        guard !skipped.contains(head) else { return (trimmed, nil) }
+        guard !(notNouns[code]?.contains(parts[1].lowercased()) ?? false) else { return (trimmed, nil) }
+
         if let gender = rule.typed[head] {
             return (String(parts[1]), gender)
         }
