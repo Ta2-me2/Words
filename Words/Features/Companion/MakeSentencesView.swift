@@ -50,6 +50,9 @@ struct MakeSentencesView: View {
             footer
         }
         .frame(width: 620, height: 600)
+        // Esc or a click outside closes the sheet without pressing Stop; the
+        // run must not go on writing for a window nobody can see.
+        .onDisappear { maker.stop() }
     }
 
     // MARK: - Before
@@ -198,6 +201,13 @@ struct MakeSentencesView: View {
 
             if maker.isRunning {
                 Button("Stop") { maker.stop() }
+            } else if maker.canContinue {
+                Button("Discard") { dismiss() }
+                Button("Continue") { maker.start(for: profile, companion: companion) }
+                    .keyboardShortcut(.defaultAction)
+                if !maker.usable.isEmpty {
+                    Button("Save \(maker.usable.count) to Library") { save() }
+                }
             } else if maker.lines.isEmpty {
                 Button("Close") { dismiss() }
                 Button("Write \(min(limit, candidates.count))") { begin() }

@@ -131,3 +131,155 @@ func checkUnspacedSentences() {
     let told = SentencePrompt.instructions(for: japaneseProfile)
     check("the companion is told a length it can count in", told.contains("6") && told.contains("32") && told.contains("characters"))
 }
+
+/// The rules of a run over many words: when it gives up, what stopping leaves
+/// behind, and whether it outlives the window that started it (A-056, A-057).
+@MainActor
+func checkSentenceRun() async {
+    struct Refused: Error {}
+
+    func words(_ count: Int) -> [Entry] {
+        let profile = LanguageProfile(name: "German", learningCode: "de", nativeCode: "en")
+        return (0..<count).map { Entry(profileID: profile.id, term: "w\($0)", meaning: "m") }
+    }
+    let reason: SentenceMaker.Reason = { _, word in "no sentence for \(word)" }
+
+    func settle(_ maker: SentenceMaker) async {
+        var turns = 0
+        while maker.isRunning, turns < 10_000 { await Task.yield(); turns += 1 }
+    }
+
+    func refusals(_ maker: SentenceMaker) -> Int {
+        maker.lines.count { if case .refused = $0.state { true } else { false } }
+    }
+
+    section("A run gives up on a model that stopped, not on a bad word")
+
+    // Four bad answers in twenty, with good ones between them.
+    let scattered = SentenceMaker()
+    scattered.prepare(words(20))
+    let badScattered: Set<String> = ["w2", "w6", "w11", "w17"]
+    scattered.run(
+        writer: { word, _ in
+            if badScattered.contains(word) { throw Refused() }
+            return ("Satz \(word).", "sentence")
+        },
+        reason: reason
+    )
+    await settle(scattered)
+    check("four refusals with good answers between them do not stop the run",
+          scattered.failure == nil && scattered.finished == 16 && refusals(scattered) == 4)
+    check("no word is left waiting", !scattered.lines.contains { $0.state == .waiting })
+    check("the run is over", !scattered.isRunning && !scattered.canContinue)
+
+    // Four in a row, then a model that is back.
+    let streak = SentenceMaker()
+    streak.prepare(words(10))
+    var modelIsBack = false
+    var asked = 0
+    let askStreak: SentenceMaker.Writer = { word, _ in
+        asked += 1
+        if !modelIsBack && ["w1", "w2", "w3", "w4"].contains(word) { throw Refused() }
+        return ("Satz \(word).", "sentence")
+    }
+    streak.run(writer: askStreak, reason: reason)
+    await settle(streak)
+    check("four refusals in a row stop the run", streak.failure != nil && asked == 5)
+    check("the words after it stay waiting", streak.lines.count { $0.state == .waiting } == 5)
+    check("and it can be continued", streak.canContinue)
+
+    modelIsBack = true
+    streak.run(writer: askStreak, reason: reason)
+    await settle(streak)
+    check("Continue takes the rest and forgets the failure", streak.failure == nil && streak.finished == 6)
+    check("the refused words stay refused for their own Try Again", refusals(streak) == 4)
+    check("nothing is left waiting", !streak.lines.contains { $0.state == .waiting } && !streak.canContinue)
+
+    // The count of a streak does not carry over a good answer or a new run.
+    let almost = SentenceMaker()
+    almost.prepare(words(8))
+    almost.run(
+        writer: { word, _ in
+            if ["w0", "w1", "w2", "w4", "w5", "w6"].contains(word) { throw Refused() }
+            return ("Satz.", "s")
+        },
+        reason: reason
+    )
+    await settle(almost)
+    check("three, a good one, three more: the model was there all along", almost.failure == nil && refusals(almost) == 6)
+
+    section("Closing the window ends the run")
+
+    let stopped = SentenceMaker()
+    stopped.prepare(words(30))
+    var calls = 0
+    var held: [CheckedContinuation<Void, Never>] = []
+    stopped.run(
+        writer: { word, _ in
+            calls += 1
+            await withCheckedContinuation { held.append($0) }
+            return ("Satz.", "s")
+        },
+        reason: reason
+    )
+    while held.isEmpty { await Task.yield() }
+    check("one word is being written", stopped.lines.filter { $0.state == .writing }.count == 1 && calls == 1)
+
+    stopped.stop()
+    check("stopping ends the run", !stopped.isRunning)
+    check("the word in the air goes back to waiting", stopped.lines.filter { $0.state == .writing }.isEmpty
+          && stopped.lines.filter { $0.state == .waiting }.count == 30)
+
+    // The model answers after the window is gone: nobody wants it.
+    held.forEach { $0.resume() }
+    for _ in 0..<200 { await Task.yield() }
+    check("a late answer is thrown away", stopped.finished == 0 && calls == 1)
+
+    // A run started after a stop is not undone by the one before it.
+    var fresh: [CheckedContinuation<Void, Never>] = []
+    stopped.run(
+        writer: { _, _ in
+            await withCheckedContinuation { fresh.append($0) }
+            return ("Satz.", "s")
+        },
+        reason: reason
+    )
+    while fresh.isEmpty { await Task.yield() }
+    check("the new run is writing", stopped.isRunning && stopped.lines.filter { $0.state == .writing }.count == 1)
+    stopped.stop()
+    fresh.forEach { $0.resume() }
+
+    // The maker itself going away ends the loop: the task does not keep it.
+    var survivors = 0
+    var gate: [CheckedContinuation<Void, Never>] = []
+    weak var gone: SentenceMaker?
+    do {
+        let temporary = SentenceMaker()
+        gone = temporary
+        temporary.prepare(words(30))
+        temporary.run(
+            writer: { _, _ in
+                survivors += 1
+                await withCheckedContinuation { gate.append($0) }
+                return ("Satz.", "s")
+            },
+            reason: reason
+        )
+        while gate.isEmpty { await Task.yield() }
+    }
+    check("a maker nobody holds is let go while its run is waiting on the model", gone == nil)
+    gate.forEach { $0.resume() }
+    for _ in 0..<200 { await Task.yield() }
+    check("and its run writes no further word", survivors == 1)
+
+    section("Trying one word again")
+
+    let single = SentenceMaker()
+    single.prepare(words(3))
+    single.run(writer: { _, _ in throw Refused() }, reason: reason)
+    await settle(single)
+    check("a model that refuses everything stops the run at the fourth, or the end", refusals(single) == 3)
+    single.retry(single.lines[1].id, writer: { _, _ in ("Satz.", "s") }, reason: reason)
+    await settle(single)
+    check("a retry fixes only its own word", single.lines[1].state == .done && refusals(single) == 2)
+}
