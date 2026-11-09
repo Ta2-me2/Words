@@ -38,8 +38,15 @@ final class DictationStore {
 
         let url = Self.url(for: profileID, root: root)
         let loaded: Result<DictationProgress, Error> = await Task.detached(priority: .userInitiated) {
-            guard let data = try? Data(contentsOf: url) else { return .success(DictationProgress()) }
+            // No file is a language that has not played yet. A file that is
+            // there and cannot be read is somebody's progress, out of reach
+            // for now: it must not turn into an empty one that the next
+            // change writes over it.
+            guard FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) else {
+                return .success(DictationProgress())
+            }
             do {
+                let data = try Data(contentsOf: url)
                 let decoder = JSONDecoder()
                 decoder.dateDecodingStrategy = .iso8601
                 return .success(try decoder.decode(DictationProgress.self, from: data))

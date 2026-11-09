@@ -334,3 +334,59 @@ func checkDictationProgressReading() {
     check("a value of the wrong kind is still refused",
           parse(#"{"days": {"2026-03-02": {"exercises": "many"}}}"#) == nil)
 }
+
+/// A store on a folder of its own, for the checks that write.
+@MainActor
+private func dictationFolder() -> URL {
+    let root = URL(fileURLWithPath: NSTemporaryDirectory())
+        .appending(path: "words-dictation-\(UUID().uuidString)", directoryHint: .isDirectory)
+    try! FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    return root
+}
+
+private func sentence(_ text: String) -> [DictationSentence] {
+    [DictationSentence(text: text, meaning: "")]
+}
+
+private func storedSentences(_ file: URL) -> [String]? {
+    guard let data = try? Data(contentsOf: file) else { return nil }
+    return (try? JSONDecoder.words.decode(DictationProgress.self, from: data))?.sentences.map(\.text)
+}
+
+func checkDictationStoreReading() async {
+    let fileManager = FileManager.default
+    let root = dictationFolder()
+    defer {
+        try? fileManager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: root.path)
+        try? fileManager.removeItem(at: root)
+    }
+    let profile = UUID()
+    let file = GameStorage.progressURL(game: DictationStore.gameName, profileID: profile, root: root)
+
+    section("Dictation progress: no file is an empty start")
+
+    let fresh = DictationStore(root: root)
+    await fresh.load(for: profile)
+    check("a language that never played opens", fresh.isLoaded && fresh.failure == nil)
+    check("with nothing in it", fresh.progress.sentences.isEmpty)
+
+    section("Dictation progress: a file that cannot be read is left alone")
+
+    let first = DictationStore(root: root)
+    await first.load(for: profile)
+    first.add(sentence("The house is old"))
+    await first.flush()
+    check("progress is written", storedSentences(file) == ["The house is old"])
+
+    try! fileManager.setAttributes([.posixPermissions: 0o000], ofItemAtPath: file.path)
+    let locked = DictationStore(root: root)
+    await locked.load(for: profile)
+    check("the read failure is reported", locked.failure != nil)
+    check("and the game is not loaded", !locked.isLoaded)
+
+    locked.add(sentence("Something new"))
+    locked.update { $0.dailyNew = 3 }
+    await locked.flush()
+    try! fileManager.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path)
+    check("changes made meanwhile write nothing", storedSentences(file) == ["The house is old"])
+}
