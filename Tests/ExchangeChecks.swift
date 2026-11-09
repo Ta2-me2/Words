@@ -463,3 +463,58 @@ func checkFillingIn() {
     check("which both of them point at",
           Set(both.updates.compactMap { $0.audio?.file }).count == 1)
 }
+
+/// A package holds at most 65,534 files and 4 GB; past that the export is
+/// refused before anything on disk is touched.
+func checkZipLimits() {
+    section("Limits of a package")
+
+    let folder = URL(fileURLWithPath: NSTemporaryDirectory()).appending(path: "words-ziplimits-\(UUID().uuidString)")
+    try! FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+
+    let full = folder.appending(path: "full.zip")
+    let writer = try! ZipWriter(creating: full)
+    for i in 0 ..< ZipWriter.maxEntries {
+        try! writer.add("f\(i)", data: Data([1]), deflate: false)
+    }
+    var refused: ZipWriter.Failure?
+    do { try writer.add("one-too-many", data: Data([1]), deflate: false) }
+    catch let failure as ZipWriter.Failure { refused = failure } catch {}
+    check("the 65,535th file is refused", refused == .tooManyFiles(65_535))
+    try! writer.finish()
+    let archive = try? ZipArchive(url: full)
+    check("and the refusal wrote nothing", archive?.entries.count == 65_534 && archive?.contains("f65533") == true)
+    check("the message gives the limit", ZipWriter.Failure.tooManyFiles(70_000).errorDescription?.contains("65,534") == true)
+
+    let url = folder.appending(path: "old.wordspack")
+    let day = moment(2026, 5, 4, 10)
+    let profile = LanguageProfile(name: "German", learningCode: "de", nativeCode: "en")
+    var plan = ExportPlan()
+    plan.profiles = [profile]
+    plan.entries = [Entry(profileID: profile.id, deckID: nil, term: "Haus", meaning: "house", createdAt: day)]
+    plan.mediaFiles = (0 ..< 65_533).map { "Media/\($0).m4a" }
+    try! Data("old".utf8).write(to: url)
+    var thrown: ZipWriter.Failure?
+    do { try WordsPackage.write(plan, to: url, appVersion: "test", mediaURL: { folder.appending(path: $0) }) }
+    catch let failure as ZipWriter.Failure { thrown = failure } catch {}
+    check("too many media files are refused", thrown == .tooManyFiles(65_535))
+    check("and the old file is still there", (try? Data(contentsOf: url)) == Data("old".utf8))
+
+    plan.mediaFiles = []
+    plan.mediaBytes = 5_000_000_000
+    thrown = nil
+    do { try WordsPackage.write(plan, to: url, appVersion: "test", mediaURL: { folder.appending(path: $0) }) }
+    catch let failure as ZipWriter.Failure { thrown = failure } catch {}
+    check("more than 4 GB is refused", thrown == .tooLarge)
+    check("with the old file untouched", (try? Data(contentsOf: url)) == Data("old".utf8))
+
+    let small = folder.appending(path: "small.zip")
+    let tiny = try! ZipWriter(creating: small, maxBytes: 100)
+    thrown = nil
+    do { try tiny.add("big", data: Data(count: 200), deflate: false) }
+    catch let failure as ZipWriter.Failure { thrown = failure } catch {}
+    check("a file over the size limit is refused", thrown == .tooLarge)
+    tiny.abandon()
+    check("an abandoned archive leaves no file", !FileManager.default.fileExists(atPath: small.path))
+}

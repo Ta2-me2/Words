@@ -25,11 +25,41 @@ nonisolated final class ZipWriter {
         var modified: Date
     }
 
+    /// Why an entry was refused. Zip as written here has no zip64 extension,
+    /// so a package that would overflow a 16-bit count or a 32-bit offset is
+    /// turned away before anything is written rather than finished corrupt.
+    nonisolated enum Failure: LocalizedError, Equatable {
+        case tooManyFiles(Int)   // how many files were asked for
+        case tooLarge
+
+        var errorDescription: String? {
+            switch self {
+            case .tooManyFiles(let count):
+                "This export holds \(count) files, and a package can hold at most 65,534. "
+                + "Export fewer decks at a time, or leave out recordings or photographs."
+            case .tooLarge:
+                "This export is larger than 4 GB, the most a package can hold. "
+                + "Export fewer decks at a time, or leave out recordings or photographs."
+            }
+        }
+    }
+
+    /// One short of the 16-bit count: `ZipArchive` (like most readers) takes 0xFFFF
+    /// in the directory to mean zip64, so a writer must not produce it.
+    static let maxEntries = Int(UInt16.max) - 1   // 65_534
+    static let maxBytes = Int(UInt32.max)
+
     private let handle: FileHandle
+    private let url: URL
+    private let maxBytes: Int
     private var written: [Written] = []
     private var offset = 0
 
-    init(creating url: URL) throws {
+    /// - Parameter maxBytes: the most the archive may hold; only the checks
+    ///   lower it.
+    init(creating url: URL, maxBytes: Int = ZipWriter.maxBytes) throws {
+        self.url = url
+        self.maxBytes = maxBytes
         let manager = FileManager.default
         try? manager.removeItem(at: url)
         guard manager.createFile(atPath: url.path(percentEncoded: false), contents: nil) else {
@@ -53,6 +83,14 @@ nonisolated final class ZipWriter {
             payload = squeezed
         }
 
+        let nameBytes = Data(name.utf8)
+        guard written.count < Self.maxEntries else { throw Failure.tooManyFiles(written.count + 1) }
+        guard nameBytes.count <= Int(UInt16.max) else { throw Failure.tooLarge }
+        // 30 is the local header without its name.
+        guard data.count <= maxBytes, offset + 30 + nameBytes.count + payload.count <= maxBytes else {
+            throw Failure.tooLarge
+        }
+
         let entry = Written(
             name: name,
             method: method,
@@ -73,7 +111,6 @@ nonisolated final class ZipWriter {
         header.append(uint32: crc)
         header.append(uint32: UInt32(payload.count))
         header.append(uint32: UInt32(data.count))
-        let nameBytes = Data(name.utf8)
         header.append(uint16: UInt16(nameBytes.count))
         header.append(uint16: 0)
         header.append(nameBytes)
@@ -82,6 +119,12 @@ nonisolated final class ZipWriter {
         try handle.write(contentsOf: payload)
         offset += header.count + payload.count
         written.append(entry)
+    }
+
+    /// Closes and deletes a file that will not be finished.
+    func abandon() {
+        try? handle.close()
+        try? FileManager.default.removeItem(at: url)
     }
 
     /// Adds a file from disk, read once and let go of.

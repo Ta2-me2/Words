@@ -147,9 +147,19 @@ nonisolated struct WordsPackage: Sendable {
             reviews: plan.reviews
         )
 
+        // Refused before the old file at `url` is touched.
+        let fileCount = 2 + plan.mediaFiles.count   // words.json, README.txt
+        guard fileCount <= ZipWriter.maxEntries else { throw ZipWriter.Failure.tooManyFiles(fileCount) }
+        guard plan.mediaBytes <= Int64(ZipWriter.maxBytes) else { throw ZipWriter.Failure.tooLarge }
+
         let writer = try ZipWriter(creating: url)
-        try writer.add(manifestName, data: try encoder.encode(manifest))
-        try writer.add(readmeName, data: Data(readme(for: plan).utf8))
+        do {
+            try writer.add(manifestName, data: try encoder.encode(manifest))
+            try writer.add(readmeName, data: Data(readme(for: plan).utf8))
+        } catch {
+            writer.abandon()
+            throw error
+        }
 
         var missing: [String] = []
         let total = max(1, plan.mediaFiles.count)
@@ -158,13 +168,19 @@ nonisolated struct WordsPackage: Sendable {
             // slightly more than it started as — so it goes in as it is.
             do {
                 try writer.add(file, contentsOf: mediaURL(file), deflate: false)
+            } catch let failure as ZipWriter.Failure {
+                writer.abandon()
+                throw failure
             } catch {
                 missing.append(file)
             }
             progress(Double(index + 1) / Double(total))
         }
 
-        try writer.finish()
+        do { try writer.finish() } catch {
+            writer.abandon()
+            throw error
+        }
         return missing
     }
 
