@@ -202,3 +202,43 @@ func checkVoiceCatalogue() {
     check("a profile written before them is silent by default",
           !migrated.speaksOnReveal && !migrated.speaksExampleOnReveal)
 }
+
+/// A pile of recordings: one to a word, and what did not go in is named.
+func checkAudioBatch() async {
+    section("A pile of recordings")
+
+    let fileManager = FileManager.default
+    let root = URL(fileURLWithPath: NSTemporaryDirectory())
+        .appending(path: "words-audiobatch-\(UUID().uuidString)", directoryHint: .isDirectory)
+    try? fileManager.createDirectory(at: root, withIntermediateDirectories: true)
+    defer { try? fileManager.removeItem(at: root) }
+
+    let store = LibraryStore(persistence: FileLibraryPersistence(fileURL: root.appending(path: "Library.json")))
+    await store.load()
+    let german = store.addProfile(name: "German", learningCode: "de", nativeCode: "en")
+    let mutter = store.addEntry(profileID: german.id, term: "Mutter", meaning: "mother")!
+    let vater = store.addEntry(profileID: german.id, term: "Vater", meaning: "father")!
+    let bruder = store.addEntry(profileID: german.id, term: "Bruder", meaning: "brother")!
+
+    let one = root.appending(path: "one.m4a")
+    let two = root.appending(path: "two.m4a")
+    let three = root.appending(path: "three.m4a")
+    for file in [one, two, three] { try? Data("not really audio".utf8).write(to: file) }
+
+    let result = await store.attachAudio([(one, mutter.id), (two, mutter.id)], kind: .imported)
+    check("two files for one word give one recording", result.added == 1 && result.failed.isEmpty)
+    let media = store.library.entries.first { $0.id == mutter.id }?.audio?.file
+    let files = (try? fileManager.contentsOfDirectory(atPath: root.appending(path: "Media").path)) ?? []
+    check("and only that file is kept",
+          files.count == 1 && media.map { $0.hasSuffix(files[0]) } == true)
+
+    let partial = await store.attachAudio(
+        [(root.appending(path: "missing.m4a"), vater.id), (three, bruder.id)], kind: .imported)
+    check("a file that cannot be copied is named", partial.added == 1 && partial.failed == ["missing.m4a"])
+
+    let gone = await store.attachAudio([(three, UUID())], kind: .imported)
+    check("so is one whose word is gone", gone.added == 0 && gone.failed == ["three.m4a"])
+
+    await store.saveNow()
+    check("the library is saved", store.saveState == .saved)
+}

@@ -694,30 +694,51 @@ final class LibraryStore {
         }
     }
 
+    /// How a pile of recordings went: how many words got one, and which files
+    /// did not go in.
+    nonisolated struct AudioBatchResult: Equatable, Sendable {
+        var added: Int
+        /// Names of the files that could not be copied, or whose word is gone.
+        var failed: [String]
+    }
+
     /// Takes a pile of recordings in at once.
     ///
     /// Every file is copied first and the library is changed once, so a folder
     /// of two hundred recordings is one edit and one save rather than two
     /// hundred of each.
     @discardableResult
-    func attachAudio(_ items: [(url: URL, entryID: UUID)], kind: AudioClip.Source) async -> Int {
+    func attachAudio(_ items: [(url: URL, entryID: UUID)], kind: AudioClip.Source) async -> AudioBatchResult {
         var clips: [UUID: AudioClip] = [:]
         var replaced: [String] = []
+        var failed: [String] = []
 
         for item in items {
-            guard let entry = library.entry(id: item.entryID) else { continue }
+            // A second file for the same word is not copied at all, so it
+            // cannot be left in Media with nothing pointing at it.
+            guard clips[item.entryID] == nil else { continue }
+            guard let entry = library.entry(id: item.entryID) else {
+                failed.append(item.url.lastPathComponent)
+                continue
+            }
             let ext = item.url.pathExtension.isEmpty ? "m4a" : item.url.pathExtension
             let name = "\(item.entryID.uuidString)-\(UUID().uuidString.prefix(6)).\(ext)"
 
             let scoped = item.url.startAccessingSecurityScopedResource()
             defer { if scoped { item.url.stopAccessingSecurityScopedResource() } }
 
-            guard let path = try? await persistence.importMedia(from: item.url, as: name) else { continue }
+            let path: String
+            do {
+                path = try await persistence.importMedia(from: item.url, as: name)
+            } catch {
+                failed.append(item.url.lastPathComponent)
+                continue
+            }
             clips[item.entryID] = AudioClip(file: path, source: kind)
             if let previous = entry.audio?.file { replaced.append(previous) }
         }
 
-        guard !clips.isEmpty else { return 0 }
+        guard !clips.isEmpty else { return AudioBatchResult(added: 0, failed: failed) }
 
         update { library in
             for (id, clip) in clips {
@@ -726,7 +747,7 @@ final class LibraryStore {
             }
         }
         discard(replaced)
-        return clips.count
+        return AudioBatchResult(added: clips.count, failed: failed)
     }
 
     // MARK: - Drawings

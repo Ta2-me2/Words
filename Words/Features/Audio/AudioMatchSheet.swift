@@ -17,7 +17,7 @@ struct AudioMatchSheet: View {
     @State private var plan = AudioMatchPlan()
     @State private var isTargeted = false
     @State private var isWorking = false
-    @State private var added: Int?
+    @State private var added: LibraryStore.AudioBatchResult?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -33,9 +33,16 @@ struct AudioMatchSheet: View {
 
             HStack(spacing: 10) {
                 if let added {
-                    Label("Added \(added) \(added == 1 ? "recording" : "recordings")", systemImage: "checkmark.circle")
-                        .font(.callout)
-                        .foregroundStyle(Palette.secondaryText)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Label("Added \(added.added) \(added.added == 1 ? "recording" : "recordings")", systemImage: "checkmark.circle")
+                        if !added.failed.isEmpty {
+                            Text("Not added: \(added.failed.prefix(3).joined(separator: ", "))"
+                                 + (added.failed.count > 3 ? " and \(added.failed.count - 3) more" : ""))
+                                .foregroundStyle(Palette.secondaryText)
+                        }
+                    }
+                    .font(.callout)
+                    .foregroundStyle(Palette.secondaryText)
                 }
 
                 Spacer(minLength: 0)
@@ -231,9 +238,9 @@ struct AudioMatchSheet: View {
 
         isWorking = true
         Task {
-            let count = await store.attachAudio(items, kind: .imported)
+            let result = await store.attachAudio(items, kind: .imported)
             isWorking = false
-            added = count
+            added = result
             urls = []
             plan = AudioMatchPlan()
         }
