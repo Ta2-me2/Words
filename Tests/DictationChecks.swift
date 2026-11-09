@@ -289,3 +289,48 @@ func checkDictation() {
     check("a file written before any of this still opens", old != nil)
     check("and starts the game at its defaults", old?.settings.dailyNew == 10)
 }
+
+/// The game's progress file is read the way the library is: a key that is not
+/// there takes its default, a value this version does not know is replaced by
+/// a safe one, and the rest of the progress is kept.
+func checkDictationProgressReading() {
+    section("Reading a progress file written by another version")
+
+    let decoder = JSONDecoder()
+    decoder.dateDecodingStrategy = .iso8601
+    func parse(_ json: String) -> DictationProgress? { try? decoder.decode(DictationProgress.self, from: Data(json.utf8)) }
+
+    let day = parse(#"{"days": {"2026-03-02": {"newDone": 2, "reviewsDone": 1, "exercises": 3, "wordsWanted": 9, "wordsRight": 7}}}"#)
+    check("a day with no seconds is read", day != nil)
+    check("and its other counts are kept", day?.days["2026-03-02"]?.exercises == 3 && day?.days["2026-03-02"]?.wordsRight == 7)
+    check("the missing one is zero", day?.days["2026-03-02"]?.seconds == 0)
+
+    let bareDay = parse(#"{"days": {"2026-03-02": {}}}"#)
+    check("a day with nothing in it is read", bareDay?.days["2026-03-02"]?.exercises == 0)
+
+    let noHint = parse(#"{"settings": {"sources": ["word"], "dailyNew": 5}}"#)
+    check("settings with no hint are read", noHint != nil)
+    check("the hint is the first letters", noHint?.settings.hint == .firstLetter)
+    check("and what was there is kept", noHint?.settings.dailyNew == 5 && noHint?.settings.sources == [.word])
+
+    let strangeHint = parse(#"{"settings": {"sources": ["word", "example"], "dailyNew": 7, "hint": "syllables"}}"#)
+    check("a hint this version does not know is read", strangeHint != nil)
+    check("as the first letters", strangeHint?.settings.hint == .firstLetter)
+    check("without disturbing the rest", strangeHint?.settings.dailyNew == 7 && strangeHint?.settings.sources == [.word, .example])
+
+    let strangeSource = parse(#"{"settings": {"sources": ["lyrics", "written"]}}"#)
+    check("a source this version does not know is stepped over", strangeSource?.settings.sources == [.written])
+    let onlyStrange = parse(#"{"settings": {"sources": ["lyrics"]}}"#)
+    check("and a game left with none plays words", onlyStrange?.settings.sources == [.word])
+
+    let thin = parse(#"{"records": {"word:1": {"attempts": 3}}, "sentences": [{"text": "Guten Tag"}]}"#)
+    check("a record with only some counts is read", thin?.records["word:1"]?.attempts == 3)
+    check("with a fresh schedule", thin?.records["word:1"]?.scheduling.isNew == true)
+    check("a sentence with only its text is read", thin?.sentences.first?.text == "Guten Tag")
+    check("and given an identity", thin?.sentences.first?.meaning == "")
+
+    check("a file with nothing in it is an empty progress", parse("{}")?.records.isEmpty == true)
+    check("a file that is not JSON is still refused", parse("progress") == nil)
+    check("a value of the wrong kind is still refused",
+          parse(#"{"days": {"2026-03-02": {"exercises": "many"}}}"#) == nil)
+}

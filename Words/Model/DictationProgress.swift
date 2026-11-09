@@ -19,6 +19,14 @@ nonisolated struct DictationSentence: Identifiable, Codable, Hashable, Sendable 
         self.meaning = meaning
         self.createdAt = createdAt
     }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        text = try container.decode(String.self, forKey: .text)
+        meaning = try container.decodeIfPresent(String.self, forKey: .meaning) ?? ""
+        createdAt = try container.decodeIfPresent(Date.self, forKey: .createdAt) ?? .now
+    }
 }
 
 /// What the game plays, and how much of it in a day.
@@ -47,6 +55,19 @@ nonisolated struct DictationSettings: Codable, Hashable, Sendable {
         self.dailyNew = max(1, dailyNew)
         self.hint = hint
     }
+
+    /// Every part is optional, and a kind of source or hint this version does
+    /// not know is stepped over rather than refusing the file: progress that
+    /// cannot be read closes the game, and a newer version will add kinds.
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let names = try container.decodeIfPresent([String].self, forKey: .sources)
+        let known = names.map { Set($0.compactMap(DictationSource.init(rawValue:))) }
+        sources = known.map { $0.isEmpty ? [.word] : $0 } ?? [.word, .example, .written]
+        deckID = try container.decodeIfPresent(UUID.self, forKey: .deckID)
+        dailyNew = max(1, try container.decodeIfPresent(Int.self, forKey: .dailyNew) ?? 10)
+        hint = container.decodeKnown(DictationHint.self, forKey: .hint) ?? .firstLetter
+    }
 }
 
 /// What the game remembers about one exercise.
@@ -67,6 +88,26 @@ nonisolated struct DictationRecord: Codable, Hashable, Sendable {
     var accuracy: Double {
         wordsWanted == 0 ? 0 : Double(wordsRight) / Double(wordsWanted)
     }
+
+    init(scheduling: SchedulingState = SchedulingState(), attempts: Int = 0, perfect: Int = 0,
+         wordsWanted: Int = 0, wordsRight: Int = 0, lastSeenAt: Date? = nil) {
+        self.scheduling = scheduling
+        self.attempts = attempts
+        self.perfect = perfect
+        self.wordsWanted = wordsWanted
+        self.wordsRight = wordsRight
+        self.lastSeenAt = lastSeenAt
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        scheduling = try container.decodeIfPresent(SchedulingState.self, forKey: .scheduling) ?? SchedulingState()
+        attempts = try container.decodeIfPresent(Int.self, forKey: .attempts) ?? 0
+        perfect = try container.decodeIfPresent(Int.self, forKey: .perfect) ?? 0
+        wordsWanted = try container.decodeIfPresent(Int.self, forKey: .wordsWanted) ?? 0
+        wordsRight = try container.decodeIfPresent(Int.self, forKey: .wordsRight) ?? 0
+        lastSeenAt = try container.decodeIfPresent(Date.self, forKey: .lastSeenAt)
+    }
 }
 
 /// One day's work, for the goal and for the statistics.
@@ -80,6 +121,26 @@ nonisolated struct DictationDay: Codable, Hashable, Sendable {
 
     var accuracy: Double {
         wordsWanted == 0 ? 0 : Double(wordsRight) / Double(wordsWanted)
+    }
+
+    init(newDone: Int = 0, reviewsDone: Int = 0, exercises: Int = 0,
+         wordsWanted: Int = 0, wordsRight: Int = 0, seconds: Double = 0) {
+        self.newDone = newDone
+        self.reviewsDone = reviewsDone
+        self.exercises = exercises
+        self.wordsWanted = wordsWanted
+        self.wordsRight = wordsRight
+        self.seconds = seconds
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        newDone = try container.decodeIfPresent(Int.self, forKey: .newDone) ?? 0
+        reviewsDone = try container.decodeIfPresent(Int.self, forKey: .reviewsDone) ?? 0
+        exercises = try container.decodeIfPresent(Int.self, forKey: .exercises) ?? 0
+        wordsWanted = try container.decodeIfPresent(Int.self, forKey: .wordsWanted) ?? 0
+        wordsRight = try container.decodeIfPresent(Int.self, forKey: .wordsRight) ?? 0
+        seconds = try container.decodeIfPresent(Double.self, forKey: .seconds) ?? 0
     }
 }
 
