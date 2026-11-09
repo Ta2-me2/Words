@@ -21,16 +21,7 @@ import WordsCompanion
 @Observable
 final class CardAssistant {
 
-    nonisolated struct Message: Identifiable, Equatable {
-        let id = UUID()
-        let isLearner: Bool
-        var text: String
-        var isProblem = false
-        /// Words of the learner's library a question names, found by the app
-        /// and shown by it: the model on the Mac, even told, still answered
-        /// "do I know Wasser?" with "no".
-        var libraryWords: [WordFact] = []
-    }
+    typealias Message = AssistantConversation.Message
 
     /// Whether the chosen companion can answer on this Mac, and if not, why.
     enum Readiness: Equatable {
@@ -47,8 +38,9 @@ final class CardAssistant {
 
     let entryID: UUID
     private(set) var card: CardBrief
-    private(set) var messages: [Message] = []
-    private(set) var isResponding = false
+    private(set) var conversation = AssistantConversation()
+    var messages: [Message] { conversation.messages }
+    var isResponding: Bool { conversation.isResponding }
 
     /// Whether the answers come from Private Cloud Compute.
     let usesCloud: Bool
@@ -139,15 +131,13 @@ final class CardAssistant {
 
     func ask(_ question: String) {
         let text = question.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, !isResponding else { return }
-
-        messages.append(Message(isLearner: true, text: text, libraryWords: AssistantText.mentionedWords(in: text, library: library)))
-        messages.append(Message(isLearner: false, text: ""))
-        isResponding = true
+        guard !text.isEmpty,
+              let turn = conversation.begin(text, libraryWords: AssistantText.mentionedWords(in: text, library: library))
+        else { return }
 
         task = Task { [weak self] in
-            await self?.answer(text, retrying: true)
-            self?.isResponding = false
+            await self?.answer(text, turn: turn, retrying: true)
+            self?.conversation.finish(turn: turn)
         }
     }
 
@@ -158,15 +148,14 @@ final class CardAssistant {
     /// Forgets the conversation; the card stays.
     func startOver() {
         task?.cancel()
-        messages = []
+        conversation.startOver()
         session = nil
         toldCard = nil
-        isResponding = false
     }
 
     // MARK: - Answering
 
-    private func answer(_ question: String, retrying: Bool) async {
+    private func answer(_ question: String, turn: Int, retrying: Bool) async {
         let session = currentSession()
         let prompt = composePrompt(for: question)
         let attachesPicture = toldCard == nil && picture != nil && canSeePictures
@@ -190,24 +179,27 @@ final class CardAssistant {
 
             for try await snapshot in stream {
                 try Task.checkCancellation()
-                updateLastAnswer(snapshot.content)
+                conversation.write(snapshot.content, turn: turn)
             }
-            if lastAnswer.isEmpty {
-                updateLastAnswer("No answer came back. Try asking another way.", isProblem: true)
+            // A stream may end quietly when it is cancelled.
+            if Task.isCancelled { conversation.cancel(turn: turn); return }
+            if conversation.answer(of: turn).isEmpty {
+                conversation.write("No answer came back. Try asking another way.", isProblem: true, turn: turn)
             }
         } catch is CancellationError {
-            if lastAnswer.isEmpty { messages.removeLast() }
+            conversation.cancel(turn: turn)
         } catch {
             if retrying, Self.isContextFull(error) {
+                guard conversation.isCurrent(turn) else { return }
                 // The conversation outgrew what the model can hold. The card and
                 // the question are what matter; the rest is let go.
                 self.session = nil
                 toldCard = nil
-                updateLastAnswer("")
-                await answer(question, retrying: false)
+                conversation.write("", turn: turn)
+                await answer(question, turn: turn, retrying: false)
                 return
             }
-            updateLastAnswer(explanation(of: error), isProblem: true)
+            conversation.write(explanation(of: error), isProblem: true, turn: turn)
         }
     }
 
@@ -251,16 +243,6 @@ final class CardAssistant {
         if let lastLanguage { return lastLanguage }
         let system = Locale.preferredLanguages.first.flatMap { Locale(identifier: $0).language.languageCode?.identifier } ?? "en"
         return LanguageCatalog.englishName(for: system)
-    }
-
-    private var lastAnswer: String {
-        messages.last?.text ?? ""
-    }
-
-    private func updateLastAnswer(_ text: String, isProblem: Bool = false) {
-        guard let last = messages.indices.last, !messages[last].isLearner else { return }
-        messages[last].text = text
-        messages[last].isProblem = isProblem
     }
 
     private func currentSession() -> LanguageModelSession {

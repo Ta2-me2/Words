@@ -109,3 +109,46 @@ func checkAssistantBrief() {
     check("the model is told only the listed words are known to it",
           instructions.contains("the library words listed with a question"))
 }
+
+/// What Start Over and Stop do to a conversation whose answer is still on its
+/// way: the late answer must find nothing to write into.
+func checkAssistantConversation() {
+    section("The conversation beside a card")
+
+    var talk = AssistantConversation()
+    let first = talk.begin("a", libraryWords: [])
+    check("a question opens turn 1 with its empty answer", first == 1 && talk.messages.count == 2 && talk.isResponding)
+    check("a second question waits for the first", talk.begin("b", libraryWords: []) == nil && talk.messages.count == 2)
+
+    talk.startOver()
+    talk.cancel(turn: 1)
+    check("stopping a turn that was started over harms nothing", talk.messages.isEmpty)
+    talk.finish(turn: 1)
+    check("and finishing it changes nothing", !talk.isResponding && talk.messages.isEmpty)
+
+    let third = talk.begin("b", libraryWords: [])
+    check("the next question is a later turn", third == 3 && talk.messages.count == 2 && talk.isResponding)
+    talk.cancel(turn: 1)
+    talk.write("late", turn: 1)
+    talk.finish(turn: 1)
+    check("the old answer reaches nothing",
+          talk.messages.count == 2 && talk.messages.last?.text == "" && talk.isResponding)
+    check("and has no answer of its own to read", talk.answer(of: 1) == "")
+
+    talk.write("Hallo", turn: 3)
+    check("the turn in progress reads its own answer", talk.answer(of: 3) == "Hallo")
+    talk.finish(turn: 3)
+    check("it is written and over", talk.messages.last?.text == "Hallo" && !talk.isResponding)
+
+    var stopped = AssistantConversation()
+    let turn = stopped.begin("q", libraryWords: [])!
+    stopped.cancel(turn: turn)
+    check("stopping before any answer takes only the empty answer",
+          stopped.messages.count == 1 && stopped.messages[0].isLearner)
+
+    var partial = AssistantConversation()
+    let part = partial.begin("q", libraryWords: [])!
+    partial.write("Half", turn: part)
+    partial.cancel(turn: part)
+    check("stopping a half answer keeps it", partial.messages.count == 2 && partial.messages[1].text == "Half")
+}
