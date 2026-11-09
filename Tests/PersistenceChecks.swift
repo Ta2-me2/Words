@@ -53,4 +53,26 @@ func checkPersistence() async {
     check("the file itself is set aside intact", aside.count == 1)
     check("and its contents are untouched",
           (try? String(contentsOf: root.appending(path: aside[0]), encoding: .utf8)) == "this is not a library")
+    section("A file from a newer version")
+
+    let newer = root.appending(path: "newer", directoryHint: .isDirectory)
+    let newerFile = newer.appending(path: "Library.json")
+    try? fileManager.createDirectory(at: newer, withIntermediateDirectories: true)
+    let newerText = """
+    {"formatVersion": \(Library.currentFormatVersion + 1), "futureField": "keep me", "profiles": []}
+    """
+    try? Data(newerText.utf8).write(to: newerFile)
+    let newerStore = FileLibraryPersistence(fileURL: newerFile)
+    var newerRefused = false
+    do {
+        _ = try await newerStore.load()
+    } catch {
+        newerRefused = true
+    }
+    check("a library from a newer version is reported, not replaced", newerRefused)
+    let newerAside = (try? fileManager.contentsOfDirectory(atPath: newer.path(percentEncoded: false)))?
+        .filter { $0.contains("newer version") } ?? []
+    check("the file is set aside intact", newerAside.count == 1)
+    check("with every field it came with",
+          newerAside.first.flatMap { try? String(contentsOf: newer.appending(path: $0), encoding: .utf8) } == newerText)
 }

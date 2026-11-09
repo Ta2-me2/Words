@@ -56,6 +56,18 @@ nonisolated struct Library: Codable, Sendable {
     /// would arrive on the other Mac as a code with no name.
     var customLanguages: [CustomLanguage]
 
+    /// Why a file was refused while it was still well-formed JSON.
+    nonisolated enum ReadError: LocalizedError, Equatable {
+        case newerFormat(Int)
+
+        var errorDescription: String? {
+            switch self {
+            case .newerFormat(let version):
+                "This library was written by a newer version of Words (library format \(version); this version reads up to \(Library.currentFormatVersion)). Update Words to open it."
+            }
+        }
+    }
+
     init() {
         formatVersion = Self.currentFormatVersion
         libraryID = UUID()
@@ -73,6 +85,11 @@ nonisolated struct Library: Codable, Sendable {
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         formatVersion = try container.decodeIfPresent(Int.self, forKey: .formatVersion) ?? 1
+        // A file from a newer version has fields this one does not know, and
+        // reading it as its own would drop them at the next save.
+        if formatVersion > Self.currentFormatVersion {
+            throw ReadError.newerFormat(formatVersion)
+        }
         libraryID = try container.decodeIfPresent(UUID.self, forKey: .libraryID) ?? UUID()
         createdAt = try container.decodeIfPresent(Date.self, forKey: .createdAt) ?? .now
         profiles = try container.decodeIfPresent([LanguageProfile].self, forKey: .profiles) ?? []

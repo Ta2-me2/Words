@@ -56,6 +56,11 @@ actor FileLibraryPersistence: LibraryPersistence {
 
         do {
             return try decoder.decode(Library.self, from: data)
+        } catch let error as Library.ReadError {
+            // Perfectly good JSON, just not ours to rewrite: set aside intact,
+            // under a name that says why, so a newer Words can be pointed at it.
+            try? quarantine(reason: "newer version")
+            throw LibraryError.unreadable(error.localizedDescription)
         } catch {
             try? quarantine()
             throw LibraryError.unreadable(error.localizedDescription)
@@ -150,9 +155,9 @@ actor FileLibraryPersistence: LibraryPersistence {
 
     /// Moves an unreadable library aside under a dated name, so it can be
     /// looked at or repaired by hand instead of being lost.
-    private func quarantine() throws {
+    private func quarantine(reason: String = "unreadable") throws {
         let stamp = ISO8601DateFormatter().string(from: .now).replacingOccurrences(of: ":", with: "-")
-        let aside = folderURL.appending(path: "Library (unreadable \(stamp)).json")
+        let aside = folderURL.appending(path: "Library (\(reason) \(stamp)).json")
         try fileManager.moveItem(at: fileURL, to: aside)
     }
 }

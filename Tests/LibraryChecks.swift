@@ -145,6 +145,48 @@ func checkLibrary() {
     check("and it can be studied", filled.queue(for: german.id, asOf: today).count == 1)
 }
 
+/// A file written by a newer version of the app must not be taken for ours.
+func checkNewerLibrary() {
+    section("A library from a newer version")
+
+    let decoder = JSONDecoder()
+    decoder.dateDecodingStrategy = .iso8601
+
+    func file(version: Int) -> Data {
+        let profile = UUID().uuidString
+        return Data("""
+        {
+          "formatVersion": \(version),
+          "libraryID": "\(UUID().uuidString)",
+          "createdAt": "2026-01-01T00:00:00Z",
+          "profiles": [{ "id": "\(profile)", "name": "German", "learningCode": "de", "nativeCode": "en" }],
+          "entries": [{
+            "id": "\(UUID().uuidString)", "profileID": "\(profile)",
+            "term": "Haus", "meaning": "house", "futureField": "keep me"
+          }]
+        }
+        """.utf8)
+    }
+
+    var refusedNewer = false
+    var named = 0
+    do {
+        _ = try decoder.decode(Library.self, from: file(version: Library.currentFormatVersion + 5))
+    } catch let error as Library.ReadError {
+        refusedNewer = true
+        named = error == .newerFormat(Library.currentFormatVersion + 5) ? 1 : 0
+    } catch {}
+    check("a file with a higher format version is refused, not read as current", refusedNewer)
+    check("and the refusal names the version it found", named == 1)
+
+    check("one version above is just as much newer",
+          (try? decoder.decode(Library.self, from: file(version: Library.currentFormatVersion + 1))) == nil)
+    check("the current version still reads",
+          (try? decoder.decode(Library.self, from: file(version: Library.currentFormatVersion)))?.entries.count == 1)
+    check("an older version still reads, and is brought up to date",
+          (try? decoder.decode(Library.self, from: file(version: 2)))?.formatVersion == Library.currentFormatVersion)
+}
+
 /// Starting a word over, and the promise that starting over is not deleting.
 func checkForgetting() {
     let now = moment(2026, 4, 1, 9)
