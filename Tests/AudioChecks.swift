@@ -115,14 +115,14 @@ func checkAudio() async {
     store.removeAudio(from: haus.id)
     check("removing it takes it off the word", store.library.entry(id: haus.id)?.audio == nil)
 
-    // The file goes on a background task; give it a moment to happen.
-    try? await Task.sleep(for: .milliseconds(120))
+    // The file goes once the library without it is written.
+    await store.saveNow()
     check("and deletes the file", !fileManager.fileExists(atPath: store.mediaURL(for: kept).path(percentEncoded: false)))
 
     _ = await store.attachAudio(from: source, to: haus.id, kind: .imported)
     let second = store.library.entry(id: haus.id)!.audio!.file
     store.deleteEntries(ids: [haus.id])
-    try? await Task.sleep(for: .milliseconds(120))
+    await store.saveNow()
     check("deleting the word takes its recording with it",
           !fileManager.fileExists(atPath: store.mediaURL(for: second).path(percentEncoded: false)))
 

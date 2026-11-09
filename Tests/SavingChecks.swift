@@ -115,6 +115,49 @@ func checkSaveFailure() async {
     check("and writes what the first could not", await disk.saves.last?.profiles.count == 4)
 }
 
+func checkFilesGoAfterTheLibrary() async {
+    section("A word's files are deleted only after the library without it is written")
+
+    let disk = StubPersistence()
+    let store = LibraryStore(persistence: disk)
+    await store.load()
+    let profile = store.addProfile(name: "German", learningCode: "de", nativeCode: "en")
+    let word = store.addEntry(profileID: profile.id, term: "Haus", meaning: "house")!
+    let other = store.addEntry(profileID: profile.id, term: "Baum", meaning: "tree")!
+    await disk.put("Media/haus.m4a")
+    await disk.put("Media/baum.m4a")
+    store.update { library in
+        for (id, file) in [(word.id, "Media/haus.m4a"), (other.id, "Media/baum.m4a")] {
+            let index = library.entries.firstIndex { $0.id == id }!
+            library.entries[index].audio = AudioClip(file: file, source: .imported, seconds: nil)
+        }
+    }
+    await store.saveNow()
+
+    await disk.slowSaving(.milliseconds(400))
+    store.deleteEntries(ids: [word.id])
+    try? await Task.sleep(for: .milliseconds(100))
+    check("right after the delete the file is still there", await disk.files.contains("Media/haus.m4a"))
+    let saving = Task { await store.saveNow() }
+    try? await Task.sleep(for: .milliseconds(100))
+    check("and while the library is being written", await disk.files.contains("Media/haus.m4a"))
+    await saving.value
+    check("once it is written the file goes", !(await disk.files.contains("Media/haus.m4a")))
+    let events = await disk.events
+    check("after the save, not before it",
+          events.lastIndex(of: "save")! < events.firstIndex(of: "remove Media/haus.m4a")!)
+    check("another word's file is left alone", await disk.files.contains("Media/baum.m4a"))
+
+    await disk.slowSaving(.zero)
+    await disk.failSaving(StubPersistence.Refused())
+    store.deleteEntries(ids: [other.id])
+    await store.saveNow()
+    check("when the write fails the file stays", await disk.files.contains("Media/baum.m4a"))
+    await disk.failSaving(nil)
+    await store.saveNow()
+    check("and goes with the write that works", !(await disk.files.contains("Media/baum.m4a")))
+}
+
 extension StubPersistence {
     func setLibrary(_ library: Library) { self.library = library }
 }

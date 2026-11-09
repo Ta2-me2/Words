@@ -120,8 +120,8 @@ func checkAssociations() async {
     store.deleteEntries(ids: [added.id])
     check("deleting the word takes its drawing with it", store.library.entries.isEmpty)
 
-    // The file is discarded in the background, so give it a moment to happen.
-    try? await Task.sleep(for: .milliseconds(120))
+    // The file goes once the library without the word is written.
+    await store.saveNow()
     check("and the file goes with the word",
           !FileManager.default.fileExists(atPath: root.appending(path: "Media/\(added.id.uuidString).drawing").path))
 }

@@ -386,7 +386,7 @@ func checkSubdecks() async {
     }
 
     files.deleteDeck(id: verbs.id, includingWords: true)
-    try? await Task.sleep(for: .milliseconds(150))
+    await files.saveNow()
 
     check("deleting a deck with its words deletes the words in its subdecks", files.library.entry(id: aimer.id) == nil)
     check("and the recordings nobody else uses",

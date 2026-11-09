@@ -38,6 +38,10 @@ final class LibraryStore {
     /// The save being written, or the last one written.
     private var writing: Task<Void, Never>?
 
+    /// Files no word owns any more, waiting for the library that says so to be
+    /// written before they are deleted.
+    private var unwanted: Set<String> = []
+
     // MARK: Packages from the browser
 
     /// A package from the browser that would not open, for Home to say so.
@@ -134,6 +138,7 @@ final class LibraryStore {
                 try await persistence.save(snapshot)
                 self.saveState = .saved
                 self.lastSavedAt = .now
+                await self.removeWrittenOff(writtenLibrary: snapshot)
             } catch {
                 self.saveState = .failed(error.localizedDescription)
             }
@@ -983,20 +988,36 @@ final class LibraryStore {
             .appending(path: "words-recording-\(UUID().uuidString).\(ext)")
     }
 
-    /// Deletes files nothing in the library points at any more.
+    /// Marks files nothing in the library points at any more for deletion.
     ///
     /// Asked of the library as it stands after the change, not taken on trust
     /// from the caller: the app names every file after the one word that owns
     /// it, but a library that has been copied, merged or edited by hand may
     /// have two words sharing one recording, and taking a word away must never
     /// take the other word's sound with it.
+    ///
+    /// Nothing is deleted here. A file goes only after a library without it has
+    /// been written (`removeWrittenOff`): until then the file on disk still
+    /// belongs to the word the file on disk still lists, and a crash, a full
+    /// disk or a quit in the meantime must not leave that word pointing at
+    /// nothing.
     private func discard(_ files: [String]) {
         let stillUsed = Set(library.entries.flatMap(\.mediaFiles))
-        let orphans = Array(Set(files).subtracting(stillUsed))
+        let orphans = Set(files).subtracting(stillUsed)
         guard !orphans.isEmpty else { return }
-        Task { [persistence] in
-            for file in orphans { await persistence.removeMedia(at: file) }
-        }
+        unwanted.formUnion(orphans)
+    }
+
+    /// Deletes what a write has just made orphans. `written` is the library
+    /// that reached the disk; a file it still lists stays for a later write,
+    /// and a file the library has taken back since is not wanted gone at all.
+    private func removeWrittenOff(writtenLibrary written: Library) async {
+        let onDisk = Set(written.entries.flatMap(\.mediaFiles))
+        let inMemory = Set(library.entries.flatMap(\.mediaFiles))
+        unwanted.subtract(inMemory)
+        let gone = unwanted.subtracting(onDisk)
+        unwanted.subtract(gone)
+        for file in gone { await persistence.removeMedia(at: file) }
     }
 
     // MARK: - Studying
