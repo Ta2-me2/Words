@@ -375,7 +375,12 @@ nonisolated struct FSRSScheduler: ReviewScheduler {
         next.stage = .review
         next.step = 0
         next.intervalDays = clamped
-        next.dueDate = calendar.startOfDay(for: date.addingTimeInterval(clamped * 86_400))
+        // Calendar days, not 86 400 seconds: the day the clocks change is 23 or
+        // 25 hours long, and counting in seconds lands an answer given near
+        // midnight on the wrong side of it.
+        let today = calendar.startOfDay(for: date)
+        next.dueDate = calendar.date(byAdding: .day, value: Int(clamped), to: today)
+            ?? calendar.startOfDay(for: date.addingTimeInterval(clamped * 86_400))
     }
 }
 

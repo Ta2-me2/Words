@@ -270,3 +270,41 @@ func checkScheduler() {
     check("a scheduler with no learning steps still answers",
           atOnce.stage == .review && atOnce.intervalDays == 2)
 }
+
+/// A due date is a number of calendar days away, also across the night the
+/// clocks change, when a day is 23 or 25 hours long.
+func checkDueAcrossClockChanges() {
+    section("Due dates across a change of clocks")
+
+    let cases: [(zone: String, label: String, answers: [(Int, Int, Int, Int, Int)])] = [
+        ("America/New_York", "New York",
+         [(2026, 11, 1, 0, 30), (2026, 11, 1, 23, 30), (2026, 3, 7, 23, 30), (2026, 3, 8, 0, 30), (2026, 10, 25, 12, 0)]),
+        ("Europe/Berlin", "Berlin",
+         [(2026, 10, 25, 0, 30), (2026, 10, 25, 23, 30), (2026, 3, 28, 23, 30), (2026, 3, 29, 0, 30), (2026, 10, 24, 0, 30)]),
+    ]
+
+    for zoneCase in cases {
+        var local = Calendar(identifier: .gregorian)
+        local.timeZone = TimeZone(identifier: zoneCase.zone)!
+        let scheduler = FSRSScheduler(calendar: local)
+
+        var allExact = true
+        var allMidnight = true
+        var asked = 0
+        for (year, month, day, hour, minute) in zoneCase.answers {
+            guard let answered = local.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute)) else { continue }
+            let before = reviewState(stability: 10, difficulty: 5, intervalDays: 10,
+                                     lastReviewed: answered.addingTimeInterval(-10 * 86_400))
+            for grade in ReviewGrade.allCases {
+                let after = scheduler.nextState(for: before, grade: grade, at: answered)
+                guard after.stage == .review, let due = after.dueDate else { continue }
+                asked += 1
+                let expected = local.date(byAdding: .day, value: Int(after.intervalDays), to: local.startOfDay(for: answered))
+                if due != expected { allExact = false }
+                if due != local.startOfDay(for: due) { allMidnight = false }
+            }
+        }
+        check("\(zoneCase.label): the due date is exactly the interval in calendar days away", allExact && asked > 0)
+        check("\(zoneCase.label): and always the start of a day", allMidnight)
+    }
+}
