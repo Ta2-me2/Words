@@ -67,6 +67,14 @@ actor FileLibraryPersistence: LibraryPersistence {
         }
     }
 
+    func setAsideLibraries() async -> [SetAsideLibrary] {
+        let names = (try? fileManager.contentsOfDirectory(atPath: folderURL.path(percentEncoded: false))) ?? []
+        return names
+            .filter { $0.hasPrefix("Library (") && $0.hasSuffix(").json") }
+            .sorted()
+            .map { SetAsideLibrary(url: folderURL.appending(path: $0), isFromNewerVersion: $0.contains("newer version")) }
+    }
+
     func save(_ library: Library) async throws {
         try makeFolderIfNeeded()
         try write(library)

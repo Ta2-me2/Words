@@ -13,6 +13,10 @@ nonisolated protocol LibraryPersistence: Sendable {
     /// Writes it whole, and atomically.
     func save(_ library: Library) async throws
 
+    /// Libraries that were moved aside because they could not be opened, found
+    /// beside the current one. Oldest first.
+    func setAsideLibraries() async -> [SetAsideLibrary]
+
     // MARK: - Files that belong to a word
 
     /// Where a stored file is, for handing to a player or a renderer.
@@ -31,6 +35,18 @@ nonisolated protocol LibraryPersistence: Sendable {
     func readMedia(at relativePath: String) async -> Data?
 
     func removeMedia(at relativePath: String) async
+}
+
+/// A library file that was put to one side instead of being opened or replaced.
+nonisolated struct SetAsideLibrary: Equatable, Sendable {
+    var url: URL
+    /// Written by a newer Words, rather than damaged.
+    var isFromNewerVersion: Bool
+}
+
+extension LibraryPersistence {
+    /// For a persistence that never sets anything aside.
+    func setAsideLibraries() async -> [SetAsideLibrary] { [] }
 }
 
 nonisolated enum LibraryError: LocalizedError {

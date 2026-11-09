@@ -41,9 +41,16 @@ struct RootView: View {
         }
         .animation(.easeInOut(duration: 0.8), value: opening)
         .safeAreaInset(edge: .top, spacing: 0) {
-            if case .failed(let message) = store.saveState {
-                SaveFailureBanner(message: message) {
-                    Task { await store.saveNow() }
+            VStack(spacing: 0) {
+                if case .failed(let message) = store.saveState {
+                    SaveFailureBanner(message: message) {
+                        Task { await store.saveNow() }
+                    }
+                }
+                if let file = store.setAside.last {
+                    SetAsideNotice(file: file, count: store.setAside.count) {
+                        store.dismissSetAside()
+                    }
                 }
             }
         }

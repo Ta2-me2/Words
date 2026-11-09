@@ -88,6 +88,22 @@ final class LibraryStore {
         } catch {
             loadState = .failed(error.localizedDescription)
         }
+        // A file moved aside must not look like a library that never existed:
+        // an empty app next to the learner's old words says nothing, and
+        // starting again on top of it is how they get lost for good.
+        if !setAsideDismissed {
+            setAside = await persistence.setAsideLibraries()
+        }
+    }
+
+    /// Library files put to one side beside the current one, for the window to
+    /// say where they are, until the notice is dismissed.
+    private(set) var setAside: [SetAsideLibrary] = []
+    private var setAsideDismissed = false
+
+    func dismissSetAside() {
+        setAsideDismissed = true
+        setAside = []
     }
 
     // MARK: - Saving

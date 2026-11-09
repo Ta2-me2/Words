@@ -222,3 +222,41 @@ func checkFillingInApplied() async {
     check("nor a source for something that was never taken", own?.source == nil)
     check("so the word counts as not filled in at all", late.filled == 0 && late.added == 0)
 }
+
+func checkSetAsideLibrary() async {
+    let fileManager = FileManager.default
+    let root = URL(fileURLWithPath: NSTemporaryDirectory())
+        .appending(path: "words-setaside-\(UUID().uuidString)", directoryHint: .isDirectory)
+    try! fileManager.createDirectory(at: root, withIntermediateDirectories: true)
+    defer { try? fileManager.removeItem(at: root) }
+    let fileURL = root.appending(path: "Library.json")
+
+    section("A library moved aside is not forgotten")
+
+    let clean = LibraryStore(persistence: FileLibraryPersistence(fileURL: fileURL))
+    await clean.load()
+    check("a library that never had a problem has nothing set aside", clean.setAside.isEmpty)
+
+    try! Data("this is not a library".utf8).write(to: fileURL)
+    let store = LibraryStore(persistence: FileLibraryPersistence(fileURL: fileURL))
+    await store.load()
+    check("the first open fails", { if case .failed = store.loadState { true } else { false } }())
+    check("and says where the old file went", store.setAside.count == 1 && !store.setAside[0].isFromNewerVersion)
+
+    await store.load()
+    check("the second open is a new, empty library", store.loadState == .ready && store.library.isEmpty)
+    check("and still says there is an old file", store.setAside.count == 1)
+    check("which is really there",
+          store.setAside.first.map { fileManager.fileExists(atPath: $0.url.path(percentEncoded: false)) } == true)
+
+    let newerText = "{\"formatVersion\": \(Library.currentFormatVersion + 1), \"profiles\": []}"
+    try! Data(newerText.utf8).write(to: fileURL)
+    await store.load()
+    check("a library from a newer version is told apart", store.setAside.contains { $0.isFromNewerVersion })
+    check("and both are listed", store.setAside.count == 2)
+
+    store.dismissSetAside()
+    check("dismissing hides the notice", store.setAside.isEmpty)
+    await store.load()
+    check("for this run", store.setAside.isEmpty)
+}
