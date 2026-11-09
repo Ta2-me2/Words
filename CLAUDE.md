@@ -35,7 +35,8 @@ Words — приложение macOS для изучения слов: инте�
 Tests/run.sh   # 1700+ проверок модели, планировщика, хранилища, импорта, экспорта и моста; без окна, около минуты
 xcodebuild -project Words.xcodeproj -scheme Words -configuration Debug \
   -derivedDataPath build -skipPackagePluginValidation -skipMacroValidation build
-xcodebuild -downloadComponent MetalToolchain   # если сборка падает на 'metal'
+xcodebuild -downloadComponent MetalToolchain   # если сборка падает на 'metal' (или Xcode → Settings → Components)
+rm -rf build                                   # если падает на 'SwiftSyntax' после смены Xcode/SDK: кэш со старым prebuilt (DECISIONS п. 45)
 Scripts/make-dmg.sh                            # образ диска для релиза
 python3 Scripts/audit-check.py                  # формат docs/AUDIT.md и связь с ROADMAP
 ```

@@ -928,6 +928,8 @@ animation. It happens with nothing but the search field in the toolbar, so it is
 
 ## Checks
 
+The app target pulls MLX and macro packages; after an Xcode or SDK update, delete `build/` before building (a stale cache keeps pointing at the old `swift-syntax` prebuilt), and install the Metal Toolchain if `metal` is missing.
+
 ```
 Tests/run.sh
 ```
