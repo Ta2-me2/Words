@@ -11,7 +11,7 @@ swiftc -swift-version 6 -default-isolation MainActor -O \
   ../Words/Persistence/*.swift \
   ../Words/Anki/*.swift \
   ../Words/Exchange/*.swift ../Words/Bridge/*.swift \
-  ../Words/DesignSystem/DueText.swift \
+  ../Words/DesignSystem/DueText.swift ../Words/DesignSystem/ActivityLayout.swift \
   ../Words/Features/Study/StudySession.swift \
   ../Words/Features/Games/Dictation/DictationSession.swift \
   ../Words/Features/Library/WordRow.swift ../Words/DesignSystem/Palette.swift \
