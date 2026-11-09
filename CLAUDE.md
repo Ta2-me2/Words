@@ -12,6 +12,7 @@ Words — приложение macOS для изучения слов: инте�
 - [docs/SPEC.md](docs/SPEC.md) — что строим: сценарии С1…, функции F1… (номера постоянные), данные, форматы, открытые вопросы, следующая версия (§8).
 - [docs/ROADMAP.md](docs/ROADMAP.md) — этапы и «Статус»: какой этап текущий.
 - [docs/DECISIONS.md](docs/DECISIONS.md) — решения с причинами и датами.
+- [docs/AUDIT.md](docs/AUDIT.md) — аудит кода 2.0: находки A-001… с важностью и этапом исправления, решения в коде R-001…. Формат проверяет `python3 Scripts/audit-check.py`; план обхода — [docs/AUDIT-PLAN.md](docs/AUDIT-PLAN.md).
 - [ARCHITECTURE.md](ARCHITECTURE.md) — подробное устройство приложения (по-английски, публичное). Меняется вместе с кодом.
 - Контракт моста с Words EX — `../Words EX/docs/BRIDGE.md`. Он общий для двух проектов и лежит только там.
 - Формат `.wordspack` для Words EX — `../Words EX/docs/WORDS-APP-CHANGES.md` (поля `kind`, `source`, правило дублей).
@@ -36,6 +37,7 @@ xcodebuild -project Words.xcodeproj -scheme Words -configuration Debug \
   -derivedDataPath build -skipPackagePluginValidation -skipMacroValidation build
 xcodebuild -downloadComponent MetalToolchain   # если сборка падает на 'metal'
 Scripts/make-dmg.sh                            # образ диска для релиза
+python3 Scripts/audit-check.py                  # формат docs/AUDIT.md и связь с ROADMAP
 ```
 
 - Новый файл проверок подключается в `Tests/run.sh` и `Tests/main.swift`.
