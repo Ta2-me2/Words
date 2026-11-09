@@ -74,9 +74,12 @@ nonisolated struct ReviewRecord: Identifiable, Codable, Hashable, Sendable {
         entryID = try container.decode(UUID.self, forKey: .entryID)
         cardID = try container.decode(UUID.self, forKey: .cardID)
         reviewedAt = try container.decode(Date.self, forKey: .reviewedAt)
-        grade = try container.decode(ReviewGrade.self, forKey: .grade)
-        stageBefore = try container.decode(LearningStage.self, forKey: .stageBefore)
-        stageAfter = try container.decode(LearningStage.self, forKey: .stageAfter)
+        // The history is append-only, so a record is kept rather than dropped
+        // for a value this version cannot name: an answer it does not know
+        // counts as "good", a stage as "review".
+        grade = container.decodeKnown(ReviewGrade.self, forKey: .grade) ?? .good
+        stageBefore = container.decodeKnown(LearningStage.self, forKey: .stageBefore) ?? .review
+        stageAfter = container.decodeKnown(LearningStage.self, forKey: .stageAfter) ?? .review
         intervalBeforeDays = try container.decodeIfPresent(Double.self, forKey: .intervalBeforeDays) ?? 0
         intervalAfterDays = try container.decodeIfPresent(Double.self, forKey: .intervalAfterDays) ?? 0
         dueAfter = try container.decodeIfPresent(Date.self, forKey: .dueAfter)

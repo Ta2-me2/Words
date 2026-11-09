@@ -136,7 +136,7 @@ nonisolated struct Entry: Identifiable, Codable, Hashable, Sendable {
         // Through the string rather than straight into the case: one field this
         // version does not recognise must not make a whole package unreadable.
         kind = try container.decodeIfPresent(String.self, forKey: .kind).flatMap(EntryKind.init(rawValue:))
-        gender = try container.decodeIfPresent(Gender.self, forKey: .gender)
+        gender = container.decodeKnown(Gender.self, forKey: .gender)
         transcription = try container.decodeIfPresent(String.self, forKey: .transcription) ?? ""
         example = try container.decodeIfPresent(String.self, forKey: .example) ?? ""
         exampleTranslation = try container.decodeIfPresent(String.self, forKey: .exampleTranslation) ?? ""
@@ -148,7 +148,7 @@ nonisolated struct Entry: Identifiable, Codable, Hashable, Sendable {
         association = try container.decodeIfPresent(Association.self, forKey: .association)
         createdAt = try container.decodeIfPresent(Date.self, forKey: .createdAt) ?? .now
         updatedAt = try container.decodeIfPresent(Date.self, forKey: .updatedAt) ?? createdAt
-        let stored = try container.decodeIfPresent([Card].self, forKey: .cards) ?? []
+        let stored = try container.decodeDroppingUnknown([Card].self, forKey: .cards) ?? []
         // A word with no card could never be studied, and would sit in the list
         // as something the app quietly refuses to teach.
         cards = stored.isEmpty ? [Card()] : stored

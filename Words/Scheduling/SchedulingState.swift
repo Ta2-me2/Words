@@ -80,7 +80,6 @@ nonisolated struct SchedulingState: Codable, Hashable, Sendable {
     /// that a library in use carries on from exactly where it stood.
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        stage = try container.decodeIfPresent(LearningStage.self, forKey: .stage) ?? .new
         step = try container.decodeIfPresent(Int.self, forKey: .step) ?? 0
         intervalDays = try container.decodeIfPresent(Double.self, forKey: .intervalDays) ?? 0
         reviewCount = try container.decodeIfPresent(Int.self, forKey: .reviewCount) ?? 0
@@ -88,6 +87,12 @@ nonisolated struct SchedulingState: Codable, Hashable, Sendable {
         dueDate = try container.decodeIfPresent(Date.self, forKey: .dueDate)
         firstReviewedAt = try container.decodeIfPresent(Date.self, forKey: .firstReviewedAt)
         lastReviewedAt = try container.decodeIfPresent(Date.self, forKey: .lastReviewedAt)
+
+        // A stage this version does not know is read from what the card has
+        // done: one that has been answered and is waiting for a day is in
+        // review, so its due date still means something; anything else is new.
+        stage = container.decodeKnown(LearningStage.self, forKey: .stage)
+            ?? (dueDate != nil && reviewCount > 0 ? .review : .new)
 
         let storedStability = try container.decodeIfPresent(Double.self, forKey: .stability)
         let storedDifficulty = try container.decodeIfPresent(Double.self, forKey: .difficulty)

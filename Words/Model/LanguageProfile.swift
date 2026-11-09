@@ -137,8 +137,8 @@ nonisolated struct LanguageProfile: Identifiable, Codable, Hashable, Sendable {
         speaksOnReveal = try container.decodeIfPresent(Bool.self, forKey: .speaksOnReveal) ?? false
         speaksExampleOnReveal = try container.decodeIfPresent(Bool.self, forKey: .speaksExampleOnReveal) ?? false
         listPrompt = try container.decodeIfPresent(String.self, forKey: .listPrompt)
-        newWordOrder = try container.decodeIfPresent(NewWordOrder.self, forKey: .newWordOrder) ?? .added
-        studyDirection = try container.decodeIfPresent(StudyDirection.self, forKey: .studyDirection) ?? .wordToMeaning
+        newWordOrder = container.decodeKnown(NewWordOrder.self, forKey: .newWordOrder) ?? .added
+        studyDirection = container.decodeKnown(StudyDirection.self, forKey: .studyDirection) ?? .wordToMeaning
         createdAt = try container.decodeIfPresent(Date.self, forKey: .createdAt) ?? .now
     }
 

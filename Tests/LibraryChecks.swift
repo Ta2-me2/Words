@@ -187,6 +187,86 @@ func checkNewerLibrary() {
           (try? decoder.decode(Library.self, from: file(version: 2)))?.formatVersion == Library.currentFormatVersion)
 }
 
+/// Values a newer build may write that this one has never heard of.
+func checkUnknownValues() {
+    section("Values this version does not know")
+
+    let decoder = JSONDecoder()
+    decoder.dateDecodingStrategy = .iso8601
+
+    let profile = UUID().uuidString
+    let seen = UUID().uuidString
+    func word(_ id: String, _ extra: String) -> String {
+        """
+        {"id": "\(id)", "profileID": "\(profile)", "term": "Haus", "meaning": "house",
+         "createdAt": "2026-01-01T00:00:00Z", "updatedAt": "2026-01-01T00:00:00Z"\(extra)}
+        """
+    }
+    func card(_ direction: String, stage: String) -> String {
+        """
+        {"id": "\(UUID().uuidString)", "direction": "\(direction)",
+         "scheduling": {"stage": "\(stage)", "intervalDays": 12, "reviewCount": 4,
+                        "dueDate": "2026-05-01T00:00:00Z", "stability": 12, "difficulty": 5}}
+        """
+    }
+    let sittings = """
+    [{"id": "\(UUID().uuidString)", "profileID": "\(profile)", "mode": {"kind": "hologram"}, "day": "2026-01-02T00:00:00Z", "remaining": [], "finished": [], "plannedCount": 0, "answerCount": 0, "updatedAt": "2026-01-02T00:00:00Z"},
+     {"id": "\(UUID().uuidString)", "profileID": "\(profile)", "mode": {"kind": "scheduled"}, "day": "2026-01-02T00:00:00Z", "remaining": [], "finished": [], "plannedCount": 0, "answerCount": 0, "updatedAt": "2026-01-02T00:00:00Z"}]
+    """
+    let json = """
+    {
+      "formatVersion": \(Library.currentFormatVersion),
+      "profiles": [{"id": "\(profile)", "name": "German", "learningCode": "de", "nativeCode": "en",
+                    "newWordOrder": "lucky", "studyDirection": "sideways"}],
+      "entries": [
+        \(word(seen, ", \"gender\": \"x\", \"audio\": {\"id\": \"\(UUID().uuidString)\", \"file\": \"Media/a.m4a\", \"source\": \"cloned\", \"addedAt\": \"2026-01-01T00:00:00Z\"}, \"cards\": [\(card("recognition", stage: "frozen"))]")),
+        \(word(UUID().uuidString, ", \"cards\": [\(card("spelling", stage: "review")), \(card("recognition", stage: "review"))]")),
+        \(word(UUID().uuidString, ", \"cards\": [\(card("spelling", stage: "review"))]"))
+      ],
+      "reviews": [{"id": "\(UUID().uuidString)", "profileID": "\(profile)", "entryID": "\(seen)",
+                   "cardID": "\(UUID().uuidString)", "reviewedAt": "2026-01-02T00:00:00Z",
+                   "grade": "perfect", "stageBefore": "frozen", "stageAfter": "review"}],
+      "sessions": \(sittings)
+    }
+    """
+
+    guard let library = try? decoder.decode(Library.self, from: Data(json.utf8)) else {
+        check("a library with values from the future is read", false)
+        return
+    }
+    check("a library with values from the future is read", true)
+    check("every word is still there", library.entries.count == 3)
+
+    let first = library.entries[0]
+    check("an unknown gender leaves the word without one", first.gender == nil)
+    check("an unknown recording origin is filed as imported", first.audio?.source == .imported)
+    check("the recording itself is kept", first.audio?.file == "Media/a.m4a")
+    check("an unknown stage of a card that has been answered is review",
+          first.cards[0].scheduling.stage == .review)
+    check("and its due date is untouched", first.cards[0].scheduling.dueDate != nil)
+
+    check("an unknown new-word order falls back to the default",
+          library.profiles[0].newWordOrder == .added)
+    check("an unknown study direction falls back to the default",
+          library.profiles[0].studyDirection == .wordToMeaning)
+
+    check("a card of a direction this version cannot ask is left out, the usable one kept",
+          library.entries[1].cards.count == 1 && library.entries[1].cards[0].direction == .recognition)
+    check("a word left with no usable card is given a fresh one",
+          library.entries[2].cards.count == 1 && library.entries[2].cards[0].scheduling.isNew)
+
+    check("a review record with an unknown grade is kept, as good",
+          library.reviews.count == 1 && library.reviews[0].grade == .good)
+    check("and its unknown stage as review", library.reviews[0].stageBefore == .review)
+
+    check("a sitting of an unknown kind is dropped, the others kept",
+          library.sessions.count == 1 && library.sessions[0].mode == .scheduled)
+
+    let damaged = json.replacingOccurrences(of: "\"term\": \"Haus\"", with: "\"term\": 7")
+    check("a file that is actually damaged still fails loudly",
+          (try? decoder.decode(Library.self, from: Data(damaged.utf8))) == nil)
+}
+
 /// Starting a word over, and the promise that starting over is not deleting.
 func checkForgetting() {
     let now = moment(2026, 4, 1, 9)

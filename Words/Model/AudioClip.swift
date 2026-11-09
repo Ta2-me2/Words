@@ -36,6 +36,18 @@ nonisolated struct AudioClip: Codable, Hashable, Sendable {
         self.addedAt = addedAt
         self.seconds = seconds
     }
+
+    /// A recording whose origin this version cannot name is still a recording
+    /// that plays; it is filed as imported rather than made to take the whole
+    /// library down with it.
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        file = try container.decode(String.self, forKey: .file)
+        source = container.decodeKnown(Source.self, forKey: .source) ?? .imported
+        addedAt = try container.decode(Date.self, forKey: .addedAt)
+        seconds = try container.decodeIfPresent(Double.self, forKey: .seconds)
+    }
 }
 
 /// How a word can be heard.

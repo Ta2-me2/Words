@@ -38,4 +38,17 @@ nonisolated struct Card: Identifiable, Codable, Hashable, Sendable {
         self.direction = direction
         self.scheduling = scheduling
     }
+
+    /// A card of a direction this version cannot ask is not turned into a
+    /// recognition card, which would put the same question to the learner
+    /// twice; it is left out, and the word keeps the cards it can use.
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        guard let direction = container.decodeKnown(CardDirection.self, forKey: .direction) else {
+            throw UnknownValue()
+        }
+        self.direction = direction
+        scheduling = try container.decode(SchedulingState.self, forKey: .scheduling)
+    }
 }

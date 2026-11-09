@@ -60,13 +60,18 @@ extension StudyMode: Codable {
 
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        switch try container.decode(Kind.self, forKey: .kind) {
+        // A sitting of a kind this version does not have cannot be resumed.
+        // Throwing `UnknownValue` lets the library drop that one sitting
+        // instead of refusing to open.
+        guard let kind = container.decodeKnown(Kind.self, forKey: .kind) else { throw UnknownValue() }
+        switch kind {
         case .scheduled:
             self = .scheduled
         case .practiceToday:
             self = .practiceToday
         case .endless:
-            self = .endless(try container.decode(StudyQueue.PracticePool.self, forKey: .pool))
+            guard let pool = container.decodeKnown(StudyQueue.PracticePool.self, forKey: .pool) else { throw UnknownValue() }
+            self = .endless(pool)
         }
     }
 

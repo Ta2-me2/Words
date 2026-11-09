@@ -96,7 +96,7 @@ nonisolated struct Library: Codable, Sendable {
         decks = try container.decodeIfPresent([Deck].self, forKey: .decks) ?? []
         entries = try container.decodeIfPresent([Entry].self, forKey: .entries) ?? []
         reviews = try container.decodeIfPresent([ReviewRecord].self, forKey: .reviews) ?? []
-        sessions = try container.decodeIfPresent([StudySnapshot].self, forKey: .sessions) ?? []
+        sessions = try container.decodeDroppingUnknown([StudySnapshot].self, forKey: .sessions) ?? []
         extras = try container.decodeIfPresent([DailyExtra].self, forKey: .extras) ?? []
         streakFreezes = try container.decodeIfPresent([Date].self, forKey: .streakFreezes) ?? []
         customLanguages = try container.decodeIfPresent([CustomLanguage].self, forKey: .customLanguages) ?? []
