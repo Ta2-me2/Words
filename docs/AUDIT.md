@@ -83,7 +83,7 @@
 - **Подтверждено:** проверкой — JSON с `formatVersion: 9` и лишним полем `futureField` у слова: прочитался без ошибки, `formatVersion` стал 4, при записи `futureField` исчез.
 - **Чем проверить фикс:** новая проверка в `Tests/LibraryChecks.swift`: файл с `formatVersion` больше текущей не читается как текущая и не перезаписывается (поведение — как у «нечитаемого файла» в `Tests/StoreChecks.swift`); читать как обычно файл с версией равной или меньшей текущей.
 - **Этап:** 2b
-- **Статус:** открыта
+- **Статус:** закрыта `c9cd068`
 
 ### A-002. Незнакомое значение перечисления роняет чтение всей библиотеки
 - **Место:** `Words/Scheduling/SchedulingState.swift:83`, `Words/Model/ReviewRecord.swift:77-79`, `Words/Model/Card.swift:33`, `Words/Model/StudyMode.swift:63`, `Words/Model/Entry.swift:139`, `Words/Model/LanguageProfile.swift:140-141`, `Words/Model/AudioClip.swift:28`
@@ -94,7 +94,7 @@
 - **Подтверждено:** проверкой — слово со `stage: "frozen"` и слово с `gender: "x"`: оба раза `JSONDecoder` бросил `DecodingError`, библиотека не прочиталась.
 - **Чем проверить фикс:** новая проверка в `Tests/LibraryChecks.swift`: библиотека с неизвестными `stage`, `gender`, `studyDirection`, `audio.source` читается, а неизвестное значение заменяется безопасным (слово без рода, учебное направление по умолчанию, и т. д.); как поступить с неизвестной оценкой в истории (пропустить запись или считать `good`) — решить в этапе 2x.
 - **Этап:** 2b
-- **Статус:** открыта
+- **Статус:** закрыта `af695e3`
 
 ### A-003. Дата повтора на сутки раньше или позже в ночь перевода часов
 - **Место:** `Words/Scheduling/FSRSScheduler.swift:373-379`
@@ -105,7 +105,7 @@
 - **Подтверждено:** проверкой — часовой пояс `America/New_York`, интервал 10 дней: ответ 1 ноября 2026 в 00:30 дал срок через 9 календарных дней (в 12:00 — через 10); ответ 7 марта 2026 в 23:30 дал срок через 10 дней вместо 9.
 - **Чем проверить фикс:** новая проверка в `Tests/SchedulerChecks.swift`: для `America/New_York` и `Europe/Berlin` ответ в 00:30 и 23:30 вокруг обоих переводов часов даёт срок ровно через `intervalDays` календарных дней (`calendar.date(byAdding: .day, …)` от начала дня).
 - **Этап:** 2b
-- **Статус:** открыта
+- **Статус:** закрыта `8f615c1`
 
 ### A-004. Два слова, начинающиеся на артикль, превращаются в слово с родом
 - **Место:** `Words/Model/Gender.swift:448-485`, `Words/Model/WordImport.swift:98`, `Words/Model/Library.swift:110`, `Words/Model/Library.swift:134`, `Words/Model/Library.swift:146-155`, `Words/Features/Words/WordEditor.swift:187`, `Words/Features/Words/WordCardEditor.swift:650`, `Words/Features/Words/WordCardEditor.swift:567-569`
@@ -116,7 +116,7 @@
 - **Подтверждено:** проверкой — `split` для fr «un peu» → слово «peu», род m, `displayTerm` = «le peu»; de «ein bisschen» → «bisschen» без рода; es «un momento» → «momento», m, показывается «el momento»; импорт списка «un peu;a little» (fr) даёт «peu/m».
 - **Чем проверить фикс:** новые проверки в `Tests/LanguageChecks.swift` и `Tests/ImportChecks.swift`: «un peu» (fr), «ein bisschen» (de), «o que» (pt) при импорте текста остаются как написаны; что именно снимать (только определённые артикли, только по подтверждению в предпросмотре и т. п.) — решить с пользователем в начале этапа 2x.
 - **Этап:** 2b
-- **Статус:** открыта
+- **Статус:** закрыта `556f24a`
 
 ### A-005. Model подключает CoreGraphics
 - **Место:** `Words/Model/ActivityLayout.swift:1`
@@ -127,7 +127,7 @@
 - **Подтверждено:** чтением — `grep '^import' Words/Model/*.swift`: `import CoreGraphics` в `ActivityLayout.swift`; других импортов, кроме Foundation и `Synchronization` (A-010), нет.
 - **Чем проверить фикс:** `Tests/run.sh` и `xcodebuild` собираются после переноса `ActivityLayout` из `Words/Model/` в `Words/DesignSystem/` (или замены `CG*` на свои типы); `Tests/ActivityLayoutChecks.swift` остаётся зелёным.
 - **Этап:** 2b
-- **Статус:** открыта
+- **Статус:** закрыта `f5d3d29`
 
 ### A-006. Три разных правила «это то же слово»
 - **Место:** `Words/Model/WordImport.swift:224-226`, `Words/Model/AudioMatch.swift:61-65`, `Words/Exchange/PackageImport.swift:372-375`, `Words/Model/Library.swift:598-601`
@@ -149,7 +149,7 @@
 - **Подтверждено:** проверкой — `SentencePrompt.read("私は学校に行きます。\nI go to school.", word: "学校")` вернул `nil`; для немецкой фразы тех же размеров — предложение и перевод.
 - **Чем проверить фикс:** новая проверка в `Tests/SentenceChecks.swift`: корректное предложение на ja, zh, th принимается; длина считается по знакам для языков без пробелов (или проверка длины для них отключена) — выбрать в этапе 2x.
 - **Этап:** 2b
-- **Статус:** открыта
+- **Статус:** закрыта `e1dd279`
 
 ### A-008. Граница «выучено» — 21 день — записана литералом в пяти местах
 - **Место:** `Words/Model/TrueRetention.swift:24`, `Words/Model/Insights.swift:236`, `Words/Model/DictationProgress.swift:173`, `Words/Model/AssistantBrief.swift:241`, `Words/Features/Study/StudySessionView.swift:303`
@@ -655,7 +655,7 @@
 - **Подтверждено:** проверкой — `JSONDecoder().decode(DictationProgress.self, …)`: день без ключа `seconds`, настройки без `hint`, настройки с `hint: "syllables"` и с источником `"lyrics"` — все четыре случая бросили `DecodingError`.
 - **Чем проверить фикс:** новая проверка в `Tests/DictationChecks.swift`: файл без любого из необязательных полей читается (значение по умолчанию), незнакомые `hint` и `source` заменяются безопасным значением (первые буквы; незнакомый источник пропускается), остальной прогресс сохраняется.
 - **Этап:** 2b
-- **Статус:** открыта
+- **Статус:** закрыта `38fb98d`
 
 ### A-054. При выходе сбой записи прогресса WordFall не виден, а выход не откладывается
 - **Место:** `Words/Features/Games/WortfallHost.swift:58-68`, `Words/App/WordsApp.swift:57-67`, `Words/Features/Games/WortfallScreen.swift:60-63`
@@ -798,7 +798,7 @@
 - **Подтверждено:** чтением — `Library.init(from:)` (`Library.swift:89-93`): `entries.removeAll { !known.contains($0.profileID) }` и то же для `decks`, `sessions`, `extras`; затем любое изменение → `LibraryStore.update` → `scheduleSave` → `FileLibraryPersistence.save` пишет библиотеку без них.
 - **Чем проверить фикс:** новая проверка в `Tests/LibraryChecks.swift`: файл со словами и колодой языка, которого нет в `profiles`, читается без потери: слова сохраняются (язык восстанавливается по ним или они откладываются в отдельный файл — выбрать в этапе 2b), и после сохранения ни одно слово не пропало.
 - **Этап:** 2b
-- **Статус:** открыта
+- **Статус:** закрыта `e163d58`
 
 ### A-067. После того как битая библиотека отложена, приложение открывается пустым со вступлением и молчит
 - **Место:** `Words/Persistence/FileLibraryPersistence.swift:44-48`, `Words/Persistence/FileLibraryPersistence.swift:57-62`, `Words/App/RootView.swift:95`

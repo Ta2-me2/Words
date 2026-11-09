@@ -79,9 +79,12 @@ time round. A typed article is read as the *citation form* it is, which is what
 the word field asks for; German *der* is also a feminine dative and Dutch *de*
 is the plural of every noun, so somebody filing a declined form gets the gender
 of the headword they did not type, and the picker beside the field is how they
-put it right. The articles that prove nothing are stripped without a guess:
-German *ein* is masculine and neuter both, Norwegian *en* is legal in front of
-a feminine, French *l'* is either gender.
+put it right. Only a *definite* article is taken off, and only in front of
+what looks like a noun: *un peu*, *ein bisschen*, *un momento* and *o que* are
+phrases and stay as written, in the import, in the word windows and when an
+older library is upgraded. French and Italian *l'* is either gender, so it comes
+off without a guess; the indefinite articles are still understood when a
+gender column carries them.
 
 **The first screen is a conversation, not a form.** A library with no language
 in it has either never been used or has just been emptied, and both want the
@@ -272,7 +275,7 @@ which is how tomorrow stays an ordinary day.
 ```
 Words/
   App/            The window, the menu bar, the sidebar, the language switcher
-  DesignSystem/   Palette, Metrics, surfaces, empty states, activity calendar
+  DesignSystem/   Palette, Metrics, surfaces, empty states, activity calendar and its layout
   Model/          Languages, decks, words, cards, gender, import, audio, history, insights
   Services/       Speaking a word aloud, and recording one
   Scheduling/     When a card is next wanted
@@ -567,6 +570,25 @@ in-memory copy, autosaves 800 ms after the last change, and saves immediately
 when a session ends or the app quits. Saves run one after another: one asked
 for while another is writing waits for it, and the store keeps the task of the
 write in flight so that other work (the inbox, below) can wait for it too.
+
+Reading is forgiving about what it may be forgiving about, and strict about the
+rest. A file stamped with a format *newer* than `Library.currentFormatVersion`
+is refused (`Library.ReadError.newerFormat`) and set aside intact as
+`Library (newer version …).json`: reading it as current would drop the fields
+this build does not know at the next save. Inside a file of the right version,
+a value this build cannot name never fails the whole library — a string-backed
+enumeration is read through its raw value (`decodeKnown`) and replaced by a
+safe one, and a card or an interrupted sitting of a kind that does not exist
+here is left out of its list (`UnknownValue`, `decodeDroppingUnknown`). The
+history keeps every record. Words and decks filed under a language the file
+does not list are not dropped: the language is brought back as "Recovered
+words" (code `und`) so they appear and are written out again. The Dictation
+progress file reads the same way: every key optional, unfamiliar hints and
+sources replaced or stepped over.
+
+Dates a card is due are whole calendar days from the start of the day it was
+answered (`Calendar.date(byAdding: .day)`), not 86 400 seconds, so the night the
+clocks change does not move a due date by one.
 
 ### Anki
 
