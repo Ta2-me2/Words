@@ -14,6 +14,40 @@ nonisolated enum SentencePrompt {
     /// a sentence; above sixteen it is not an example.
     static let wordRange = 3 ... 16
 
+    /// Whether a character belongs to a script written without spaces between
+    /// words: Chinese characters, kana, Thai, Lao, Khmer, Burmese. In those a
+    /// whole sentence is one run of letters, so counting runs would call every
+    /// sentence a single word.
+    static func isUnspaced(_ character: Character) -> Bool {
+        character.unicodeScalars.contains { scalar in
+            switch scalar.value {
+            case 0x3040 ... 0x30FF, 0x3400 ... 0x4DBF, 0x4E00 ... 0x9FFF, 0xF900 ... 0xFAFF,
+                 0x20000 ... 0x2FA1F, 0x0E00 ... 0x0EFF, 0x1780 ... 0x17FF, 0x1000 ... 0x109F:
+                true
+            default:
+                false
+            }
+        }
+    }
+
+    /// How long a line is, in the unit `wordRange` is written in.
+    ///
+    /// A word of a spaced language counts as one. In an unspaced script two
+    /// characters count as one word, which is about what a Japanese, Chinese
+    /// or Thai word comes to, so the same 3 to 16 means 6 to 32 characters
+    /// there instead of "one word, always".
+    static func length(of line: String) -> Double {
+        DictationText.words(of: line).reduce(0) { total, word in
+            let unspaced = word.count { isUnspaced($0) }
+            guard unspaced > 0 else { return total + 1 }
+            return total + Double(unspaced) / 2 + Double(word.count - unspaced > 0 ? 1 : 0)
+        }
+    }
+
+    private static func unspacedLanguage(_ code: String) -> Bool {
+        ["ja", "zh", "th", "lo", "km", "my"].contains { code == $0 || code.hasPrefix($0 + "-") }
+    }
+
     static func instructions(for profile: LanguageProfile) -> String {
         let learning = LanguageCatalog.englishName(for: profile.learningCode)
         let native = LanguageCatalog.englishName(for: profile.nativeCode)
@@ -23,7 +57,13 @@ nonisolated enum SentencePrompt {
         lines.append("")
         lines.append("THE SENTENCE")
         lines.append("- In \(learning), and it must use the given word. A different form of the word — a plural, a conjugation, a case — is right and welcome.")
-        lines.append("- Between \(wordRange.lowerBound) and \(wordRange.upperBound) words. One sentence, ending in a full stop.")
+        if unspacedLanguage(profile.learningCode) {
+            // No spaces to count words by, so the model is given the length in
+            // characters, which is also what the answer is checked against.
+            lines.append("- Between \(wordRange.lowerBound * 2) and \(wordRange.upperBound * 2) characters. One sentence, ending in a full stop.")
+        } else {
+            lines.append("- Between \(wordRange.lowerBound) and \(wordRange.upperBound) words. One sentence, ending in a full stop.")
+        }
         lines.append("- Everyday language a beginner would actually meet. Simple present unless the word asks for something else.")
         lines.append("- Grammatically perfect: articles, agreement, case and word order all correct. This is the whole point — a learner cannot tell a wrong sentence from a right one, and will learn whatever you write. If you are not certain a sentence is correct, write a simpler one you are certain of.")
         lines.append("- Nothing that needs explaining: no names, no idioms, no wordplay.")
@@ -101,7 +141,7 @@ nonisolated enum SentencePrompt {
     /// really using the word, and not the introduction to one.
     private static func isSentence(_ line: String, using word: String, mustEnd: Bool) -> Bool {
         guard !line.hasSuffix(":") else { return false }
-        guard wordRange.contains(DictationText.words(of: line).count) else { return false }
+        guard length(of: line) >= Double(wordRange.lowerBound), length(of: line) <= Double(wordRange.upperBound) else { return false }
         guard !mustEnd || ends.contains(line.last ?? " ") else { return false }
         return uses(word, in: line)
     }
@@ -129,7 +169,7 @@ nonisolated enum SentencePrompt {
     private static func usable(_ line: String, sentence: String) -> String? {
         let bare = DictationText.compared(line)
         guard !bare.isEmpty, bare != DictationText.compared(sentence) else { return nil }
-        guard DictationText.words(of: line).count <= wordRange.upperBound + 6 else { return nil }
+        guard length(of: line) <= Double(wordRange.upperBound + 6) else { return nil }
         return line
     }
 
@@ -159,6 +199,12 @@ nonisolated enum SentencePrompt {
         let wanted = DictationText.compared(word)
         guard !wanted.isEmpty else { return false }
         let words = DictationText.words(of: sentence).map { DictationText.compared($0) }
+
+        // Nothing in the sentence marks where a word ends, so the word is
+        // looked for as a run of characters inside it.
+        if wanted.contains(where: { isUnspaced($0) }) {
+            return DictationText.compared(sentence).contains(wanted)
+        }
 
         if wanted.count <= 3 { return words.contains(wanted) }
         let stem = String(wanted.prefix(max(4, wanted.count - 2)))

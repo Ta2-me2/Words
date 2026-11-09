@@ -101,3 +101,33 @@ func checkSentencePrompt() {
     check("a word that is not there is not there",
           SentencePrompt.uses("Haus", in: "Der Hund schläft.") == false)
 }
+
+/// Sentences in languages written without spaces between words.
+func checkUnspacedSentences() {
+    section("Sentences in languages with no spaces")
+
+    let japanese = SentencePrompt.read("私は学校に行きます。\nI go to school.", word: "学校")
+    check("a Japanese sentence is accepted", japanese?.sentence == "私は学校に行きます。")
+    check("with its translation", japanese?.translation == "I go to school.")
+
+    let chinese = SentencePrompt.read("我每天早上去学校上课。\nI go to school every morning.", word: "学校")
+    check("a Chinese sentence is accepted", chinese?.sentence == "我每天早上去学校上课。")
+
+    let thai = SentencePrompt.read("ฉันไปโรงเรียนทุกวัน\nI go to school every day.", word: "โรงเรียน")
+    check("a Thai sentence is accepted", thai?.sentence == "ฉันไปโรงเรียนทุกวัน")
+
+    check("a Japanese sentence that does not use the word is still refused",
+          SentencePrompt.read("私は毎日駅に行きます。\nI go to the station.", word: "学校") == nil)
+    check("one that is only the word is too short",
+          SentencePrompt.read("学校。\nSchool.", word: "学校") == nil)
+    check("and one that runs on for a paragraph is too long",
+          SentencePrompt.read(String(repeating: "私は学校に行きます", count: 6) + "。\nI go.", word: "学校") == nil)
+
+    check("length is counted in characters there",
+          SentencePrompt.length(of: "私は学校に行きます。") > 3 && SentencePrompt.length(of: "私は学校に行きます。") < 16)
+    check("and in words everywhere else", SentencePrompt.length(of: "Das Haus ist sehr groß.") == 5)
+
+    let japaneseProfile = LanguageProfile(name: "Japanese", learningCode: "ja", nativeCode: "en")
+    let told = SentencePrompt.instructions(for: japaneseProfile)
+    check("the companion is told a length it can count in", told.contains("6") && told.contains("32") && told.contains("characters"))
+}
