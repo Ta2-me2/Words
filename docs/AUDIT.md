@@ -21,9 +21,9 @@
 
 | Раздел | Сессия | Файлов | Пройден | Находок |
 |---|---|---|---|---|
-| Model | 1a | 35 | да | 10 |
+| Model | 1a | 35 | да | 11 |
 | Scheduling | 1a | 7 | да | 2 |
-| Persistence | 1b | 7 | да | 5 |
+| Persistence | 1b | 7 | да | 6 |
 | Exchange | 1b | 6 | да | 6 |
 | Anki | 1b | 5 | да | 4 |
 | Bridge | 1b | 4 | да | 1 |
@@ -38,26 +38,26 @@
 | Features/Statistics | 1c | 2 | да | 1 |
 | Features/Language | 1c | 3 | да | 2 |
 | Features/Export | 1c | 2 | да | 2 |
-| Features/Games | 1d | 9 | нет | — |
-| Features/Companion | 1d | 6 | нет | — |
-| Features/Association | 1d | 4 | нет | — |
-| Features/Audio | 1d | 2 | нет | — |
-| Features/Intro | 1d | 11 | нет | — |
-| Packages/WordsCompanion | 1d | 2 | нет | — |
-| Packages/WordFallSDK | 1d | 29 | нет | — |
-| Tests | 1d | 33 | нет | — |
+| Features/Games | 1d | 9 | да | 2 |
+| Features/Companion | 1d | 6 | да | 3 |
+| Features/Association | 1d | 4 | да | 1 |
+| Features/Audio | 1d | 2 | да | 3 |
+| Features/Intro | 1d | 11 | да | 0 |
+| Packages/WordsCompanion | 1d | 2 | да | 0 |
+| Packages/WordFallSDK | 1d | 29 | да | 3 |
+| Tests | 1d | 33 | да | 3 |
 
 ## Заменит 2.0
 
 | Место | Чем заменится | Замечено при обходе |
 |---|---|---|
-| `Words/Features/Intro/` (кроме `Greeting/Greetings.swift`) | этап 17, F31 | — |
+| `Words/Features/Intro/` (кроме `Greeting/Greetings.swift`) | этап 17, F31 | 10 файлов, ни один не пишет в библиотеку: язык создаёт `RootView.begin` (R-034); порчи данных нет |
 | Сфера компаньона: части `Words/Features/Study/Assistant/AssistantViews.swift` | этапы 9a–9b, F25 | Сфера и кнопка (`AssistantOrb`, `AssistantButton`, строки 9-86) отделены от логики; порчи данных нет |
-| Каталог моделей с Gemma 3: `Packages/WordsCompanion/Sources/WordsCompanion/CompanionModels.swift`, `Words/Features/Companion/CompanionInstaller.swift`, `Words/Features/Companion/SettingsView.swift` | этапы 5, 6a, 6b, F23 | — |
+| Каталог моделей с Gemma 3: `Packages/WordsCompanion/Sources/WordsCompanion/CompanionModels.swift`, `Words/Features/Companion/CompanionInstaller.swift`, `Words/Features/Companion/SettingsView.swift` | этапы 5, 6a, 6b, F23 | Модель одна (`CompanionModel.all = [.gemma3]`), загрузка берёт ветку `main` без закрепления ревизии; порчи данных нет |
 | Чат у карточки, перекрывающий карточку: `AssistantViews.swift` | этап 10, F26 | Панель чата (`AssistantPanel`, 89-359) — раскладка; в логике рядом — падение при «Start Over» (A-033) |
 | One Word: `Words/Features/Words/WordCardEditor.swift` | этап 19, F33 | Вид 685 строк; порчи данных нет, но снятие артикля у двух слов (A-047) и отсутствие проверки дубля работают и здесь |
-| Вид Диктанта: `DictationPlayView.swift`, `DictationScreen.swift`, `DictationSentencesView.swift`, `WordBoxField.swift` | этап 20a, F34 | — |
-| Раздел Games: `Words/Features/Games/GamesView.swift` | этап 21, F35 | — |
+| Вид Диктанта: `DictationPlayView.swift`, `DictationScreen.swift`, `DictationSentencesView.swift`, `WordBoxField.swift` | этап 20a, F34 | Вид чистый: `DictationScreen` считает `items` в теле дважды (строки 106, 186), ввод в AppKit-полях; логика живёт в `DictationSession`; порчи данных нет |
+| Раздел Games: `Words/Features/Games/GamesView.swift` | этап 21, F35 | Полка считает `collections` и `tooSmall` в теле на каждое изменение библиотеки; игра сменой языка не переносится (`.id(profile.id)` в `RootView.swift:182`); порчи данных нет |
 
 ## Находки
 
@@ -589,6 +589,193 @@
 - **Этап:** —
 - **Статус:** открыта
 
+### A-049. Прогресс Диктанта, который не удалось прочитать, заменяется пустым при следующей записи
+- **Место:** `Words/Persistence/DictationStore.swift:41`, `Words/Persistence/DictationStore.swift:63-73`, `Words/Persistence/DictationStore.swift:76-92`
+- **Раздел:** Persistence
+- **Вид:** логическая дыра
+- **Важность:** высокая
+- **Что не так:** `load` читает файл через `try? Data(contentsOf:)` и на любую ошибку чтения (нет прав, блокировка, сбой диска) отвечает «файла нет» — пустым `DictationProgress()`, `isLoaded = true`. Первое же изменение (слово добавлено, фраза пройдена, настройка) пишет этот пустой прогресс поверх настоящего файла (`write` — `.atomic`, права на сам файл не мешают). В отличие от файла, который не декодируется (тот остаётся нетронутым: ошибка попадает в `failure`, `isLoaded` остаётся ложным, `DictationStore.swift:42-47`, `55-60`), здесь предохранителя нет. Прогресс игр — данные пользователя (расписание фраз, свои предложения, дни занятий). Сестра A-014 для игр.
+- **Подтверждено:** проверкой — `DictationStore` с корнем во временной папке: записаны одно своё предложение и прогресс, файлу выставлены права 000; новый `DictationStore.load` вернул `failure == nil`, `sentences == 0`, `isLoaded == true`; после `add` и `flush` старое предложение из файла исчезло.
+- **Чем проверить фикс:** новая проверка в `Tests/DictationChecks.swift` (сейчас `DictationStore` там не проверяется вовсе, A-063): файл с правами 000 → `load` выставляет `failure`, `isLoaded == false`, `flush` и `add` ничего не пишут; отсутствующий файл (`fileExists == false`) по-прежнему даёт пустой прогресс.
+- **Этап:** —
+- **Статус:** открыта
+
+### A-050. Добавление записей пачкой роняет приложение, если в списке два файла с одним именем
+- **Место:** `Words/Features/Audio/AudioMatchSheet.swift:226`, `Words/Features/Audio/AudioMatchSheet.swift:190-216`, `Words/Model/AudioMatch.swift:34-59`
+- **Раздел:** Features/Audio
+- **Вид:** логическая дыра
+- **Важность:** высокая
+- **Что не так:** `performImport` строит `Dictionary(uniqueKeysWithValues:)` по `lastPathComponent` всех выбранных файлов. Два файла с одним именем в списке — остановка процесса при нажатии «Add N Recordings». Попасть туда легко: бросить два каталога с одинаково названными записями (`A1/Mutter.m4a`, `A2/Mutter.m4a`), бросить каталог и файл из него, выбрать один каталог дважды. `take` дубли не отсеивает, `AudioMatcher.plan` тоже: обе записи попадают в `matches` и кнопка включается.
+- **Подтверждено:** проверкой — `AudioMatcher.plan(filenames: ["Mutter.m4a", "Mutter.m4a"], …)` собрал список, а то же выражение, что в `AudioMatchSheet.swift:226`, на двух `URL` с одним именем завершилось сигналом SIGTRAP (код 133): «Duplicate values for key: 'Mutter.m4a'».
+- **Чем проверить фикс:** новая проверка в `Tests/AudioChecks.swift` (после выноса сборки пар «файл → слово» из `performImport` в `AudioMatcher`): два файла с одним именем и один файл, поданный дважды, не роняют и дают одну пару на слово (какую — решить в этапе 2x, A-051); в окне — `xcodebuild` + вручную: бросить в окно две папки с одинаковыми именами файлов.
+- **Этап:** —
+- **Статус:** открыта
+
+### A-051. Пачка записей: два файла одному слову оставляют сироту в Media, сбои копирования не видны
+- **Место:** `Words/Persistence/LibraryStore.swift:703-730`, `Words/Persistence/LibraryStore.swift:715-716`, `Words/Features/Audio/AudioMatchSheet.swift:225-239`
+- **Раздел:** Features/Audio
+- **Вид:** логическая дыра
+- **Важность:** средняя
+- **Что не так:** Если несколько файлов подобрались к одному слову («Mutter.m4a» и «der Mutter.mp3», или «Café»/«Cafe» из A-006), `attachAudio` копирует в `Media/` каждый, но `clips[item.entryID]` оставляет только последний: первая копия остаётся в папке без ссылки на неё и не попадает в `discard` (его собирает только `replaced`). Сироты в `Media/` не подметаются (A-016). Кроме того, файл, который не скопировался, пропускается через `try?` без следа, а итог «Added N recordings» просто меньше ожидаемого — какие файлы не вошли, не сказано.
+- **Подтверждено:** чтением — `plan.matches` с двумя элементами на один `entryID` → `performImport` (`AudioMatchSheet.swift:227-230`) → `attachAudio` (`LibraryStore.swift:707-717`): первый проход кладёт `clips[id] = A`, второй заменяет на `B`; файл `A` в `clips` не остался, в `replaced` не попал.
+- **Чем проверить фикс:** новая проверка в `Tests/AudioChecks.swift`: пачка с двумя файлами на одно слово оставляет в `Media/` ровно один файл, слово ссылается на него; файл, который не удалось скопировать, попадает в итог (число и имена), а не пропадает молча.
+- **Этап:** —
+- **Статус:** открыта
+
+### A-052. Запись голоса, дошедшая до 20 секунд, пропадает; сбой старта и закрытие окна не обрабатываются
+- **Место:** `Words/Services/Recorder.swift:119`, `Words/Features/Audio/AudioEditor.swift:149-162`, `Words/Features/Audio/AudioEditor.swift:22-39`
+- **Раздел:** Features/Audio
+- **Вид:** логическая дыра
+- **Важность:** средняя
+- **Что не так:** На двадцатой секунде `Recorder` останавливает запись сам и выбрасывает результат (`_ = self.stop()`); `AudioEditor` получает записанный файл только из своего вызова `recorder.stop()` (строка 151), поэтому такая запись не прикрепляется, а файл `words-recording-<uuid>.m4a` остаётся во временной папке. Кнопка при этом превращается в «Record», и человек не узнаёт, что сказанное потеряно. Там же: `_ = recorder.start(to:)` (строка 160) не смотрит на результат — если запись не началась, ничего не меняется и не объясняется; а если окно слова закрыть во время записи, `Recorder.shared` записывает дальше до тех же 20 секунд и тоже оставляет сироту во временной папке.
+- **Подтверждено:** чтением — `startMetering` (`Recorder.swift:107-120`) при `seconds >= limit` вызывает `stop()` и отбрасывает значение; единственный потребитель результата — `AudioEditor.toggleRecording` (`grep 'recorder\.stop\|recorder\.cancel' Words` — одна строка), а `cancel()` не зовёт никто.
+- **Чем проверить фикс:** `xcodebuild` + вручную: говорить 25 секунд — запись либо сохраняется (с предупреждением, что обрезана), либо понятно отклоняется; закрыть окно во время записи — запись останавливается и временный файл удаляется; отказ микрофона и сбой старта показывают сообщение.
+- **Этап:** —
+- **Статус:** открыта
+
+### A-053. Файл прогресса Диктанта требует все поля и знает только нынешние значения перечислений
+- **Место:** `Words/Model/DictationProgress.swift:25-47`, `Words/Model/DictationProgress.swift:57-69`, `Words/Model/DictationProgress.swift:73-86`, `Words/Model/Dictation.swift:4`, `Words/Model/Dictation.swift:117`, `Words/Persistence/DictationStore.swift:46-61`
+- **Раздел:** Model
+- **Вид:** логическая дыра
+- **Важность:** средняя
+- **Что не так:** `DictationProgress` читает свои верхние поля через `decodeIfPresent`, но вложенные `DictationSettings`, `DictationRecord`, `DictationDay` и `DictationSentence` декодируются синтезированно: любой ключ, которого нет в файле, и любое незнакомое значение `DictationSource` или `DictationHint` дают ошибку. `DictationStore.load` принимает её за «файл не читается» и показывает «Your Progress Couldn’t Be Read» с единственной кнопкой «Back to Games»: игра закрыта, пока файл не починят руками (R-009). Сегодня файлов с другим набором полей нет, но этап 20a (F34) меняет Диктант, и новое поле или значение (подсказка, источник, счётчик дня) закроет игру всем, у кого есть прогресс. Родня A-002 для файлов игр.
+- **Подтверждено:** проверкой — `JSONDecoder().decode(DictationProgress.self, …)`: день без ключа `seconds`, настройки без `hint`, настройки с `hint: "syllables"` и с источником `"lyrics"` — все четыре случая бросили `DecodingError`.
+- **Чем проверить фикс:** новая проверка в `Tests/DictationChecks.swift`: файл без любого из необязательных полей читается (значение по умолчанию), незнакомые `hint` и `source` заменяются безопасным значением (первые буквы; незнакомый источник пропускается), остальной прогресс сохраняется.
+- **Этап:** —
+- **Статус:** открыта
+
+### A-054. При выходе сбой записи прогресса WordFall не виден, а выход не откладывается
+- **Место:** `Words/Features/Games/WortfallHost.swift:58-68`, `Words/App/WordsApp.swift:57-67`, `Words/Features/Games/WortfallScreen.swift:60-63`
+- **Раздел:** Features/Games
+- **Вид:** логическая дыра
+- **Важность:** средняя
+- **Что не так:** Продолжение A-013 для игр. SDK просит дождаться записи перед выходом и сообщить об ошибке (`WortfallProgress.swift:38-45`: «Await before … quit workflow … surfaces any failure»; демо из пакета при сбое показывает окно и не даёт выйти, `WortfallDemo.swift:66-75`). `WortfallHost.flushAll` и `flush` вызывают `model.flush()` через `try?`, а `applicationShouldTerminate` отвечает `terminateNow` в любом случае: если диск полон или папка недоступна, последние ответы и уровни игры теряются без единого слова. Ошибку игра показывает только в своём меню («Save failed»), а при выходе из приложения этого меню уже нет.
+- **Подтверждено:** чтением — `⌘Q` → `applicationShouldTerminate` (`WordsApp.swift:57`) → `Task { saveNow(); WortfallHost.shared.flushAll() }` (62-63) → `try? await model.flush()` (`WortfallHost.swift:66`) → `reply(toApplicationShouldTerminate: true)` (64) независимо от исхода.
+- **Чем проверить фикс:** новая проверка в `Tests/GameChecks.swift` после выноса «записать всё и вернуть результат» из `WortfallHost` в модель без SDK; ввод — `xcodebuild` + вручную: снять права на `Games/Wortfall/`, ответить в игре, нажать ⌘Q — приложение сообщает о неудаче и даёт выбрать.
+- **Этап:** —
+- **Статус:** открыта
+
+### A-055. Выход из приложения не дописывает прогресс Диктанта
+- **Место:** `Words/App/WordsApp.swift:57-67`, `Words/Features/Games/Dictation/DictationScreen.swift:46`, `Words/Persistence/DictationStore.swift:63-81`
+- **Раздел:** Features/Games
+- **Вид:** логическая дыра
+- **Важность:** низкая
+- **Что не так:** `DictationStore` живёт в `@State` экрана игры. Изменения пишутся через 400 мс после правки; при уходе с экрана и закрытии листа вызывается `flush`, но `applicationShouldTerminate` дописывает только библиотеку и WordFall. Если выйти (⌘Q) в течение 400 мс после последнего ответа или правки, она не попадёт в файл. Окно потери маленькое, поэтому важность низкая.
+- **Подтверждено:** чтением — `scheduleSave` (`DictationStore.swift:63-73`) ждёт 400 мс; `AppDelegate` (`WordsApp.swift:57-67`) о `DictationStore` не знает, `onDisappear` при завершении процесса не обязан сработать.
+- **Чем проверить фикс:** новая проверка в `Tests/DictationChecks.swift`: после `record` без ожидания `flush()` файл уже содержит ответ; хранилище доступно для вызова из `applicationShouldTerminate` (общий реестр, как у `WortfallHost`).
+- **Этап:** —
+- **Статус:** открыта
+
+### A-056. Закрытие окна «Make Sentences» не останавливает работу компаньона
+- **Место:** `Words/Features/Companion/SentenceMaker.swift:72-118`, `Words/Features/Companion/MakeSentencesView.swift:39-53`, `Words/Features/Companion/MakeSentencesView.swift:219-222`
+- **Раздел:** Features/Companion
+- **Вид:** логическая дыра
+- **Важность:** средняя
+- **Что не так:** Кнопка «Stop» есть, но у листа нет `onDisappear { maker.stop() }`. Если лист закрыть клавишей Esc или кликом вне его, пока идёт прогон (до 500 слов за раз), задача `SentenceMaker.start` продолжается: внутри `Task` `self` захвачен сильной ссылкой (`guard let self`), поэтому модель живёт до конца цикла. Модель компаньона занята, Mac греется, а результат никто не увидит и не сохранит.
+- **Подтверждено:** чтением — `start` (77-117) держит `self` на всё время цикла; в `MakeSentencesView.swift` нет ни `onDisappear`, ни `task`-привязки к жизни вида (файл прочитан целиком).
+- **Чем проверить фикс:** `xcodebuild` + вручную: запустить прогон на 50 словах, закрыть лист Esc — нагрузка компаньона прекращается; логику «отмена при уничтожении» — в проверку `Tests/SentenceChecks.swift` после выноса цикла из `FoundationModels`.
+- **Этап:** —
+- **Статус:** открыта
+
+### A-057. Четвёртый отказ за запуск обрывает всю пачку предложений
+- **Место:** `Words/Features/Companion/SentenceMaker.swift:107-115`, `Words/Features/Companion/MakeSentencesView.swift:199-214`
+- **Раздел:** Features/Companion
+- **Вид:** логическая дыра
+- **Важность:** средняя
+- **Что не так:** Комментарий говорит: «модель, которая перестала отвечать, — это каждый ответ после неё», но условие считает все строки в состоянии `refused` за весь прогон, а не подряд. Любые четыре отказа из двадцати (например, предложение без слова или без перевода, для японского и китайского — A-007) останавливают прогон с сообщением; остальные слова остаются «waiting» навсегда, а продолжить нельзя: кнопки «Try Again» есть только у отказанных строк, общего «Continue» нет.
+- **Подтверждено:** чтением — `lines.count { … refused } > 3` (111) после каждого отказа; после `return` (113) `isRunning == false`, в подвале виден только `Discard`/`Save` (209-213).
+- **Чем проверить фикс:** новая проверка в `Tests/SentenceChecks.swift` после выноса правил прогона из `FoundationModels` (подряд идущие отказы, а не всего; продолжение остановленного запуска): четыре отказа вразброс из двадцати не обрывают прогон; четыре подряд — обрывают, и «Continue» доводит остаток.
+- **Этап:** —
+- **Статус:** открыта
+
+### A-058. Выбор модели компаньона по ключу из настроек написан в шести местах
+- **Место:** `Words/Features/Companion/MakeSentencesView.swift:30`, `Words/Features/Companion/SentenceButton.swift:28`, `Words/Features/Games/Dictation/DictationScreen.swift:380`, `Words/Features/Library/LibraryView.swift:93`, `Words/Features/Library/LibraryView.swift:104`, `Words/Features/Study/StudySessionView.swift:296`
+- **Раздел:** Features/Companion
+- **Вид:** дубль
+- **Важность:** низкая
+- **Что не так:** `CompanionModel.named(settings.companionID)` и подпись «`?? "Apple Intelligence"`» повторены в шести видах; копии пока одинаковы. Этап 6 (выбор модели) будет менять эти места, и пропущенное место начнёт говорить не то имя.
+- **Подтверждено:** чтением — `grep -rn 'CompanionModel.named' Words`: шесть мест; имя «Apple Intelligence» — в трёх из них.
+- **Чем проверить фикс:** `Tests/run.sh` и `xcodebuild` собираются после замены на одно свойство `AppSettings.companion` и `companionName`.
+- **Этап:** —
+- **Статус:** открыта
+
+### A-059. Фото, брошенное в окно слова, читается целиком на главном потоке, в том числе из сети
+- **Место:** `Words/Features/Association/AssociationEditor.swift:85-88`, `Words/Features/Association/AssociationEditor.swift:99-101`, `Words/Features/Association/AssociationEditor.swift:153-159`
+- **Раздел:** Features/Association
+- **Вид:** медленное место
+- **Важность:** средняя
+- **Что не так:** `dropDestination(for: URL.self)` принимает любой URL, а `takePhoto` читает его синхронно `Data(contentsOf:)` на главном потоке: ссылка на картинку, перетащенная из браузера, скачивается с остановкой окна без таймаута и без отмены; файл в сотни мегабайт читается в память целиком до проверки типа, а `NSImage` и перерисовка JPEG тоже идут на главном потоке. Если чтение или разбор не удались, ничего не говорится (`try?` → `false`; у `fileImporter` результат вообще не смотрят, строка 100).
+- **Подтверждено:** чтением — `dropDestination` (85) → `takePhoto(from:)` (87, 153) → `try? Data(contentsOf: url)` (156); для `http(s)`-URL `Data(contentsOf:)` — синхронный сетевой запрос.
+- **Чем проверить фикс:** `xcodebuild` + вручную: перетащить картинку со страницы в браузере — окно не замирает; перетащить текстовый файл и повреждённую картинку — человек видит причину отказа; вынесенную логику «принять/отклонить данные» (тип по первым байтам, предел размера) — в `Tests/AssociationChecks.swift`.
+- **Этап:** —
+- **Статус:** открыта
+
+### A-060. Проверки пакета WordFallSDK не входят в Tests/run.sh
+- **Место:** `Packages/WordFallSDK/Package.swift:12-13`, `Tests/run.sh:7-25`
+- **Раздел:** Packages/WordFallSDK
+- **Вид:** нет проверки
+- **Важность:** низкая
+- **Что не так:** У пакета 28 своих проверок (`swift test --package-path Packages/WordFallSDK`: 20 в `WortfallCoreTests`, остальные в `WortfallKitTests`; все зелёные, около 70 секунд, из них 65 — два теста со сценой RealityKit). `Tests/run.sh` и CLAUDE.md о них молчат, так что `Tests/run.sh` зелёный не говорит ничего об игре. Пакет по ARCHITECTURE.md:849 не правится, но его обновление «поверх старого» нечем проверить.
+- **Подтверждено:** чтением — `Tests/run.sh` собирает только `Words/*` и `Tests/*Checks.swift`; запуск `swift test --package-path Packages/WordFallSDK` в 1d: 28 проверок, 0 ошибок.
+- **Чем проверить фикс:** строка в CLAUDE.md «Команды» и в «Готово, когда» этапов, трогающих игру (`swift test --package-path Packages/WordFallSDK`); либо отдельный `Tests/run-packages.sh`.
+- **Этап:** —
+- **Статус:** открыта
+
+### A-061. SDK меняет @Published-свойство во время обновления вида
+- **Место:** `Packages/WordFallSDK/Sources/WortfallKit/GameScene.swift:340`, `Packages/WordFallSDK/Sources/WortfallKit/GateSigns.swift:9`
+- **Раздел:** Packages/WordFallSDK
+- **Вид:** логическая дыра
+- **Важность:** низкая
+- **Что не так:** При запуске `swift test` SwiftUI сообщает: «Publishing changes from within view updates is not allowed, this will cause undefined behavior» — строка `GameScene.swift:340` (`session.projection.anchors = …`) выполняется из обновления сцены, вызванного обновлением вида. Знаки на воротах от этого могут отставать на кадр или пропасть; на играх человека это не проверялось. Пакет не правится (ARCHITECTURE.md:849), поэтому находка — для разработчика игры.
+- **Подтверждено:** проверкой — предупреждение в выводе `swift test --package-path Packages/WordFallSDK` на `HostAppearanceTests.testGameDoesNotOverrideHostWindowAppearance`; на экране не проверялось.
+- **Чем проверить фикс:** `xcodebuild` + вручную: сыграть уровень, знаки на воротах не мигают; `swift test` выводит предупреждение ноль раз.
+- **Этап:** —
+- **Статус:** открыта
+
+### A-062. Прогресс WordFall хранит каждый ответ навсегда и пишет файл целиком после каждого ответа
+- **Место:** `Packages/WordFallSDK/Sources/WortfallCore/Progress.swift:45-49`, `Packages/WordFallSDK/Sources/WortfallCore/Progress.swift:59-61`, `Packages/WordFallSDK/Sources/WortfallCore/Progress.swift:109-116`, `Packages/WordFallSDK/Sources/WortfallKit/WortfallProgress.swift:23-37`
+- **Раздел:** Packages/WordFallSDK
+- **Вид:** медленное место
+- **Важность:** низкая
+- **Что не так:** `answerIDs` и `completedRunIDs` — множества всех UUID, которые когда-либо приходили, и они не чистятся (нужны, чтобы не считать ответ дважды). Каждый ответ в игре вызывает `scheduleSave`, а запись кодирует снимок целиком. На 100 000 ответов (по 50 за уровень — 2 000 уровней) файл — около 4,4 МБ, одно кодирование — 0,08 с; кодирование идёт в актёре, не на главном потоке, поэтому игра не тормозит, но диск пишется 4 МБ за ответ. Пакет не правится; находка — для разработчика игры.
+- **Подтверждено:** проверкой — 100 000 ответов в `ProgressSnapshot`: JSON 4 391 678 байт, `JSONEncoder` 0,081 с (`-O`).
+- **Чем проверить фикс:** проверка в самом пакете (`ProgressModelTests`): записанный файл не растёт линейно от числа ответов (идентификаторы хранятся ограниченное время или по счётчику); не раньше обновления SDK.
+- **Этап:** —
+- **Статус:** открыта
+
+### A-063. Нет проверок для DictationStore и для переноса расписания ScheduleMigration
+- **Место:** `Words/Persistence/DictationStore.swift:25-92`, `Words/Scheduling/ScheduleMigration.swift:19-40`, `Words/Scheduling/FSRSScheduler.swift:104`, `Tests/main.swift:41-82`
+- **Раздел:** Tests
+- **Вид:** нет проверки
+- **Важность:** средняя
+- **Что не так:** Карта покрытия: из файлов `Model`, `Scheduling`, `Persistence`, `Exchange`, `Anki`, `Bridge` ни одно имя типа не упоминают в `Tests/*.swift` только `DictationStore` (178 строк: чтение, запись, добавление и удаление предложений, учёт ответов — A-049, A-053), `ScheduleMigration` (повтор истории в карточки при чтении старой библиотеки: `Library.swift:118`; все проверки старых форматов, `LibraryChecks.swift:105`, `ImportChecks.swift:130`, `LanguageChecks.swift:256`, читают файлы с пустой историей, и `FSRSScheduler.memory(replaying:)` не вызывается нигде), `GenderMark` и `StudySnapshot` (покрыты косвенно через `Gender` и `StudySession`), `BrowserRemoval` (косвенно, через `Tests/RemovalChecks.swift`) и `Bridge/main.swift` (40 строк кадров stdin/stdout; сам обработчик `BridgeHandler` проверен). Перенос расписания при чтении — единственное место, где старые данные перепишут устойчивость и сложность карточки.
+- **Подтверждено:** чтением — `grep -lw` по типам каждого файла в `Tests/*.swift` (`DictationStore`, `ScheduleMigration`, `memory(replaying` — пусто); фикстуры версий 1 и 3 содержат `"reviews": []`.
+- **Чем проверить фикс:** новые проверки: `Tests/DictationChecks.swift` (чтение, запись, `flush`, удаление предложений, A-049) и `Tests/LibraryChecks.swift` (библиотека версии 2 с историей ответов читается, устойчивость и сложность карточек после чтения совпадают с `FSRSScheduler.memory(replaying:)`, срок и стадия не изменились).
+- **Этап:** —
+- **Статус:** открыта
+
+### A-064. Предупреждения компилятора в проверках: переменные, которые не меняются
+- **Место:** `Tests/DictationChecks.swift:226`, `Tests/ExchangeChecks.swift:201`
+- **Раздел:** Tests
+- **Вид:** мёртвый код
+- **Важность:** низкая
+- **Что не так:** `var crowded` и `var imported` нигде не меняются — компилятор предлагает `let`. Это единственные предупреждения в `build/audit-warnings.txt` (из `Tests/run.sh`); для кода приложения предупреждений нет — `xcodebuild` на этой машине не собирается (долг в ROADMAP), поэтому предупреждения SwiftUI-кода не собраны.
+- **Подтверждено:** чтением — `build/audit-warnings.txt`: «variable 'crowded' was never mutated» (DictationChecks.swift:226:9), «variable 'imported' was never mutated» (ExchangeChecks.swift:201:9).
+- **Чем проверить фикс:** `Tests/run.sh` собирается без предупреждений после замены `var` на `let`.
+- **Этап:** —
+- **Статус:** открыта
+
+### A-065. Tests/run.sh пишет бинарник в общий /tmp, а фикстуры читаются от текущей папки
+- **Место:** `Tests/run.sh:23-25`, `Tests/AnkiChecks.swift:7-8`, `Tests/AnkiChecks.swift:30`, `Tests/AnkiChecks.swift:353`
+- **Раздел:** Tests
+- **Вид:** нет проверки
+- **Важность:** низкая
+- **Что не так:** Бинарник всегда `/tmp/words-modelchecks`: два одновременных прогона (две сессии агентов, терминал и сборка) перетирают друг другу файл между `swiftc` и запуском, и один из них запустит чужую сборку. Проверки Anki открывают `Fixtures/*.apkg` относительным путём, поэтому бинарник работает только из `Tests/` (`run.sh` делает `cd`, прямой запуск `/tmp/words-modelchecks` из другой папки падает на первой же фикстуре). Остальное в проверках чисто: все файлы `*Checks.swift` подключены в `run.sh` и `main.swift`, и ни одна проверка не пишет в настоящую библиотеку — корни везде временные (`NSTemporaryDirectory()`, `temporaryDirectory`) либо передаются явно.
+- **Подтверждено:** чтением — `Tests/run.sh:23,25`; `grep` по `Tests/*.swift` на `LibraryLocation.`, `LibraryStore(`, `GameStorage.`, `DictationStore`, `BrowserConnection.`: везде свой корень.
+- **Чем проверить фикс:** `Tests/run.sh` собирает в `mktemp -d` и запускает оттуда с `cd` в `Tests`; два одновременных запуска идут независимо.
+- **Этап:** —
+- **Статус:** открыта
+
 ## Решения в коде
 
 > Неявные правила из кода; в 1e отбираются в DECISIONS. Причина — только из источника.
@@ -772,5 +959,68 @@
 - **Место:** `Words/Features/Study/StudySessionView.swift:299-313`, `Words/Features/Study/StudySessionView.swift:337-348`
 - **Раздел:** Features/Study
 - **Правило:** В `LearnerBrief` и `WordFact` для ассистента уходят: число слов языка, число «выученных» (распознающая карточка в стадии повторения и интервал не меньше 21 дня, A-008), серия, и по каждому слову — написание, значение (первые 80 знаков), стадия и интервал распознающей карточки. Для карточки открытого слова — стадия, ошибки, «трудное ли», что показано и открыт ли ответ.
+- **Причина:** неизвестно
+- **Итог:** —
+
+### R-027. WordFall: слово — по id слова, набор — «all» или uuid колоды, уровни считаются на пару «набор + режим»
+- **Место:** `Words/Model/GameVocabulary.swift:38-91`, `Words/Features/Games/WortfallScreen.swift:27-31`, `Words/Features/Games/WortfallScreen.swift:66-76`, `Words/Features/Games/WortfallHost.swift:25-26`
+- **Раздел:** Features/Games
+- **Правило:** Карточка игры называется id слова (`entry.id`), набор — `"all"` для всего языка или uuid колоды; игра получает `libraryID` = uuid языка и из него, id набора и режима строит свои ключи уровней, поэтому открытые уровни, лучшие очки и «Levels» хранятся на набор и режим отдельно: перенос слов между колодами статистику слова не теряет, а слияние или пересоздание колоды обнуляет её уровни. Слово без написания или значения в набор не попадает (сам набор остаётся). Папка прогресса так и называется `Games/Wortfall/`.
+- **Причина:** `ARCHITECTURE.md:862` — слова идентифицируются самим словом, поэтому статистика игры переживает правку
+- **Итог:** —
+
+### R-028. Диктант: что играет по умолчанию и как собирается очередь дня
+- **Место:** `Words/Model/DictationProgress.swift:25-47`, `Words/Model/DictationQueue.swift:29-31`, `Words/Model/DictationQueue.swift:44-72`, `Words/Model/DictationQueue.swift:78-91`, `Words/Model/DictationQueue.swift:166-172`, `Words/Features/Games/Dictation/DictationScreen.swift:146-148`
+- **Раздел:** Features/Games
+- **Правило:** По умолчанию играют слова языка, их примеры и свои предложения; пустой набор источников заменяется «словами»; новых фраз — 10 в день (не меньше одной), подсказка — первые буквы. Очередь дня: все фразы со сроком не позже «сейчас», самые давние первыми, затем новые в случайном порядке в пределах остатка нормы (`dailyNew` минус сделанные новые за день); фраза, оценённая «again», возвращается через 4 места (или в конец) и в день считается один раз. Когда всё сделано, кнопка «Practise» проходит до `dailyNew` новых фраз; прогресс при этом пишется по тем же правилам.
+- **Причина:** неизвестно
+- **Итог:** —
+
+### R-029. Диктант: что считается словом, ошибкой и «почти», и какая оценка из этого получается
+- **Место:** `Words/Model/Dictation.swift:44-75`, `Words/Model/Dictation.swift:78-109`, `Words/Model/Dictation.swift:196-262`
+- **Раздел:** Features/Games
+- **Правило:** Слово фразы — подряд идущие буквы и цифры; `'`, `’`, `-`, `‑` и `.` внутри слова остаются в нём, на конце отбрасываются. Сравнение — без регистра и знаков; «почти» (не ошибка, но не идеально) — без диакритики или с буквами, записанными как в языке (ß→ss, ä→ae, ö→oe, ü→ue, æ→ae, ø→oe, å→aa); пустой ящик — пропущенное слово, лишние слова — ошибки. Оценка: показан ответ или больше одной ошибки — `again`, одна ошибка — `hard`, без ошибок, но с «почти» или с повторным прослушиванием — `good`, идеально без повторов — `easy`.
+- **Причина:** неизвестно
+- **Итог:** —
+
+### R-030. Диктант: прогресс фразы привязан к id, а не к тексту; записи удалённых слов остаются
+- **Место:** `Words/Model/Dictation.swift:40-42`, `Words/Persistence/DictationStore.swift:121-139`, `Words/Persistence/DictationStore.swift:174-178`, `Words/Model/DictationProgress.swift:172-180`
+- **Раздел:** Features/Games
+- **Правило:** Ключ фразы — `word:<uuid>`, `example:<uuid>` или `written:<uuid>`: слово и его пример — две разные фразы с отдельными расписаниями; правка текста прогресс не сбрасывает. Удаление своего предложения стирает его запись, а удаление слова из библиотеки её не трогает: запись остаётся в файле и входит в итоги «started» и «known» (как слова, которых уже нет).
+- **Причина:** `ARCHITECTURE.md:783` — прогресс хранится под ключом, который переживает правку слова
+- **Итог:** —
+
+### R-031. Make Sentences: 20 слов за раз (1–500), старые первыми, в слово пишутся только пример и его перевод
+- **Место:** `Words/Features/Companion/MakeSentencesView.swift:27`, `Words/Features/Companion/MakeSentencesView.swift:33-37`, `Words/Features/Companion/MakeSentencesView.swift:224-229`, `Words/Model/Library.swift:183-195`, `Words/Persistence/LibraryStore.swift:366-375`
+- **Раздел:** Features/Companion
+- **Правило:** Прогон берёт слова языка (или колоды, или выбранные) без примера, кроме фраз, от старых к новым; по умолчанию 20, можно от 1 до 500. Сохраняются только строки, которые закончили работу, с галочкой и непустым предложением; `setExample` пишет `example` и `exampleTranslation` (перевод обрезается по краям), обновляет `updatedAt` и не трогает ничего другого; пустое предложение молча отбрасывается. Существующий пример перезаписывается без вопроса, если слово получило его, пока лист был открыт.
+- **Причина:** `ARCHITECTURE.md:747` — слова идут по одному, самые старые первыми, и ничего не попадает в библиотеку, пока человек не прочитал
+- **Итог:** —
+
+### R-032. Фото: JPEG и PNG до 1,5 МБ хранятся как есть, остальное — JPEG 0,85, до 1600 пикселей, на белом
+- **Место:** `Words/Features/Association/AssociationEditor.swift:175-206`
+- **Раздел:** Features/Association
+- **Правило:** Картинка, определённая по первым байтам как JPEG или PNG и не больше 1 500 000 байт, записывается без изменений. Всё остальное (HEIC, TIFF из буфера обмена, большие файлы) перерисовывается: длинная сторона не больше 1600 точек, белый фон (прозрачность теряется), JPEG с качеством 0,85, расширение `jpg`. Картинка из буфера обмена всегда идёт через TIFF и это же правило.
+- **Причина:** неизвестно
+- **Итог:** —
+
+### R-033. Рисунок-ассоциация: доска 560×360, пустая доска снимает рисунок, у слова с фото рисунка нет
+- **Место:** `Words/Features/Association/Sketch.swift:156-163`, `Words/Features/Association/Sketch.swift:304-311`, `Words/Features/Association/AssociationSheet.swift:176-183`, `Words/Persistence/LibraryStore.swift:740-753`
+- **Раздел:** Features/Association
+- **Правило:** Доска — 560×360 точек, одна на все показы; чернила: ручка, маркер, карандаш; шесть цветов, три толщины, фигуры (линия, стрелка, прямоугольник, овал); ластик стирает штрих целиком; отмена хранит 24 шага. «Save» на пустой доске — снятие рисунка, отдельного удаления нет; слову с фото рисунок не присваивается (`picture == nil`), фото на слове с рисунком рисунок заменяет. Файл — данные `PKDrawing`, `Media/<id слова>.drawing`, перезаписывается на месте.
+- **Причина:** `ARCHITECTURE.md:448` — рисунок хранится в формате PencilKit и называется по слову, которому принадлежит
+- **Итог:** —
+
+### R-034. Подбор записей к словам по имени файла
+- **Место:** `Words/Model/AudioMatch.swift:30-59`, `Words/Features/Audio/AudioMatchSheet.swift:190-223`, `Words/Persistence/LibraryStore.swift:703-730`
+- **Раздел:** Features/Audio
+- **Правило:** Имя файла без расширения сравнивается с написанием слова целиком и с ним же без артикля — без регистра, диакритики и ширины знаков; папка читается на один уровень, скрытые и не-аудиофайлы пропускаются; запись, уже стоящая на слове, заменяется без вопроса (в таблице пометка «Replaces», в сводке «would be replaced»); не подошедшие файлы показываются и не вносятся. Вся пачка — одно изменение библиотеки и одно сохранение; запись получает источник «imported» и без длительности.
+- **Причина:** неизвестно
+- **Итог:** —
+
+### R-035. Первый язык: родной — язык Mac (а при совпадении — английский, для английского — испанский), приветствие сравнивается без регистра и знаков
+- **Место:** `Words/App/RootView.swift:100-125`, `Words/Features/Intro/IntroModel.swift:112-133`, `Words/Features/Intro/Greeting/Greetings.swift:48-93`
+- **Раздел:** App
+- **Правило:** Пустая библиотека показывает вступление. Выбранный язык создаёт один профиль, без слов: язык значений — язык системы Mac (`LanguageCatalog.systemCode`), а если он тот же, что изучаемый, — английский (для английского — испанский); придуманный язык с флагом тут же попадает в «свои языки». Приветствие: нижний регистр, знаки препинания и символы — пробел, апострофы склеивают слово, затем точное совпадение, затем без диакритики; форма, общая для нескольких языков, вызывает вопрос; «hello» — всегда английский, даже для венгерского; приветствие на родном языке просит написать другое.
 - **Причина:** неизвестно
 - **Итог:** —
