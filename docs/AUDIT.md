@@ -31,13 +31,13 @@
 | App | 1b | 9 | да | 1 |
 | DesignSystem | 1b | 11 | да | 1 |
 | Scripts | 1b | 5 | да | 1 |
-| Features/Study | 1c | 8 | нет | — |
-| Features/Words | 1c | 10 | нет | — |
-| Features/Library | 1c | 5 | нет | — |
-| Features/Home | 1c | 1 | нет | — |
-| Features/Statistics | 1c | 2 | нет | — |
-| Features/Language | 1c | 3 | нет | — |
-| Features/Export | 1c | 2 | нет | — |
+| Features/Study | 1c | 8 | да | 2 |
+| Features/Words | 1c | 10 | да | 6 |
+| Features/Library | 1c | 5 | да | 2 |
+| Features/Home | 1c | 1 | да | 1 |
+| Features/Statistics | 1c | 2 | да | 1 |
+| Features/Language | 1c | 3 | да | 2 |
+| Features/Export | 1c | 2 | да | 2 |
 | Features/Games | 1d | 9 | нет | — |
 | Features/Companion | 1d | 6 | нет | — |
 | Features/Association | 1d | 4 | нет | — |
@@ -52,10 +52,10 @@
 | Место | Чем заменится | Замечено при обходе |
 |---|---|---|
 | `Words/Features/Intro/` (кроме `Greeting/Greetings.swift`) | этап 17, F31 | — |
-| Сфера компаньона: части `Words/Features/Study/Assistant/AssistantViews.swift` | этапы 9a–9b, F25 | — |
+| Сфера компаньона: части `Words/Features/Study/Assistant/AssistantViews.swift` | этапы 9a–9b, F25 | Сфера и кнопка (`AssistantOrb`, `AssistantButton`, строки 9-86) отделены от логики; порчи данных нет |
 | Каталог моделей с Gemma 3: `Packages/WordsCompanion/Sources/WordsCompanion/CompanionModels.swift`, `Words/Features/Companion/CompanionInstaller.swift`, `Words/Features/Companion/SettingsView.swift` | этапы 5, 6a, 6b, F23 | — |
-| Чат у карточки, перекрывающий карточку: `AssistantViews.swift` | этап 10, F26 | — |
-| One Word: `Words/Features/Words/WordCardEditor.swift` | этап 19, F33 | — |
+| Чат у карточки, перекрывающий карточку: `AssistantViews.swift` | этап 10, F26 | Панель чата (`AssistantPanel`, 89-359) — раскладка; в логике рядом — падение при «Start Over» (A-033) |
+| One Word: `Words/Features/Words/WordCardEditor.swift` | этап 19, F33 | Вид 685 строк; порчи данных нет, но снятие артикля у двух слов (A-047) и отсутствие проверки дубля работают и здесь |
 | Вид Диктанта: `DictationPlayView.swift`, `DictationScreen.swift`, `DictationSentencesView.swift`, `WordBoxField.swift` | этап 20a, F34 | — |
 | Раздел Games: `Words/Features/Games/GamesView.swift` | этап 21, F35 | — |
 
@@ -413,6 +413,182 @@
 - **Этап:** —
 - **Статус:** открыта
 
+### A-033. Start Over во время ответа роняет приложение
+- **Место:** `Words/Features/Study/Assistant/CardAssistant.swift:154-165`, `Words/Features/Study/Assistant/CardAssistant.swift:198-200`, `Words/Features/Study/Assistant/CardAssistant.swift:148-151`, `Words/Features/Study/Assistant/AssistantViews.swift:156-160`
+- **Раздел:** Features/Study
+- **Вид:** логическая дыра
+- **Важность:** высокая
+- **Что не так:** Кнопка «Start Over» видна, пока в чате есть сообщения, и не отключается во время ответа. `startOver()` отменяет задачу и очищает `messages`, а отменённая задача в `catch is CancellationError` делает `messages.removeLast()`, если `lastAnswer` пуст: на пустом массиве это остановка процесса. Если человек успел задать новый вопрос, прежняя задача удаляет его пузырь «Thinking…» и сбрасывает `isResponding` (`self?.isResponding = false`, строка 150), так что кнопка «Ask» снова доступна посреди ответа.
+- **Подтверждено:** чтением — Ask (`CardAssistant.swift:140`) → `Task` с `answer` (148) → пока идёт `for try await` (191), «Start Over» (`AssistantViews.swift:157`) → `startOver` (159-165): `task.cancel()`, `messages = []` → отменённая задача при следующем снимке `Task.checkCancellation()` (192) бросает → `catch is CancellationError` (198) → `lastAnswer` = "" (256-258) → `messages.removeLast()` (199) на пустом массиве. Поведение `ResponseStream` при отмене (бросает или завершается молча) не проверял: FoundationModels не собирается в `Tests/run.sh`
+- **Чем проверить фикс:** новая проверка в `Tests/AssistantChecks.swift` (после выноса разбора отмены из `CardAssistant` так, чтобы его можно было собрать без FoundationModels): `startOver` во время ответа не трогает пустой список, не сбрасывает флаг чужого ответа; в окне — `xcodebuild` + вручную: задать вопрос и сразу нажать «Start Over»
+- **Этап:** —
+- **Статус:** открыта
+
+### A-034. Пакет с двумя языками под одним id роняет приложение при открытии
+- **Место:** `Words/Features/Words/PackageImportModel.swift:64-66`
+- **Раздел:** Features/Words
+- **Вид:** логическая дыра
+- **Важность:** высокая
+- **Что не так:** `open` строит `Dictionary(uniqueKeysWithValues:)` по `manifest.profiles`. `WordsPackage(reading:)` не проверяет, что id языков различны, поэтому самодельный или повреждённый `.wordspack` с двумя языками под одним id останавливает процесс при выборе файла (Open a Words Package). Посредник и Inbox ведут себя иначе (пакет разбирает `PackageImport`), но экран «From Words» открывает любой файл.
+- **Подтверждено:** проверкой — `words.json` с двумя `LanguageProfile` под одним id: `WordsPackage(reading:)` прочитал пакет (profiles: 2), а то же выражение из `PackageImportModel.open` завершилось сигналом SIGTRAP: «Duplicate values for key».
+- **Чем проверить фикс:** новая проверка в `Tests/ExchangeChecks.swift`: пакет с повторяющимся id языка отклоняется при чтении (или id чинится) и не доходит до словаря; здесь же выражение заменить на безопасное (`Dictionary(_, uniquingKeysWith:)`)
+- **Этап:** —
+- **Статус:** открыта
+
+### A-035. Колода Anki без описания типов заметок роняет приложение
+- **Место:** `Words/Features/Words/AnkiImportModel.swift:31-32`, `Words/Anki/AnkiPackage.swift:164-169`
+- **Раздел:** Features/Words
+- **Вид:** логическая дыра
+- **Важность:** высокая
+- **Что не так:** `prepare` берёт `types[0]` из `usedNoteTypes`. Тот же список строится из `col.models`, а заметки со `mid`, которого там нет (или пустые `models`), в него не попадают. `AnkiPackage.init` проверяет только, что заметки есть, поэтому такой `.apkg` открывается, и `prepare` (в `Task.detached`) обращается к пустому массиву — процесс останавливается.
+- **Подтверждено:** проверкой — `.apkg` с одной заметкой и `models = {}`: `AnkiPackage.open` вернул пакет с notes 1, noteTypes 0, usedNoteTypes 0; `types[0]` на пустом списке — остановка процесса (само обращение не запускал: `AnkiImportModel` тянет AppKit).
+- **Чем проверить фикс:** новая проверка в `Tests/AnkiChecks.swift`: пакет, у которого ни одна заметка не относится к известному типу, не открывается («the package could not be read»); `prepare` не обращается к пустому списку
+- **Этап:** —
+- **Статус:** открыта
+
+### A-036. Слова удаляются одной клавишей без подтверждения и отмены
+- **Место:** `Words/Features/Library/WordTable.swift:240-247`, `Words/Features/Library/LibraryView.swift:305-309`, `Words/Features/Library/LibraryView.swift:290-295`, `Words/Features/Words/WordEditor.swift:130-133`, `Words/Features/Words/WordCardEditor.swift:511-514`
+- **Раздел:** Features/Library
+- **Вид:** логическая дыра
+- **Важность:** высокая
+- **Что не так:** В таблице Delete и Backspace (коды 51 и 117) при выделенных строках сразу вызывают `deleteEntries`; ⌘A, затем Backspace стирают весь словарь языка вместе с историей ответов и файлами медиа (`discard` удаляет файлы сразу, A-015). Нет ни диалога, ни Undo (`grep -rn undo Words` — только рисунок). То же — «Delete» в `WordEditor` и корзина в «Added Just Now». Удаление языка спрашивает и пишет «cannot be undone» (`LanguageEditor.swift:251`), удаление тысячи слов — нет. «Start This Word Again» тоже без вопроса сбрасывает расписание всех выделенных слов (сроки и интервалы не восстановить).
+- **Подтверждено:** чтением — `WordTableView.keyDown` (`WordTable.swift:240-243`) → `onDelete` → `Coordinator.deleteSelection` (208-211) → `LibraryView.delete` (305) → `LibraryStore.deleteEntries` (`LibraryStore.swift:383-391`): ни одного `confirmationDialog`/`alert` на пути (`grep` по `Features`: диалоги только у языков)
+- **Чем проверить фикс:** `xcodebuild` + вручную: выделить всё и нажать Backspace — приложение спрашивает с числом слов; после «Delete» есть путь назад (решить в этапе 2x: диалог, Undo или то и другое); логику «сколько удаляется» вынести в `Model` и проверить в `Tests/LibraryChecks.swift`
+- **Этап:** —
+- **Статус:** открыта
+
+### A-037. Таблица слов пересчитывает все строки и сортировку на каждый клик
+- **Место:** `Words/Features/Library/LibraryView.swift:143-164`, `Words/Features/Library/LibraryView.swift:113-121`, `Words/Features/Library/LibraryView.swift:88-90`, `Words/Features/Library/LibraryView.swift:20`
+- **Раздел:** Features/Library
+- **Вид:** медленное место
+- **Важность:** средняя
+- **Что не так:** `rows` в теле вида фильтрует все слова, превращает каждое в `WordRow` и сортирует; `counts`, `practiceQueue` (очередь целиком ради сравнения с нулём) и `entriesWithoutExamples` считаются в тулбаре и подзаголовке. Тело вычисляется при каждом изменении `selection` (клик по строке), каждый символ поиска, смену озвучки и каждые 30 с (`AppClock`). На 20 000 слов клик по строке стоит около 0,3 с главного потока.
+- **Подтверждено:** проверкой — 20 000 слов, 30 колод, `-O`: сборка строк 0,087 с, сортировка по сроку 0,090 с, `practiceQueue` 0,108 с, два `counts` 0,053 с, поиск 0,065 с (сумма ≈ 0,34 с на тело).
+- **Чем проверить фикс:** новая проверка в `Tests/LibraryChecks.swift`: строки, посчитанные кэшем в `LibraryStore` или за один проход, равны текущему пересчёту; выделение строки не вызывает пересчёта (`xcodebuild` + вручную на большой библиотеке)
+- **Этап:** —
+- **Статус:** открыта
+
+### A-038. Главная считает всё по истории в теле вида, «трудные слова» до семи раз
+- **Место:** `Words/Features/Home/HomeView.swift:289-291`, `Words/Features/Home/HomeView.swift:24`, `Words/Features/Home/HomeView.swift:302-303`, `Words/Features/Home/HomeView.swift:178-180`, `Words/Features/Home/HomeView.swift:261-268`, `Words/Features/Home/HomeView.swift:72-74`
+- **Раздел:** Features/Home
+- **Вид:** медленное место
+- **Важность:** средняя
+- **Что не так:** Продолжение A-009. `difficult` — вычисляемое свойство над всеми словами: оно читается в `!difficult.isEmpty`, в `ForEach` и в `difficult.count` на каждой строке — до семи раз за тело. Вместе с серией, годовым календарём, `tomorrow` и `totals` Home — открывающий экран — тратит около 0,8 с главного потока на 20 000 слов и 100 000 ответов, и повторяет это каждые 30 с и после каждого изменения библиотеки.
+- **Подтверждено:** проверкой — 20 000 слов, 100 000 ответов, `-O`: `difficult` 0,064 с × 7, серия 0,109 с, календарь 0,116 с, `tomorrow` 0,026 с, `counts` 0,025 с, `totals` 0,035 с (сумма ≈ 0,77 с).
+- **Чем проверить фикс:** новая проверка в `Tests/InsightsChecks.swift`: накопленные дневные счётчики и список трудных слов равны пересчёту по всей истории; в теле вида — одно вычисление на значение (`xcodebuild` + вручную)
+- **Этап:** —
+- **Статус:** открыта
+
+### A-039. Статистика считает историю шесть раз за тело, сводку дважды
+- **Место:** `Words/Features/Statistics/StatisticsView.swift:49-56`, `Words/Features/Statistics/StatisticsView.swift:24`, `Words/Features/Statistics/StatisticsView.swift:61`, `Words/Features/Statistics/StatisticsView.swift:99-105`, `Words/Features/Statistics/RememberingSection.swift:22-26`, `Words/Features/Statistics/RememberingSection.swift:198`
+- **Раздел:** Features/Statistics
+- **Вид:** медленное место
+- **Важность:** средняя
+- **Что не так:** `summary` — вычисляемое свойство: его читают `body` (проверка «слов нет») и `vocabulary` — два полных прохода. К ним добавляются `activity`, `forecast`, `grades`, три расчёта `TrueRetention`; всё перечитывается каждые 30 с и после любого ответа. На 20 000 слов и 100 000 ответов экран тратит около 0,4 с главного потока на отрисовку.
+- **Подтверждено:** проверкой — те же данные, `-O`: `summary` 0,112 с × 2, `activity(30)` 0,114 с, `declaredKnown` 0,044 с, `forecast` 0,018 с, `periods`+`bands`+`grades` ≈ 0,023 с (сумма ≈ 0,42 с).
+- **Чем проверить фикс:** новая проверка в `Tests/InsightsChecks.swift`: сводка за один проход равна отдельным расчётам; `summary` считается один раз на тело
+- **Этап:** —
+- **Статус:** открыта
+
+### A-040. Выбор в Export во время записи сбрасывает состояние и открывает вторую запись
+- **Место:** `Words/Features/Export/ExportView.swift:59`, `Words/Features/Export/ExportView.swift:191`, `Words/Features/Export/ExportModel.swift:80-83`
+- **Раздел:** Features/Export
+- **Вид:** логическая дыра
+- **Важность:** средняя
+- **Что не так:** `reset()` возвращает `.choosing` из любого состояния, кроме самого `.choosing`, в том числе из `.writing`. Любой щелчок по галочке во время записи большого пакета снимает «Writing…» и включает кнопку «Export…» (она отключена только при `.writing`); вторая запись в тот же файл идёт параллельно с первой, а `ZipWriter` сначала удаляет файл (A-023). Итог первой записи затем затирает состояние.
+- **Подтверждено:** чтением — `ExportView.save` (206-230) → `Task { model.write }` → `state = .writing` (`ExportModel.swift:101`) → щелчок по `TickRow` меняет `selection` → `.onChange(of: model.selection)` (`ExportView.swift:59`) → `reset()` (81-82) ставит `.choosing` → кнопка снова доступна (191).
+- **Чем проверить фикс:** новая проверка в `Tests/ExchangeChecks.swift` (после переноса `ExportModel` в проверяемую сборку): `reset()` во время `.writing` ничего не меняет; запись одновременно с другой записью отклоняется
+- **Этап:** —
+- **Статус:** открыта
+
+### A-041. ExportModel не проверяется, план считается прямо в body
+- **Место:** `Words/Features/Export/ExportModel.swift:47-57`, `Words/Features/Export/ExportModel.swift:62-76`, `Words/Features/Export/ExportModel.swift:87-97`, `Words/Features/Export/ExportView.swift:16`, `Words/Features/Export/ExportView.swift:103-105`
+- **Раздел:** Features/Export
+- **Вид:** нет проверки
+- **Важность:** низкая
+- **Что не так:** `ExportPlan` и `ExportSelection` проверены (`Tests/ExchangeChecks.swift`), а `ExportModel` — выбор узлов, галочка языка, подколоды, имя файла по умолчанию — нет, хотя файл зависит только от Foundation. Второй логики выбора рядом с `ExportPlan` нет: модель лишь оборачивает его. План строится в `body` при каждой отрисовке, а `deckRow` считает слова колоды проходом по всем словам библиотеки (около 1,7 мс на колоду при 20 000 слов).
+- **Подтверждено:** чтением — `grep -rn ExportModel Tests` пуст; `ExportView.body` вызывает `model.plan` (16).
+- **Чем проверить фикс:** новая проверка в `Tests/ExchangeChecks.swift`: `ExportModel.nodes`, `tick`, `set`, `suggestedName` на библиотеке с вложенными колодами и словами без колоды; добавить `ExportModel.swift` в сборку `Tests/run.sh`
+- **Этап:** —
+- **Статус:** открыта
+
+### A-042. Экран Anki пересчитывает по всем заметкам при каждой отрисовке
+- **Место:** `Words/Features/Words/AnkiImportModel.swift:167-169`, `Words/Features/Words/AnkiImportModel.swift:175-178`, `Words/Features/Words/AnkiImportModel.swift:121-124`, `Words/Features/Words/AnkiImportView.swift:198`, `Words/Features/Words/AnkiImportView.swift:122-124`
+- **Раздел:** Features/Words
+- **Вид:** медленное место
+- **Важность:** средняя
+- **Что не так:** `visible` при «только пропускаемые» фильтрует все слова при каждом обращении, `currentNote` ищет заметку линейно, `placement` и `title(for:)` (по разу на стиль) строят `plan.usable.map(\.id)`, а `replan` на каждое изменение сопоставления и звука гоняет `AnkiImport.plan` по всем заметкам на главном потоке. Для колоды в десятки тысяч заметок это заметный лаг при каждом выборе в списке и каждом шаге стрелкой.
+- **Подтверждено:** предположение
+- **Чем проверить фикс:** новая проверка в `Tests/AnkiChecks.swift`: результат кэшированных `usable`/`visible` равен прямому подсчёту; замер `AnkiImport.plan` на 50 000 заметок в этапе 2x
+- **Этап:** —
+- **Статус:** открыта
+
+### A-043. Подсказка в поле списка слов всегда на немецком
+- **Место:** `Words/Features/Words/ImportWordsView.swift:112-119`, `Words/Features/Words/ImportWordsView.swift:86-93`
+- **Раздел:** Features/Words
+- **Вид:** логическая дыра
+- **Важность:** низкая
+- **Что не так:** IDEA п. 8. Текст-подсказка в пустом поле — одна статическая строка с немецкими примерами и колонкой рода, для любого языка. Для английского или японского примеры не те, а колонки «gender» у такого языка нет вовсе. Сам запрос ИИ (`ListPrompt`, `ListPromptButton`) строится по языку профиля и от этого не страдает.
+- **Подтверждено:** чтением — `ImportWordsView.placeholder` (112) — константа без `profile`, показывается при `text.isEmpty` (86-93).
+- **Чем проверить фикс:** новая проверка в `Tests/ImportChecks.swift`: подсказка для пары (en→ru) и для языка без рода не содержит колонки рода, и разобранные ею строки читаются `WordImport.plan` как задумано; вынести текст в `Model` рядом с `ListPrompt`
+- **Этап:** —
+- **Статус:** открыта
+
+### A-044. Клавиши P и ⇧P работают, пока открыт чат с ассистентом
+- **Место:** `Words/Features/Study/CardFace.swift:244`, `Words/Features/Study/CardFace.swift:257`, `Words/Features/Study/StudySessionView.swift:271-275`, `Words/Features/Study/StudySessionView.swift:401`
+- **Раздел:** Features/Study
+- **Вид:** логическая дыра
+- **Важность:** средняя
+- **Что не так:** Цифры оценок и Space отключаются, пока открыт чат (`gradeShortcut`, строка 401: «"3" в вопросе не должна быть ответом»), а `keyboardShortcut("p")` и `"p", .shift` на кнопках озвучки в `CardFace` остаются и при открытом чате. Если фокус в поле вопроса не перехватывает буквенные клавиши без модификаторов, каждая «p» в вопросе озвучивает слово.
+- **Подтверждено:** предположение
+- **Чем проверить фикс:** `xcodebuild` + вручную: показать ответ, открыть чат, набрать «please» — слово не звучит; если звучит, передать `isAsking` в `CardFace` и отключать клавиши P
+- **Этап:** —
+- **Статус:** открыта
+
+### A-045. Переименование своего языка теряется без Return
+- **Место:** `Words/Features/Language/CustomLanguagesView.swift:135`, `Words/Features/Language/CustomLanguagesView.swift:141`, `Words/Features/Language/CustomLanguagesView.swift:165-176`
+- **Раздел:** Features/Language
+- **Вид:** логическая дыра
+- **Важность:** низкая
+- **Что не так:** Флаг сохраняется сразу (`onChange`), а имя — только по `onSubmit`. Если набрать новое имя и закрыть лист кнопкой «Done», правка пропадает молча.
+- **Подтверждено:** чтением — `TextField("Name", text: $name).onSubmit(save)` (138-141) — единственный вызов `save` для имени; «Done» (73) только закрывает лист.
+- **Чем проверить фикс:** `xcodebuild` + вручную: изменить имя, нажать «Done» — имя сохранено (или сохранять при потере фокуса)
+- **Этап:** —
+- **Статус:** открыта
+
+### A-046. Значения нового языка и колоды записаны литералами в окнах
+- **Место:** `Words/Features/Language/LanguageEditor.swift:76-84`, `Words/Features/Library/DeckEditor.swift:58`, `Words/Features/Language/LanguageEditor.swift:186`, `Words/Features/Language/LanguageEditor.swift:198`
+- **Раздел:** Features/Language
+- **Вид:** дубль
+- **Важность:** низкая
+- **Что не так:** Продолжение R-004. `LanguageEditor.init` повторяет значения по умолчанию из `LanguageProfile.init` (20, без лимита, `Retention.standard`, 0,45, порядок по добавлению), а `DeckEditor` — 20 новых слов. Сегодня копии совпадают; изменив значение в `Model`, окно создаст язык по-старому, потому что передаёт все поля сам. Пределы полей (0…999, 0…9999) тоже живут только в видах.
+- **Подтверждено:** чтением — сравнение `LanguageProfile.init` (`LanguageProfile.swift:84-100`) и `LanguageEditor.init` (76-84).
+- **Чем проверить фикс:** новая проверка в `Tests/LanguageChecks.swift`: язык, созданный с значениями по умолчанию, равен `LanguageProfile(name:learningCode:nativeCode:)`; окна берут значения из одной константы
+- **Этап:** —
+- **Статус:** открыта
+
+### A-047. Окна добавления и правки слова снимают артикль у двух слов
+- **Место:** `Words/Features/Words/WordEditor.swift:187`, `Words/Features/Words/WordCardEditor.swift:650`, `Words/Features/Words/WordCardEditor.swift:567-569`
+- **Раздел:** Features/Words
+- **Вид:** логическая дыра
+- **Важность:** средняя
+- **Что не так:** Продолжение A-004: «un peu», «ein bisschen», «un momento», набранные в One Word или в «Word» (правка), проходят через `LanguageGenders.split`, и слово записывается без первого слова и с родом. Экран не показывает, что именно будет снято (в WordCardEditor только подпись под полем: «Type the article with the word…»).
+- **Подтверждено:** проверкой — тот же `split`, что в A-004: fr «un peu» → «peu», род m.
+- **Чем проверить фикс:** новая проверка в `Tests/LanguageChecks.swift` и `Tests/EntryFieldChecks.swift`: набранное «un peu» сохраняется как написано; решение по A-004 действует и на эти окна
+- **Этап:** —
+- **Статус:** открыта
+
+### A-048. Две модели импорта копируют один и тот же просмотр
+- **Место:** `Words/Features/Words/PackageImportModel.swift:33-37`, `Words/Features/Words/PackageImportModel.swift:124-131`, `Words/Features/Words/PackageImportModel.swift:140-147`, `Words/Features/Words/AnkiImportModel.swift:69-73`, `Words/Features/Words/AnkiImportModel.swift:173-184`, `Words/Features/Words/AnkiImportModel.swift:203-209`
+- **Раздел:** Features/Words
+- **Вид:** дубль
+- **Важность:** низкая
+- **Что не так:** `position`/`isRevealed`/`step`/кэш картинок и разбор «показать значение» написаны дважды (общие у импортов только экраны состояний, `ImportStages.swift`). Копии пока совпадают. Правило «то же слово» у трёх импортов разное: текст — только написание (`WordImport.key`), пакет — с диакритикой (A-006, A-018), Anki — слово вместе со значением (`AnkiImport.key`, ARCHITECTURE.md:600).
+- **Подтверждено:** чтением — сравнение перечисленных мест.
+- **Чем проверить фикс:** `Tests/run.sh` и `xcodebuild` собираются после выноса общей части просмотра в один тип
+- **Этап:** —
+- **Статус:** открыта
+
 ## Решения в коде
 
 > Неявные правила из кода; в 1e отбираются в DECISIONS. Причина — только из источника.
@@ -533,5 +709,68 @@
 - **Место:** `Words/Bridge/BrowserConnection.swift:19`, `Words/Bridge/BrowserConnection.swift:46-49`, `Words/Bridge/BridgeHandler.swift:87`
 - **Раздел:** Bridge
 - **Правило:** «Connect Browser» пишет файл разрешения только в папки Chrome (`Google/Chrome`) и Dia (`Dia/User Data`), открытие только расширению с id `lmnfdianmjjpnibeccgjmfamhmhgeedj`; `snapshot` отдаёт только профили английский → русский (`learningCode == "en" && nativeCode == "ru"`), остальные языки расширению не видны (BRIDGE.md сам называет это пробелом для режима English).
+- **Причина:** неизвестно
+- **Итог:** —
+
+### R-018. Текстовый файл читается как UTF-8, потом UTF-16, потом Latin-1
+- **Место:** `Words/Features/Words/ImportWordsView.swift:366-375`
+- **Раздел:** Features/Words
+- **Правило:** Файл со списком слов декодируется первой из кодировок, что подошла: UTF-8, UTF-16, ISO Latin-1; размера нет предела, текст целиком попадает в поле и разбирается на главном потоке. Незнакомая кодировка — отказ с сообщением.
+- **Причина:** неизвестно
+- **Итог:** —
+
+### R-019. «Начать слово заново» стирает расписание, но не историю ответов
+- **Место:** `Words/Features/Library/LibraryView.swift:290-292`, `Words/Model/Library.swift:610-616`
+- **Раздел:** Features/Library
+- **Правило:** `forgetSchedule` заменяет состояние каждой карточки выбранных слов на новое (`SchedulingState()`), а `reviews` оставляет: статистика и серия продолжают считать старые ответы. Без подтверждения (A-036). Wordy 2.0 расписание трогать не должен (SPEC F29).
+- **Причина:** неизвестно
+- **Итог:** —
+
+### R-020. Порядок строк таблицы слов: по сроку, новые в конце, при равенстве по слову и id
+- **Место:** `Words/Features/Library/WordRow.swift:58-60`, `Words/Features/Library/WordRow.swift:140-160`, `Words/Features/Library/LibraryView.swift:26`
+- **Раздел:** Features/Library
+- **Правило:** Таблица открывается по столбцу «Due» по возрастанию; слова без расписания считаются «в далёком будущем» и идут в конце; при равенстве — по слову (`localizedStandardCompare`), затем по тексту id, чтобы строки не прыгали при правке.
+- **Причина:** неизвестно
+- **Итог:** —
+
+### R-021. Главная: «All Languages» от двух языков, пять трудных слов, календарь на год
+- **Место:** `Words/Features/Home/HomeView.swift:261-268`, `Words/Features/Home/HomeView.swift:289-291`, `Words/Features/Home/HomeView.swift:345-350`
+- **Раздел:** Features/Home
+- **Правило:** Блок «All Languages» показывается, только если ответы есть минимум в двух языках; «Hard to Remember» — до пяти слов; календарь активности — 53 недели (371 день). Ошибка пакета из браузера (`inboxFailure`) видна только на Главной и до закрытия.
+- **Причина:** неизвестно
+- **Итог:** —
+
+### R-022. Лимиты в окнах: 0–999 новых слов, 0–9999 повторений, у колоды — как у родителя
+- **Место:** `Words/Features/Language/LanguageEditor.swift:186`, `Words/Features/Language/LanguageEditor.swift:198`, `Words/Features/Library/DeckEditor.swift:63-64`, `Words/Features/Library/DeckEditor.swift:111`
+- **Раздел:** Features/Language
+- **Правило:** В форме языка новых слов в день от 0 до 999, повторений от 0 до 9999 или пусто («No limit»); у колоды поле «follow» оставляет `dailyNewLimit == nil` (колода берёт лимит родителя или языка), а своё число — от 0 до 999 (по умолчанию в форме 20).
+- **Причина:** неизвестно
+- **Итог:** —
+
+### R-023. Свой язык: флаг — один знак, по умолчанию 🏳️; нельзя удалить, пока им учатся или пишут значения
+- **Место:** `Words/Features/Language/CustomLanguagesView.swift:101`, `Words/Features/Language/CustomLanguagesView.swift:158`, `Words/Features/Language/CustomLanguagesView.swift:205-209`
+- **Раздел:** Features/Language
+- **Правило:** Из вставленного в поле флага остаётся только первый знак; пустой флаг заменяется на 🏳️. Удаление языка запрещает `Library.removeCustomLanguage`, если его используют как язык изучения или язык значений какого-либо профиля (кнопка тоже отключена).
+- **Причина:** `ARCHITECTURE.md:136` — свой язык ведёт себя как любой неизвестный приложению: без помощи с родом
+- **Итог:** —
+
+### R-024. Правка слова не трогает расписание; перенос в колоду — отдельное изменение
+- **Место:** `Words/Features/Words/WordEditor.swift:185-202`
+- **Раздел:** Features/Words
+- **Правило:** Окно «Word» вызывает `editEntry` (поля, род) и затем при смене колоды `move`; расписание и история не меняются при любой правке, включая смену написания. Написание проходит через снятие артикля (A-004).
+- **Причина:** неизвестно
+- **Итог:** —
+
+### R-025. Выбор в Export: язык ставит все его колоды и слова без колоды, колода — свои подколоды
+- **Место:** `Words/Features/Export/ExportModel.swift:47-57`, `Words/Features/Export/ExportModel.swift:62-76`, `Words/Features/Export/ExportModel.swift:87-97`
+- **Раздел:** Features/Export
+- **Правило:** Узел языка — все его колоды (верхние и подколоды) и, если есть слова без колоды, узел «Words in no deck»; галочка колоды ставит её подколоды; имя файла по умолчанию: имя единственной верхней колоды без свободных слов, иначе имя языка, при нескольких языках «Words Library». Число у строки — слова самой колоды без подколод.
+- **Причина:** `ARCHITECTURE.md:383` — колода уезжает с родителем, только если едет и родитель
+- **Итог:** —
+
+### R-026. Чат у карточки получает слова всего языка: значение до 80 знаков, стадия, интервал первой карточки
+- **Место:** `Words/Features/Study/StudySessionView.swift:299-313`, `Words/Features/Study/StudySessionView.swift:337-348`
+- **Раздел:** Features/Study
+- **Правило:** В `LearnerBrief` и `WordFact` для ассистента уходят: число слов языка, число «выученных» (распознающая карточка в стадии повторения и интервал не меньше 21 дня, A-008), серия, и по каждому слову — написание, значение (первые 80 знаков), стадия и интервал распознающей карточки. Для карточки открытого слова — стадия, ошибки, «трудное ли», что показано и открыт ли ответ.
 - **Причина:** неизвестно
 - **Итог:** —
