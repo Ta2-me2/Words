@@ -82,6 +82,10 @@ nonisolated enum PackageImport {
         /// its meaning and its schedule, is still the one that was here.
         var duplicates: Int = 0
 
+        /// Words left out because they have no word or no meaning — something no
+        /// other way into the library can make either.
+        var incomplete: Int = 0
+
         var wordCount: Int { entries.count }
 
         /// A package that only fills words in is still worth opening.
@@ -192,7 +196,7 @@ nonisolated enum PackageImport {
         for packaged in manifest.entries {
             guard let destination = profileFor[packaged.profileID] else { continue }
             let identity = key(packaged.term)
-            guard !identity.isEmpty else { continue }
+            guard !identity.isEmpty else { plan.incomplete += 1; continue }
             if taken[destination, default: []].contains(identity) {
                 plan.duplicates += 1
                 // The word stays the learner's. What the package may do is
@@ -208,6 +212,12 @@ nonisolated enum PackageImport {
                         plan.updates.append(update)
                     }
                 }
+                continue
+            }
+            // A duplicate without a meaning may still fill in its twin above;
+            // a new word without one would be a card with nothing on its back.
+            guard !packaged.meaning.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                plan.incomplete += 1
                 continue
             }
             taken[destination, default: []].insert(identity)

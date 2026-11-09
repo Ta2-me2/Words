@@ -362,6 +362,7 @@ struct ImportPackageView: View {
         var parts = ["\(plan.wordCount) \(plan.wordCount == 1 ? "word" : "words")"]
         if !plan.updates.isEmpty { parts.append("\(plan.updates.count) filled in") }
         if plan.duplicates > 0 { parts.append("\(plan.duplicates) already here") }
+        if plan.incomplete > 0 { parts.append("\(plan.incomplete) without a meaning") }
         if !plan.decks.isEmpty { parts.append("\(plan.decks.count) \(plan.decks.count == 1 ? "deck" : "decks")") }
         if !plan.media.isEmpty { parts.append("\(plan.media.count) files") }
         if package.manifest.includesProgress, !plan.reviews.isEmpty {

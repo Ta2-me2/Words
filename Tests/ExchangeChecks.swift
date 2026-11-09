@@ -518,3 +518,48 @@ func checkZipLimits() {
     tiny.abandon()
     check("an abandoned archive leaves no file", !FileManager.default.fileExists(atPath: small.path))
 }
+
+/// A word with no meaning, or a meaning that is only spaces, cannot be made
+/// from anything else in the app, so a package does not get to make one.
+func checkIncompletePackage() {
+    section("Words in a package with nothing on the back")
+
+    let theirs = LanguageProfile(name: "German", learningCode: "de", nativeCode: "en")
+    let words = [
+        Entry(profileID: theirs.id, term: "Haus", meaning: "house"),
+        Entry(profileID: theirs.id, term: "Brot", meaning: ""),
+        Entry(profileID: theirs.id, term: "Milch", meaning: "   "),
+        Entry(profileID: theirs.id, term: "  ", meaning: "water")
+    ]
+    let brot = words[1]
+    let review = ReviewRecord(
+        profileID: theirs.id, entryID: brot.id, cardID: brot.cards[0].id,
+        reviewedAt: moment(2026, 6, 1), grade: .good, stageBefore: .review, stageAfter: .review,
+        intervalBeforeDays: 5, intervalAfterDays: 12, dueAfter: moment(2026, 6, 13)
+    )
+    let manifest = PackageManifest(
+        createdBy: "Words checks", includesProgress: true,
+        profiles: [theirs], decks: [], entries: words, reviews: [review]
+    )
+    let plan = PackageImport.plan(
+        manifest, into: Library(), destinations: [theirs.id: .newLanguage], mediaInPackage: []
+    )
+    check("only the complete word comes in", plan.entries.map(\.term) == ["Haus"])
+    check("the others are counted", plan.incomplete == 3)
+    check("and their answers stay behind", plan.reviews.isEmpty)
+
+    var mine = Library()
+    let profile = LanguageProfile(name: "German", learningCode: "de", nativeCode: "en")
+    mine.upsert(profile)
+    mine.upsert(Entry(profileID: profile.id, term: "Brot", meaning: "bread"))
+    let fill = PackageManifest(
+        createdBy: "Words checks", includesProgress: false,
+        profiles: [theirs], decks: [],
+        entries: [Entry(profileID: theirs.id, term: "Brot", meaning: "", example: "Das Brot ist frisch.")]
+    )
+    let filled = PackageImport.plan(
+        fill, into: mine, destinations: [theirs.id: .existing(profile.id)], mediaInPackage: []
+    )
+    check("a copy of a word already here still fills it in",
+          filled.duplicates == 1 && filled.incomplete == 0 && filled.updates.count == 1)
+}
