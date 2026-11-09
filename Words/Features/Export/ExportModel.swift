@@ -77,9 +77,14 @@ final class ExportModel {
 
     // MARK: - Writing
 
+    /// Back to choosing, once a result has been seen or the selection changes.
+    /// Never while a package is being written: the write is still going, and
+    /// pretending it is not would let a second one start on the same file.
     func reset() {
-        if case .choosing = state { return }
-        state = .choosing
+        switch state {
+        case .choosing, .writing: return
+        case .written, .failed: state = .choosing
+        }
     }
 
     /// The name to offer in the save panel: the one thing that was ticked, or
@@ -98,16 +103,25 @@ final class ExportModel {
 
     @MainActor
     func write(_ plan: ExportPlan, to url: URL, using store: LibraryStore, appVersion: String) async {
+        await perform(words: plan.wordCount, name: url.lastPathComponent) {
+            try await store.writePackage(plan, to: url, appVersion: appVersion)
+        }
+    }
+
+    /// Runs one write and records how it went. A second one asked for while
+    /// the first is still going is turned away, so two writes never meet in the
+    /// same file. Returns whether this one was started.
+    @MainActor
+    @discardableResult
+    func perform(words: Int, name: String, _ work: () async throws -> [String]) async -> Bool {
+        guard state != .writing else { return false }
         state = .writing
         do {
-            let missing = try await store.writePackage(plan, to: url, appVersion: appVersion)
-            state = .written(
-                name: url.lastPathComponent,
-                words: plan.wordCount,
-                missing: missing.count
-            )
+            let missing = try await work()
+            state = .written(name: name, words: words, missing: missing.count)
         } catch {
             state = .failed(error.localizedDescription)
         }
+        return true
     }
 }

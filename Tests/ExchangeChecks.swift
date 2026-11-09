@@ -606,3 +606,50 @@ func checkPackageProfileIDs() async {
     check("with nothing of it in the library", store.library.entries.isEmpty)
     check("and Home told", store.inboxFailure != nil)
 }
+
+/// A tick changed while a package is being written must not end the write
+/// (A-040).
+func checkExportWhileWriting() async {
+    section("Export while a package is being written")
+
+    let model = ExportModel()
+    var release: CheckedContinuation<Void, Never>?
+    var started = 0
+
+    // A write that stays in flight until the check lets it go.
+    let first = Task { @MainActor in
+        await model.perform(words: 12, name: "A.wordspack") {
+            started += 1
+            await withCheckedContinuation { release = $0 }
+            return ["Media/gone.jpg"]
+        }
+    }
+    while release == nil { await Task.yield() }
+
+    check("the model says it is writing", model.state == .writing)
+    model.reset()
+    check("a tick changed meanwhile does not end the writing", model.state == .writing)
+
+    let second = await model.perform(words: 3, name: "B.wordspack") {
+        started += 1
+        return []
+    }
+    check("a second write is turned away while the first is going", !second && started == 1)
+    check("and the first is still the one in flight", model.state == .writing)
+
+    release?.resume()
+    let wasStarted = await first.value
+    check("the first write finishes and records its own result",
+          wasStarted && model.state == .written(name: "A.wordspack", words: 12, missing: 1))
+
+    model.reset()
+    check("after the result, the next tick goes back to choosing", model.state == .choosing)
+
+    let failing = await model.perform(words: 1, name: "C.wordspack") {
+        struct Broken: LocalizedError { var errorDescription: String? { "disk full" } }
+        throw Broken()
+    }
+    check("a write can follow once the last has finished", failing && model.state == .failed("disk full"))
+    model.reset()
+    check("a failure is cleared the same way", model.state == .choosing)
+}
