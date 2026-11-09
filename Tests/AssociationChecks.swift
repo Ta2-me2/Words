@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 
 /// When the app offers to draw a picture for a word — and, the half that
@@ -124,4 +125,84 @@ func checkAssociations() async {
     await store.saveNow()
     check("and the file goes with the word",
           !FileManager.default.fileExists(atPath: root.appending(path: "Media/\(added.id.uuidString).drawing").path))
+}
+
+/// A photograph pointed at: what is read, what is refused, and why (A-059).
+func checkPhotoIntake() async {
+    section("Reading a photograph pointed at")
+
+    let fileManager = FileManager.default
+    let folder = URL(fileURLWithPath: NSTemporaryDirectory())
+        .appending(path: "words-photos-\(UUID().uuidString)", directoryHint: .isDirectory)
+    try! fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? fileManager.removeItem(at: folder) }
+
+    // A real, tiny PNG.
+    let bitmap = NSBitmapImageRep(
+        bitmapDataPlanes: nil, pixelsWide: 4, pixelsHigh: 4, bitsPerSample: 8, samplesPerPixel: 4,
+        hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+    )!
+    let png = bitmap.representation(using: .png, properties: [:])!
+    let pngURL = folder.appending(path: "dot.png")
+    try! png.write(to: pngURL)
+
+    let textURL = folder.appending(path: "notes.jpg")
+    try! Data("This is a letter, not a picture.\n".utf8).write(to: textURL)
+
+    let brokenURL = folder.appending(path: "broken.png")
+    try! (Data([0x89, 0x50, 0x4E, 0x47]) + Data(repeating: 7, count: 40)).write(to: brokenURL)
+
+    // Sparse: it takes no room on disk, but says it is bigger than the limit.
+    let hugeURL = folder.appending(path: "huge.jpg")
+    fileManager.createFile(atPath: hugeURL.path(), contents: nil)
+    let handle = try! FileHandle(forWritingTo: hugeURL)
+    try! handle.truncate(atOffset: UInt64(PhotoIntake.largestFile) + 1)
+    try! handle.close()
+
+    switch await PhotoLoading.load(from: pngURL) {
+    case .success(let photo): check("a small PNG is taken as it is", photo.data == png && photo.fileExtension == "png")
+    case .failure: check("a small PNG is taken as it is", false)
+    }
+
+    switch await PhotoLoading.load(from: textURL) {
+    case .success: check("a text file named like a photo is refused", false)
+    case .failure(let refusal): check("a text file named like a photo is refused, and says it is not a picture", refusal == PhotoIntake.notAPicture)
+    }
+
+    switch await PhotoLoading.load(from: brokenURL) {
+    case .success(let photo): check("a damaged picture is refused with a reason", photo.data.isEmpty)
+    case .failure(let refusal): check("a damaged picture is refused with a reason", !refusal.message.isEmpty)
+    }
+
+    switch await PhotoIntake.read(hugeURL) {
+    case .success: check("a file over the limit is refused before it is read", false)
+    case .failure(let refusal): check("a file over the limit is refused before it is read, with its size",
+                                      refusal.message.contains("too large") && refusal.message.contains("MB"))
+    }
+
+    switch await PhotoIntake.read(folder) {
+    case .success: check("a folder is refused", false)
+    case .failure(let refusal): check("a folder is refused", refusal == PhotoIntake.notAPicture)
+    }
+
+    switch await PhotoIntake.read(folder.appending(path: "nothing.png")) {
+    case .success: check("a missing file is refused", false)
+    case .failure(let refusal): check("a missing file is refused with a reason", refusal.message.contains("could not be read"))
+    }
+
+    check("an address that is not a file or a web page is refused",
+          PhotoIntake.refusal(forScheme: URL(string: "ftp://example.com/a.jpg")!) != nil
+              && PhotoIntake.refusal(forScheme: URL(string: "mailto:a@b.c")!) != nil)
+    check("file and web addresses are let through",
+          PhotoIntake.refusal(forScheme: pngURL) == nil
+              && PhotoIntake.refusal(forScheme: URL(string: "https://example.com/a.jpg")!) == nil)
+    switch await PhotoIntake.read(URL(string: "ftp://example.com/a.jpg")!) {
+    case .success: check("reading such an address fails without a request", false)
+    case .failure: check("reading such an address fails without a request", true)
+    }
+
+    check("the limit is fifty megabytes", PhotoIntake.largestFile == 50_000_000)
+
+    // Preparing is the part that has to keep working for photographs off a phone.
+    check("a picture is read from its first bytes, not its name", PhotoPreparation.prepare(Data(count: 3)) == nil)
 }

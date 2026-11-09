@@ -37,6 +37,8 @@ struct WordCardEditor: View {
     @State private var thumbnail: NSImage?
     @State private var isDrawing = false
     @State private var isChoosingPhoto = false
+    @State private var isLoadingPhoto = false
+    @State private var photoProblem: String?
     @State private var isTargeted = false
 
     /// What this sitting has put in, newest first. Kept as identifiers so the
@@ -81,6 +83,14 @@ struct WordCardEditor: View {
             .pageInsets()
         }
         .wordActionDialog($asking)
+        .alert("That photo can’t be used", isPresented: Binding(
+            get: { photoProblem != nil },
+            set: { if !$0 { photoProblem = nil } }
+        )) {
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text(photoProblem ?? "")
+        }
         .task { focus = .term }
         .onChange(of: router.addWordsFocus) { focus = .term }
         .onChange(of: bareTerm) {
@@ -628,10 +638,16 @@ struct WordCardEditor: View {
     }
 
     private func takePhoto(from url: URL) {
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        guard let data = try? Data(contentsOf: url), let prepared = PhotoPreparation.prepare(data) else { return }
-        take(.photo(prepared.data, fileExtension: prepared.fileExtension))
+        guard !isLoadingPhoto else { return }
+        isLoadingPhoto = true
+        Task {
+            let result = await PhotoLoading.load(from: url)
+            isLoadingPhoto = false
+            switch result {
+            case .success(let prepared): take(.photo(prepared.data, fileExtension: prepared.fileExtension))
+            case .failure(let refusal): photoProblem = refusal.message
+            }
+        }
     }
 
     private func paste() {

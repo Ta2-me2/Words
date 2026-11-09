@@ -37,6 +37,8 @@ struct AssociationEditor: View {
     @State private var isChoosingPhoto = false
     @State private var isTargeted = false
     @State private var hasLoaded = false
+    @State private var isLoadingPhoto = false
+    @State private var photoProblem: String?
 
     var body: some View {
         HStack(spacing: 12) {
@@ -84,8 +86,20 @@ struct AssociationEditor: View {
         }
         .dropDestination(for: URL.self) { urls, _ in
             guard let url = urls.first else { return false }
-            return takePhoto(from: url)
+            takePhoto(from: url)
+            return true
         } isTargeted: { isTargeted = $0 }
+        .overlay {
+            if isLoadingPhoto { ProgressView().controlSize(.small) }
+        }
+        .alert("That photo can’t be used", isPresented: Binding(
+            get: { photoProblem != nil },
+            set: { if !$0 { photoProblem = nil } }
+        )) {
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text(photoProblem ?? "")
+        }
         .task {
             guard !hasLoaded else { return }
             hasLoaded = true
@@ -97,7 +111,10 @@ struct AssociationEditor: View {
             }
         }
         .fileImporter(isPresented: $isChoosingPhoto, allowedContentTypes: [.image]) { result in
-            if case .success(let url) = result { _ = takePhoto(from: url) }
+            switch result {
+            case .success(let url): takePhoto(from: url)
+            case .failure(let error): photoProblem = error.localizedDescription
+            }
         }
     }
 
@@ -149,13 +166,20 @@ struct AssociationEditor: View {
         }
     }
 
-    @discardableResult
-    private func takePhoto(from url: URL) -> Bool {
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        guard let data = try? Data(contentsOf: url), let prepared = PhotoPreparation.prepare(data) else { return false }
-        apply(.photo(prepared.data, fileExtension: prepared.fileExtension))
-        return true
+    /// Reads the photo away from the main thread — a dropped link may be a
+    /// download, a dropped file may be large — and says why when it cannot be
+    /// used.
+    private func takePhoto(from url: URL) {
+        guard !isLoadingPhoto else { return }
+        isLoadingPhoto = true
+        Task {
+            let result = await PhotoLoading.load(from: url)
+            isLoadingPhoto = false
+            switch result {
+            case .success(let prepared): apply(.photo(prepared.data, fileExtension: prepared.fileExtension))
+            case .failure(let refusal): photoProblem = refusal.message
+            }
+        }
     }
 
     private func paste() {
@@ -164,45 +188,6 @@ struct AssociationEditor: View {
               let prepared = PhotoPreparation.prepare(tiff)
         else { return }
         apply(.photo(prepared.data, fileExtension: prepared.fileExtension))
-    }
-}
-
-/// Makes a photograph fit to keep.
-///
-/// A photo straight off a phone is twelve megapixels of HEIC; a card shows it a
-/// few hundred points wide. Anything that is not already a modest JPEG or PNG is
-/// redrawn as a JPEG no larger than it will ever be looked at.
-enum PhotoPreparation {
-    static let longestSide: CGFloat = 1600
-
-    static func prepare(_ data: Data) -> (data: Data, fileExtension: String)? {
-        let kind = MediaKind.sniff(data)
-        if let kind, kind == .jpeg || kind == .png, data.count <= 1_500_000 {
-            return (data, kind.fileExtension)
-        }
-
-        guard let image = NSImage(data: data),
-              let source = image.cgImage(forProposedRect: nil, context: nil, hints: nil)
-        else { return nil }
-
-        let scale = min(1, longestSide / CGFloat(max(source.width, source.height)))
-        let width = Int(CGFloat(source.width) * scale)
-        let height = Int(CGFloat(source.height) * scale)
-
-        guard let context = CGContext(
-            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
-            space: CGColorSpace(name: CGColorSpace.sRGB)!,
-            bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
-        ) else { return nil }
-        context.interpolationQuality = .high
-        context.setFillColor(.white)
-        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
-        context.draw(source, in: CGRect(x: 0, y: 0, width: width, height: height))
-
-        guard let resized = context.makeImage() else { return nil }
-        let bitmap = NSBitmapImageRep(cgImage: resized)
-        guard let jpeg = bitmap.representation(using: .jpeg, properties: [.compressionFactor: 0.85]) else { return nil }
-        return (jpeg, "jpg")
     }
 }
 
