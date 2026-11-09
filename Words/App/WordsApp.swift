@@ -57,13 +57,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let store else { return .terminateNow }
         Task {
-            await store.saveNow()
-            // A game's last answers are queued, not written; the game asks to
-            // be flushed before the process goes.
-            await WortfallHost.shared.flushAll()
-            NSApplication.shared.reply(toApplicationShouldTerminate: true)
+            while true {
+                var problems: [String] = []
+                if await !store.saveForQuit(), case .failed(let message) = store.saveState {
+                    problems.append(message)
+                }
+                // A game's last answers are queued, not written; the game asks
+                // to be flushed before the process goes.
+                problems += await WortfallHost.shared.flushAll()
+
+                if problems.isEmpty {
+                    NSApplication.shared.reply(toApplicationShouldTerminate: true)
+                    return
+                }
+                switch Self.askWhatToDo(about: problems) {
+                case .tryAgain:
+                    continue
+                case .stay:
+                    NSApplication.shared.reply(toApplicationShouldTerminate: false)
+                    return
+                case .quitAnyway:
+                    NSApplication.shared.reply(toApplicationShouldTerminate: true)
+                    return
+                }
+            }
         }
         return .terminateLater
+    }
+
+    private enum Answer { case tryAgain, stay, quitAnyway }
+
+    /// Quitting now would lose work: say so, and leave the choice to the
+    /// learner. The default button is the one that loses nothing.
+    private static func askWhatToDo(about problems: [String]) -> Answer {
+        let alert = NSAlert()
+        alert.alertStyle = .critical
+        alert.messageText = "Your latest changes couldn’t be saved"
+        alert.informativeText = problems.joined(separator: "\n")
+            + "\n\nIf you quit now, what you did since the last save is lost."
+        alert.addButton(withTitle: "Try Again")
+        alert.addButton(withTitle: "Don’t Quit")
+        alert.addButton(withTitle: "Quit Without Saving")
+        switch alert.runModal() {
+        case .alertFirstButtonReturn: return .tryAgain
+        case .alertSecondButtonReturn: return .stay
+        default: return .quitAnyway
+        }
     }
 
     /// One window, one library: closing it means the work is done.

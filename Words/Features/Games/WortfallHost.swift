@@ -60,11 +60,18 @@ final class WortfallHost {
         try? await model.flush()
     }
 
-    /// Every language at once: the app is quitting.
-    func flushAll() async {
+    /// Every language at once: the app is quitting. Returns why a write
+    /// failed, one line per language; empty when everything is on disk.
+    func flushAll() async -> [String] {
+        var problems: [String] = []
         for (id, model) in models where !discarded.contains(id) {
-            try? await model.flush()
+            do {
+                try await model.flush()
+            } catch {
+                problems.append(error.localizedDescription)
+            }
         }
+        return problems
     }
 
     /// Throws a language's progress away, because the language is gone.

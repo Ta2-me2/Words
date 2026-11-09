@@ -78,6 +78,43 @@ func checkSaving() async {
     check("and saving works again", await disk.saves.count == 1)
 }
 
+func checkSaveFailure() async {
+    section("A save that fails is seen, and tried again")
+
+    let disk = StubPersistence()
+    let store = LibraryStore(persistence: disk)
+    await store.load()
+    store.update { $0.upsert(LanguageProfile(name: "German", learningCode: "de", nativeCode: "en")) }
+    await store.saveNow()
+    check("a working disk leaves the library saved", store.saveState == .saved)
+    check("and says when", store.lastSavedAt != nil)
+
+    await disk.failSaving(StubPersistence.Refused())
+    store.update { $0.upsert(LanguageProfile(name: "French", learningCode: "fr", nativeCode: "en")) }
+    await store.saveNow()
+    var message = ""
+    if case .failed(let text) = store.saveState { message = text }
+    check("a disk that refuses puts the store in the failed state", !message.isEmpty)
+    check("with the reason, for the bar to show", message.contains("The disk said no."))
+    check("nothing new reached the disk", await disk.saves.count == 1)
+
+    let leftWithoutSaving = await store.saveForQuit()
+    check("quitting is told that the work is not on disk", !leftWithoutSaving)
+
+    await disk.failSaving(nil)
+    store.update { $0.upsert(LanguageProfile(name: "Spanish", learningCode: "es", nativeCode: "en")) }
+    await store.saveNow()
+    check("the next change tries again, and the failure goes", store.saveState == .saved)
+    check("with everything that was waiting", await disk.saves.last?.profiles.count == 3)
+
+    await disk.failSaving(StubPersistence.Refused())
+    store.update { $0.upsert(LanguageProfile(name: "Italian", learningCode: "it", nativeCode: "en")) }
+    _ = await store.saveForQuit()
+    await disk.failSaving(nil)
+    check("a second try at quitting, once the disk is back, succeeds", await store.saveForQuit())
+    check("and writes what the first could not", await disk.saves.last?.profiles.count == 4)
+}
+
 extension StubPersistence {
     func setLibrary(_ library: Library) { self.library = library }
 }

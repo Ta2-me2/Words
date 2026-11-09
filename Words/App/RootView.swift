@@ -40,6 +40,13 @@ struct RootView: View {
             }
         }
         .animation(.easeInOut(duration: 0.8), value: opening)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if case .failed(let message) = store.saveState {
+                SaveFailureBanner(message: message) {
+                    Task { await store.saveNow() }
+                }
+            }
+        }
         .task {
             await store.load()
             router.restoreSelection(in: store.library)

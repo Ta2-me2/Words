@@ -142,6 +142,17 @@ final class LibraryStore {
         await save.value
     }
 
+    /// Writes for the quit: whether everything the learner did is on disk.
+    ///
+    /// False when the disk refused, so the caller can say so and let the
+    /// learner choose, instead of closing on work that is not saved. A library
+    /// that was never read has nothing of the learner's in it to lose.
+    func saveForQuit() async -> Bool {
+        await saveNow()
+        if case .failed = saveState { return false }
+        return true
+    }
+
     // MARK: - Languages
 
     @discardableResult
