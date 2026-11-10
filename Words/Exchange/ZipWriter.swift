@@ -197,28 +197,6 @@ nonisolated final class ZipWriter {
     }
 }
 
-/// The checksum zip puts on every entry, which `ZipArchive` checks on every read.
-nonisolated enum CRC32 {
-
-    private static let table: [UInt32] = (0 ..< 256).map { index in
-        var value = UInt32(index)
-        for _ in 0 ..< 8 {
-            value = value & 1 == 1 ? 0xEDB8_8320 ^ (value >> 1) : value >> 1
-        }
-        return value
-    }
-
-    static func of(_ data: Data) -> UInt32 {
-        var crc: UInt32 = 0xFFFF_FFFF
-        data.withUnsafeBytes { bytes in
-            for byte in bytes {
-                crc = table[Int((crc ^ UInt32(byte)) & 0xFF)] ^ (crc >> 8)
-            }
-        }
-        return crc ^ 0xFFFF_FFFF
-    }
-}
-
 private extension Data {
     nonisolated mutating func append(uint16 value: UInt16) {
         append(UInt8(value & 0xFF))
