@@ -291,7 +291,7 @@ Packages/
 
 The dependency direction is one way: `Features` and `App` know about
 `Persistence`, `Persistence` knows about `Anki`, `Exchange`, `Model` and
-`Scheduling`, and `Model` and `Scheduling` know about nothing but Foundation.
+`Scheduling`, and `Model` and `Scheduling` know about nothing but Foundation and the Swift standard library (`Synchronization` included) — no windows, no platform services.
 `Anki` and `Exchange` add only what macOS ships — SQLite and the Compression
 framework. That is what lets the whole
 learning loop be checked without launching the application.

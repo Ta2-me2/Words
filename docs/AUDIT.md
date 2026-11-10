@@ -160,7 +160,7 @@
 - **Подтверждено:** чтением — `grep -rn '>= 21\|matureDays' Words`: пять мест, одно из них — константа.
 - **Чем проверить фикс:** `Tests/InsightsChecks.swift`: все места берут границу из одной константы (например `SchedulingState.matureDays`); существующие проверки зелёные.
 - **Этап:** 2g
-- **Статус:** открыта
+- **Статус:** закрыта `a247e97` — граница одна: `SchedulingState.matureDays` (21) и `isMature`; `TrueRetention`, `Insights`, `DictationProgress`, `AssistantBrief`, `StudySessionView` берут её оттуда; `checkMatureLine` проверяет границу 20,9 / 21 / 60
 
 ### A-009. Статистика и серия пересчитываются по всей истории при каждой отрисовке Home
 - **Место:** `Words/Model/Streak.swift:62-87`, `Words/Model/Insights.swift:219-257`, `Words/Features/Home/HomeView.swift:179`
@@ -182,7 +182,7 @@
 - **Подтверждено:** чтением — `grep '^import' Words/Model/*.swift`: `import Synchronization` в `Gender.swift` и `LanguageCatalog.swift`.
 - **Чем проверить фикс:** править не код, а формулировку правила в CLAUDE.md и ARCHITECTURE.md («Foundation и стандартная библиотека Swift»); если пользователь решит иначе — `Tests/run.sh` и `xcodebuild` собираются после замены `Mutex` на другой способ.
 - **Этап:** 2g
-- **Статус:** открыта
+- **Статус:** закрыта ДОК — решение с пользователем: «Foundation и стандартная библиотека Swift»; DECISIONS п. 82; код не менялся
 
 ### A-011. Мёртвый код в Model
 - **Место:** `Words/Model/DictationProgress.swift:122`, `Words/Model/EndlessDeck.swift:75`, `Words/Model/LanguageCatalog.swift:88`, `Words/Model/LanguageCatalog.swift:107`, `Words/Model/Library.swift:598`, `Words/Model/MediaKind.swift:19-20`, `Words/Model/Library.swift:313`, `Words/Model/Library.swift:521`
@@ -193,7 +193,7 @@
 - **Подтверждено:** чтением — `grep -rnF` каждого имени по `Words`, `Bridge`, `Tests`, `Packages/*/Sources`: единственное совпадение — объявление (для двух последних — только `Tests/`).
 - **Чем проверить фикс:** `Tests/run.sh` и `xcodebuild` собираются после удаления; проверки `unfiledCount` и `customLanguage` остаются, если пользователь хочет оставить эти методы.
 - **Этап:** 2g
-- **Статус:** открыта
+- **Статус:** закрыта `6f9c199` — удалены `recentDays`, `hasUnseen`, `offeredCodes`, `containsTerm`, `isPicture`, `isSound` и ветка `"fa"`; `unfiledCount` и `customLanguage(id:)` оставлены: их проверяют `Tests/DeckChecks.swift` и `Tests/LanguageChecks.swift`
 
 ### A-012. Мёртвый код в Scheduling
 - **Место:** `Words/Scheduling/ReviewGrade.swift:44`, `Words/Scheduling/FSRSScheduler.swift:149-150`
@@ -204,7 +204,7 @@
 - **Подтверждено:** чтением — `grep -rnF isLapse Words Tests Bridge Packages`: одно объявление; `guard` в `FSRSScheduler.swift:142` отсекает `.new` до `switch`.
 - **Чем проверить фикс:** `Tests/run.sh` и `xcodebuild` собираются после удаления.
 - **Этап:** 2g
-- **Статус:** открыта
+- **Статус:** закрыта `83e1aa3` — удалены `isLapse`; недостижимая ветка `.new` слита с `.learning, .relearning` (switch должен быть полным)
 
 ### A-013. Ошибка сохранения нигде не показывается
 - **Место:** `Words/Persistence/LibraryStore.swift:19-24`, `Words/Persistence/LibraryStore.swift:117-135`, `Words/App/WordsApp.swift:57-67`, `Words/Features/Games/WortfallHost.swift:58-68`, `Words/Features/Games/WortfallScreen.swift:60-63`
@@ -369,7 +369,7 @@
 - **Подтверждено:** чтением — `grep -rnw needingAttention Words Bridge Tests Packages`: единственное совпадение — объявление.
 - **Чем проверить фикс:** `Tests/run.sh` и `xcodebuild` собираются после удаления.
 - **Этап:** 2g
-- **Статус:** открыта
+- **Статус:** закрыта `6f9620d`
 
 ### A-028. Каждый hello посредника разбирает всю библиотеку ради двух полей
 - **Место:** `Words/Bridge/BridgeHandler.swift:66-79`, `Words/Bridge/BridgeHandler.swift:222-233`
@@ -391,7 +391,7 @@
 - **Подтверждено:** чтением — `grep -rnw isDenied Words Bridge Tests Packages`: единственное совпадение — объявление.
 - **Чем проверить фикс:** `Tests/run.sh` и `xcodebuild` собираются после удаления.
 - **Этап:** 2g
-- **Статус:** открыта
+- **Статус:** закрыта `6056e47`
 
 ### A-030. Боковая панель считает карточки каждой колоды при каждой правке библиотеки
 - **Место:** `Words/App/Sidebar.swift:90-93`, `Words/App/Sidebar.swift:164-167`
@@ -413,7 +413,7 @@
 - **Подтверждено:** чтением — `grep -rnw` по `Words`, `Tests`, `Packages/*/Sources`: единственное совпадение — объявление; остальные имена `Metrics` и `Palette`, компоненты и расширения DesignSystem используются.
 - **Чем проверить фикс:** `Tests/run.sh` и `xcodebuild` собираются после удаления.
 - **Этап:** 2g
-- **Статус:** открыта
+- **Статус:** закрыта `b8e8236`
 
 ### A-032. install-bridge.sh пишет файл разрешения иначе, чем приложение, и Words перезаписывает его при запуске
 - **Место:** `Scripts/install-bridge.sh:28-37`, `Words/Bridge/BrowserConnection.swift:63-91`
