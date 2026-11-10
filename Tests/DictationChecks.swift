@@ -469,3 +469,86 @@ func checkDictationStoreOnQuit() async {
     try? fileManager.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path)
     check("a store that cannot write is reported to the quit", failed.count == 1)
 }
+
+func checkDictationStoreEditing() async {
+    let fileManager = FileManager.default
+    let root = dictationFolder()
+    defer { try? fileManager.removeItem(at: root) }
+    let profile = UUID()
+    let file = GameStorage.progressURL(game: DictationStore.gameName, profileID: profile, root: root)
+    let now = moment(2026, 3, 2, 9)
+
+    section("Dictation progress: sentences")
+
+    let store = DictationStore(root: root)
+    await store.load(for: profile)
+    let added = store.add([
+        DictationSentence(text: "  The house is old ", meaning: " das Haus "),
+        DictationSentence(text: "the HOUSE is   old"),
+        DictationSentence(text: "   "),
+        DictationSentence(text: "Good morning"),
+    ])
+    check("sentences are added, trimmed", added == 2 && store.progress.sentences.map(\.text) == ["The house is old", "Good morning"]
+              && store.progress.sentences[0].meaning == "das Haus")
+    check("one already there word for word is left out", store.add(sentence("The  house is OLD")) == 0)
+
+    section("Dictation progress: answers")
+
+    let phrase = store.progress.sentences[0]
+    let item = DictationItem.key(.written, phrase.id)
+    let perfect = DictationCheck.mark("The house is old", against: "The house is old")
+    let faulty = DictationCheck.mark("The mouse is old", against: "The house is old")
+    store.record(DictationItem(key: item, text: phrase.text, meaning: "", source: .written, entryID: nil),
+                 result: perfect, grade: .good, seconds: 12, countsTowardsTheDay: true, retention: 0.9, at: now)
+    var record = store.progress.records[item]
+    var today = store.progress.day(on: now)
+    check("an answer is counted on the phrase", record?.attempts == 1 && record?.perfect == 1
+              && record?.wordsWanted == 4 && record?.wordsRight == 4 && record?.lastSeenAt == now)
+    check("and moves its own schedule", record?.scheduling.isNew == false)
+    check("a first sighting is a new phrase of the day", today.newDone == 1 && today.reviewsDone == 0 && today.exercises == 1
+              && today.seconds == 12)
+
+    store.record(DictationItem(key: item, text: phrase.text, meaning: "", source: .written, entryID: nil),
+                 result: faulty, grade: .again, seconds: 8, countsTowardsTheDay: true, retention: 0.9,
+                 at: now.addingTimeInterval(3600))
+    record = store.progress.records[item]
+    today = store.progress.day(on: now)
+    check("a second answer is a review", record?.attempts == 2 && record?.perfect == 1 && record?.wordsRight == 7
+              && today.newDone == 1 && today.reviewsDone == 1 && today.exercises == 2)
+
+    store.record(DictationItem(key: item, text: phrase.text, meaning: "", source: .written, entryID: nil),
+                 result: perfect, grade: .good, seconds: 5, countsTowardsTheDay: false, retention: 0.9,
+                 at: now.addingTimeInterval(7200))
+    check("an answer outside the day's count leaves the day alone",
+          store.progress.records[item]?.attempts == 3 && store.progress.day(on: now).exercises == 2)
+
+    await store.flush()
+    let stored = try? JSONDecoder.words.decode(DictationProgress.self, from: Data(contentsOf: file))
+    check("answers are in the file", stored?.records[item]?.attempts == 3 && stored?.days.count == 1)
+
+    section("Dictation progress: forgetting and removing")
+
+    store.forget(item)
+    check("forgetting drops the record, not the phrase",
+          store.progress.records[item] == nil && store.progress.sentences.count == 2)
+
+    store.record(DictationItem(key: item, text: phrase.text, meaning: "", source: .written, entryID: nil),
+                 result: perfect, grade: .good, seconds: 1, countsTowardsTheDay: false, retention: 0.9, at: now)
+    let wordKey = DictationItem.key(.word, UUID())
+    store.record(DictationItem(key: wordKey, text: "Haus", meaning: "", source: .word, entryID: nil),
+                 result: perfect, grade: .good, seconds: 1, countsTowardsTheDay: false, retention: 0.9, at: now)
+    store.remove(sentences: [phrase.id])
+    check("removing a sentence takes its record with it",
+          store.progress.sentences.map(\.text) == ["Good morning"] && store.progress.records[item] == nil)
+    check("and no other", store.progress.records[wordKey] != nil)
+    store.remove(sentences: [])
+    check("removing none changes nothing", store.progress.sentences.count == 1)
+
+    store.update { $0.dailyNew = 7 }
+    await store.flush()
+    let again = DictationStore(root: root)
+    await again.load(for: profile)
+    check("settings, sentences and records are read back",
+          again.progress.settings.dailyNew == 7 && again.progress.sentences.map(\.text) == ["Good morning"]
+              && again.progress.records[wordKey]?.attempts == 1)
+}

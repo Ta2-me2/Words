@@ -496,3 +496,75 @@ func checkLibraryTable() async {
             && figures.practice == store.library.practiceQueue(for: profile.id, deckID: germany.id, asOf: now).count
             && figures.missingExamples == store.library.entriesWithoutExamples(in: profile.id, deckID: germany.id).count)
 }
+
+/// Reading a library older than the current arithmetic: its history is
+/// replayed into each card, and nothing else about the card moves.
+func checkScheduleMigration() {
+    section("Old libraries: the schedule is replayed from the history")
+
+    let scheduler = FSRSScheduler()
+    let profile = LanguageProfile(name: "German", learningCode: "de", nativeCode: "en")
+    var replayed = Entry(profileID: profile.id, term: "Haus", meaning: "house")
+    var untouched = Entry(profileID: profile.id, term: "Brot", meaning: "bread")
+    let due = moment(2026, 4, 1, 9)
+    replayed.cards[0].scheduling.stage = .review
+    replayed.cards[0].scheduling.intervalDays = 12
+    replayed.cards[0].scheduling.dueDate = due
+    replayed.cards[0].scheduling.stability = 99
+    replayed.cards[0].scheduling.difficulty = 9
+    untouched.cards[0].scheduling.stability = 5
+    untouched.cards[0].scheduling.difficulty = 6
+
+    func answer(_ grade: ReviewGrade, _ day: Int, _ stage: LearningStage, practice: Bool = false) -> ReviewRecord {
+        ReviewRecord(profileID: profile.id, entryID: replayed.id, cardID: replayed.cards[0].id,
+                     reviewedAt: moment(2026, 3, day, 9), grade: grade, stageBefore: stage, stageAfter: .review,
+                     intervalBeforeDays: 0, intervalAfterDays: 1, dueAfter: due, isPractice: practice)
+    }
+    // Out of order on purpose, and with a practice answer that must not count.
+    let history = [answer(.good, 9, .review), answer(.good, 1, .new), answer(.again, 5, .review),
+                   answer(.easy, 7, .relearning, practice: true)]
+    let expected = scheduler.memory(replaying: [
+        .init(grade: .good, at: moment(2026, 3, 1, 9), stage: .new),
+        .init(grade: .again, at: moment(2026, 3, 5, 9), stage: .review),
+        .init(grade: .good, at: moment(2026, 3, 9, 9), stage: .review),
+    ])
+
+    var entries = [replayed, untouched]
+    ScheduleMigration.replayHistory(into: &entries, reviews: history)
+    check("the history gives numbers", expected != nil)
+    check("stability and difficulty come from the answers, practice left out",
+          entries[0].cards[0].scheduling.stability == expected?.stability
+              && entries[0].cards[0].scheduling.difficulty == expected?.difficulty)
+    check("the due date, stage and interval do not move",
+          entries[0].cards[0].scheduling.dueDate == due && entries[0].cards[0].scheduling.stage == .review
+              && entries[0].cards[0].scheduling.intervalDays == 12)
+    check("a card with no history keeps its guess",
+          entries[1].cards[0].scheduling.stability == 5 && entries[1].cards[0].scheduling.difficulty == 6)
+
+    var none = [replayed]
+    ScheduleMigration.replayHistory(into: &none, reviews: [])
+    check("no history at all changes nothing", none == [replayed])
+
+    // Through the reader: a version 2 file replays, a current one is left as written.
+    var library = Library()
+    library.upsert(profile)
+    library.upsert(replayed)
+    library.reviews = history
+    let encoder = JSONEncoder()
+    encoder.dateEncodingStrategy = .iso8601
+    let decoder = JSONDecoder()
+    decoder.dateDecodingStrategy = .iso8601
+    func read(version: Int) -> Library? {
+        guard var object = try? JSONSerialization.jsonObject(with: encoder.encode(library)) as? [String: Any] else { return nil }
+        object["formatVersion"] = version
+        guard let data = try? JSONSerialization.data(withJSONObject: object) else { return nil }
+        return try? decoder.decode(Library.self, from: data)
+    }
+    let old = read(version: 2)?.entry(id: replayed.id)?.cards[0].scheduling
+    check("a version 2 library is replayed as it is read",
+          old?.stability == expected?.stability && old?.difficulty == expected?.difficulty)
+    check("without moving the due date, stage or interval",
+          old?.dueDate == due && old?.stage == .review && old?.intervalDays == 12)
+    let current = read(version: Library.currentFormatVersion)?.entry(id: replayed.id)?.cards[0].scheduling
+    check("a current library is not replayed", current?.stability == 99 && current?.difficulty == 9)
+}
