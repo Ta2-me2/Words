@@ -547,7 +547,7 @@
 - **Подтверждено:** чтением — `ImportWordsView.placeholder` (112) — константа без `profile`, показывается при `text.isEmpty` (86-93).
 - **Чем проверить фикс:** новая проверка в `Tests/ImportChecks.swift`: подсказка для пары (en→ru) и для языка без рода не содержит колонки рода, и разобранные ею строки читаются `WordImport.plan` как задумано; вынести текст в `Model` рядом с `ListPrompt`
 - **Этап:** не чиним: войдёт в этап 3 (F38)
-- **Статус:** оставлена войдёт в этап 3 (F38)
+- **Статус:** закрыта `55c20b2` в этапе 3 (F38): `ListHint` в Model, проверка `checkListHint`, DECISIONS п. 95
 
 ### A-044. Клавиши P и ⇧P работают, пока открыт чат с ассистентом
 - **Место:** `Words/Features/Study/CardFace.swift:244`, `Words/Features/Study/CardFace.swift:257`, `Words/Features/Study/StudySessionView.swift:271-275`, `Words/Features/Study/StudySessionView.swift:401`

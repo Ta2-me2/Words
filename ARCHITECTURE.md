@@ -301,7 +301,8 @@ learning loop be checked without launching the application.
 `Library` is the entire document: `profiles`, `decks`, `entries`, `reviews`,
 and the `sessions` that were stopped rather than finished. A
 `LanguageProfile` is a language being learned, the language its meanings are
-written in, and the flag it is recognised by. A `Deck` is a shelf inside one
+written in (the two may be the same: English explained in English), and the flag
+it is recognised by. A `Deck` is a shelf inside one
 language, with an optional parent and an icon — a system symbol, which tints
 like every other sidebar row, or an emoji, drawn as itself. A word may sit on
 one deck or on none. Deleting a deck asks which of two things was meant: a deck
@@ -359,6 +360,13 @@ where a semicolon should be — and reports
 what it could not read instead of guessing. Nothing is added until the plan has
 been shown: how many words, which are already in the language, which lines were
 skipped.
+
+`ListHint` is the grey text in an empty A List box (and in Dictation's Your
+Sentences): example lines for English, German, French, Spanish, Italian and
+Russian, with the meanings in the profile's meanings language when that is one
+of the six and in English otherwise; any other language is shown the format
+alone. The checks read its lines with `WordImport`, so it cannot promise what the
+import would not accept.
 
 `ListPrompt` writes the instructions A List offers to copy into an AI chat: the
 format and nothing else, for the language's own names, genders and articles —
@@ -1107,6 +1115,8 @@ nobody has checked is worse than no rule.
 `Words/Bridge/` holds what the native messaging host `words-bridge` runs: the
 framing (four bytes of length, then JSON) and a handler for `hello`, `snapshot`
 `push` and `remove`, written against Foundation alone so `Tests/run.sh` can exercise it.
+`snapshot` answers with every profile that learns English, whatever language its
+meanings are in, and the extension picks the one for its own meanings language.
 The host never writes `Library.json`: it reads it with a few small `Decodable`
 types of its own and drops `.wordspack` packages and `.wordsremove` requests
 into `Inbox/` through a `.tmp` name and a rename, each named `<ms>-<uuid>`: the
