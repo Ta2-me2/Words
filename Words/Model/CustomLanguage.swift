@@ -48,4 +48,15 @@ nonisolated struct CustomLanguage: Identifiable, Codable, Hashable, Sendable {
     var isUsable: Bool {
         !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
+
+    /// The language as the row's fields now stand, or `nil` when there is
+    /// nothing to save: a blank name keeps the old one, an empty flag becomes
+    /// the white flag, and fields that match the language change nothing.
+    func edited(name newName: String, flag newFlag: String) -> CustomLanguage? {
+        let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+        var changed = self
+        if !trimmed.isEmpty { changed.name = trimmed }
+        changed.flag = newFlag.isEmpty ? "🏳️" : newFlag
+        return changed == self ? nil : changed
+    }
 }

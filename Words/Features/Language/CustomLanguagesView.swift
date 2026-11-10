@@ -114,6 +114,7 @@ private struct CustomLanguageRow: View {
 
     @State private var name: String
     @State private var flag: String
+    @FocusState private var nameFocused: Bool
 
     init(
         language: CustomLanguage,
@@ -138,7 +139,11 @@ private struct CustomLanguageRow: View {
                 TextField("Name", text: $name)
                     .textFieldStyle(.plain)
                     .labelsHidden()
+                    .focused($nameFocused)
                     .onSubmit(save)
+                    // Return is not the only way out of the field: a click
+                    // elsewhere, or "Done" on the sheet, must keep the name.
+                    .onChange(of: nameFocused) { if !nameFocused { save() } }
 
                 // Why the delete button is off, said before it is pressed
                 // rather than after.
@@ -160,18 +165,15 @@ private struct CustomLanguageRow: View {
                   ? "A language being studied cannot be deleted. Delete the language profile first."
                   : "Delete \(language.name)")
         }
+        .onDisappear(perform: save)
     }
 
     private func save() {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else {
-            name = language.name
+        guard let changed = language.edited(name: name, flag: flag) else {
+            if name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { name = language.name }
             return
         }
-        var changed = language
-        changed.name = trimmed
-        changed.flag = flag.isEmpty ? "🏳️" : flag
-        guard changed != language else { return }
+        name = changed.name
         rename(changed)
     }
 }

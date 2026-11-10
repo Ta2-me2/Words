@@ -216,6 +216,13 @@ func checkCustomLanguages() {
     check("a real language code is not", !CustomLanguage.isCustom("de"))
     check("two of them do not collide", CustomLanguage(name: "A", flag: "🅰️").id != CustomLanguage(name: "B", flag: "🅱️").id)
     check("a nameless one is not usable", !CustomLanguage(name: "  ", flag: "🏳️").isUsable)
+    let edit = CustomLanguage(name: "Sindarin", flag: "🌙")
+    check("fields that match change nothing (A-045)", edit.edited(name: "Sindarin", flag: "🌙") == nil)
+    check("a new name is trimmed and kept", edit.edited(name: "  Quenya ", flag: "🌙")?.name == "Quenya"
+              && edit.edited(name: "Quenya", flag: "🌙")?.id == edit.id)
+    check("a blank name keeps the old one", edit.edited(name: "   ", flag: "🌙") == nil
+              && edit.edited(name: "", flag: "🔥")?.name == "Sindarin")
+    check("an empty flag becomes the white flag", edit.edited(name: "Sindarin", flag: "")?.flag == "🏳️")
 
     var library = Library()
     library.upsert(made)
