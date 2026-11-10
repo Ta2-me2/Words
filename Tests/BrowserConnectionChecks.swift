@@ -71,6 +71,24 @@ func checkBrowserConnection() {
               && BrowserConnection.refresh(bridge: second, in: support) == [dia]
               && BrowserConnection.state(of: dia, bridge: second, in: support) == .connected)
 
+    // The shell script writes the same fields by hand, with a trailing newline.
+    let handWritten = """
+    {
+      "allowed_origins" : ["\(BrowserConnection.allowedOrigin)"],
+      "description" : "Words ↔ Words EX",
+      "name" : "\(BrowserConnection.hostName)",
+      "path" : "\(second.path)",
+      "type" : "stdio"
+    }
+
+    """
+    try! Data(handWritten.utf8).write(to: dia.permissionFile(in: support))
+    check("a file with the same fields and other formatting is connected (A-032)",
+          BrowserConnection.state(of: dia, bridge: second, in: support) == .connected
+              && BrowserConnection.refresh(bridge: second, in: support).isEmpty)
+    check("the same formatting with another path is still out of date",
+          BrowserConnection.state(of: dia, bridge: first, in: support) == .outOfDate(path: second.path))
+
     // MARK: Disconnecting
     let other = dia.hostsFolder(in: support).appending(path: "com.other.host.json")
     try! Data("{}".utf8).write(to: other)

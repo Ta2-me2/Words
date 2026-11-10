@@ -60,14 +60,18 @@ nonisolated enum BrowserConnection {
 
     // MARK: - The file
 
-    static func permissionFile(bridgePath: String) -> Data {
-        let object: [String: Any] = [
+    private static func permissionObject(bridgePath: String) -> [String: Any] {
+        [
             "name": hostName,
             "description": "Words ↔ Words EX",
             "path": bridgePath,
             "type": "stdio",
             "allowed_origins": [allowedOrigin],
         ]
+    }
+
+    static func permissionFile(bridgePath: String) -> Data {
+        let object = permissionObject(bridgePath: bridgePath)
         return (try? JSONSerialization.data(
             withJSONObject: object, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])) ?? Data()
     }
@@ -84,8 +88,13 @@ nonisolated enum BrowserConnection {
     static func state(of browser: Browser, bridge: URL, in support: URL = applicationSupport) -> State {
         let file = browser.permissionFile(in: support)
         guard let data = try? Data(contentsOf: file) else { return .notConnected }
-        let path = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["path"] as? String
-        return data == permissionFile(bridgePath: bridge.path) ? .connected : .outOfDate(path: path)
+        let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        // By content, not by bytes: a file written by Scripts/install-bridge.sh
+        // (same fields, other formatting) is as good as the app's own.
+        if let object, NSDictionary(dictionary: object).isEqual(to: permissionObject(bridgePath: bridge.path)) {
+            return .connected
+        }
+        return .outOfDate(path: object?["path"] as? String)
     }
 
     // MARK: - Connecting
