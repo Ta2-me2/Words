@@ -1,0 +1,11 @@
+{
+  "answers" : [
+    "Car",
+    "House",
+    "Cat",
+    "Apfel"
+  ],
+  "model" : "gemma4-e4b",
+  "passed" : 4,
+  "sees" : true
+}

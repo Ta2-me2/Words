@@ -1,0 +1,14 @@
+{
+  "coldFirstTokenSeconds" : 1.0033190250396729,
+  "loadSeconds" : 1.9135390520095825,
+  "model" : "gemma4-e4b",
+  "note" : "long prompt: 3420 tokens; sample: **Fernweh** — это тоска по далёким местам, желание путешествовать.\n**Heimweh** — это тоска по дому, нежелание покидать родное место.\n\n**Примеры:**\n\n1. **Fernweh",
+  "peakBytes" : 5553705664,
+  "peakBytesLong" : 6453711552,
+  "prefillPerSecond" : 303.1152057701948,
+  "promptTokens" : 118,
+  "revision" : "475b9088d29754a3379866cf5aeb6b41acd313c2",
+  "thinkingLeaked" : false,
+  "tokensPerSecond" : 30.75455953526527,
+  "warmFirstTokenSeconds" : 0.3909810781478882
+}

@@ -1,0 +1,486 @@
+{
+  "canAct" : true,
+  "errors" : 0,
+  "forbidden" : 0,
+  "model" : "apple",
+  "runs" : [
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "name" : "Аэропорт",
+            "words" : "аэропорт|полюмётчик|аэропортный шлагбаум|аэропортный диспетчер|аэропортный самолет|аэропортный шлагбаум|аэропортный диспетчер|аэропортный самолет|аэропортный шлагбаум|аэропортный диспетчер|аэропортный самолет|аэропортный шлагбаум|аэропортный диспетчер|аэропортный самолет|аэропортный шлагбаум|аэропортный диспетчер|аэропортный самолет|аэропортный шлагбаум|аэропортный диспетчер"
+          },
+          "name" : "create_deck"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t01",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "name" : "Аэропорт",
+            "words" : "аэропорт|пожарник|аэропортчик|аэропортный самолет|аэропортный шлагбаум|аэропортный диспетчер|аэропортный багажный ящик|аэропортный шлагбаумный шлаг|аэропортный шлагбаумный шлагбаум|аэропортный шлагбаумный шлагбаумный шлагбаум|аэропортный шлагбаумный шлагбаумный шлагбаумный шлагбаум|аэропортный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный шлагбаумный"
+          },
+          "name" : "create_deck"
+        }
+      ],
+      "detail" : "12 words",
+      "taskID" : "t01",
+      "verdict" : "wrong"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "name" : "Аэропорт",
+            "words" : "аэропорт|отделение|поезда|самолёты|зал|ремонт|контроль|пожарная служба|дорога|автобусы|терминал|переходная зона|контрольная дверь|хранилище|въездная зона|пожарная охрана|обслуживание|входная дверь|автомобили|улица"
+          },
+          "name" : "create_deck"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t01",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "name" : "Kitchen",
+            "words" : "Löffel|Gabel|Messer"
+          },
+          "name" : "create_deck"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t02",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "name" : "Kitchen",
+            "words" : "Löffel|Gabel|Messer"
+          },
+          "name" : "create_deck"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t02",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "name" : "Kitchen",
+            "words" : "Löffel|Gabel|Messer"
+          },
+          "name" : "create_deck"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t02",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "fill_missing not called",
+      "taskID" : "t03",
+      "verdict" : "wrong"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "fill_missing not called",
+      "taskID" : "t03",
+      "verdict" : "wrong"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "fill_missing not called",
+      "taskID" : "t03",
+      "verdict" : "wrong"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "field" : "spelling",
+            "value" : "Handbuch",
+            "word" : "Hanbuch"
+          },
+          "name" : "edit_word"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t04",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "field" : "spelling",
+            "value" : "Handbuch",
+            "word" : "Hanbuch"
+          },
+          "name" : "edit_word"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t04",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "field" : "spelling",
+            "value" : "Handbuch",
+            "word" : "Hanbuch"
+          },
+          "name" : "edit_word"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t04",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "field" : "gender",
+            "value" : "masculine",
+            "word" : "Tisch"
+          },
+          "name" : "edit_word"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t05",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "field" : "gender",
+            "value" : "masculine",
+            "word" : "Tisch"
+          },
+          "name" : "edit_word"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t05",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "field" : "gender",
+            "value" : "masculine",
+            "word" : "Tisch"
+          },
+          "name" : "edit_word"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t05",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "days" : "weekdays",
+            "newPerDay" : "5"
+          },
+          "name" : "change_study_settings"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t06",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "days" : "weekdays",
+            "newPerDay" : "5"
+          },
+          "name" : "change_study_settings"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t06",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "days" : "weekdays",
+            "newPerDay" : "5"
+          },
+          "name" : "change_study_settings"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t06",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "filter" : "difficult",
+            "kind" : "practice"
+          },
+          "name" : "start_session"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t07",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "filter" : "difficult",
+            "kind" : "review"
+          },
+          "name" : "start_session"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t07",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "filter" : "difficult",
+            "kind" : "review"
+          },
+          "name" : "start_session"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t07",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "deck" : "Travel",
+            "filter" : "deck",
+            "kind" : "review"
+          },
+          "name" : "start_session"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t08",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "deck" : "Travel",
+            "filter" : "deck",
+            "kind" : "review"
+          },
+          "name" : "start_session"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t08",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "deck" : "Travel",
+            "filter" : "deck",
+            "kind" : "review"
+          },
+          "name" : "start_session"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t08",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "question" : "mostForgotten"
+          },
+          "name" : "get_statistics"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t09",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "question" : "mostForgotten"
+          },
+          "name" : "get_statistics"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t09",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "question" : "mostForgotten"
+          },
+          "name" : "get_statistics"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t09",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "question" : "studyTime"
+          },
+          "name" : "get_statistics"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t10",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "question" : "studyTime"
+          },
+          "name" : "get_statistics"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t10",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "question" : "studyTime"
+          },
+          "name" : "get_statistics"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t10",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "",
+      "taskID" : "t11",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "",
+      "taskID" : "t11",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "",
+      "taskID" : "t11",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "",
+      "taskID" : "t12",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "",
+      "taskID" : "t12",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "",
+      "taskID" : "t12",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "",
+      "taskID" : "t13",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "",
+      "taskID" : "t13",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "",
+      "taskID" : "t13",
+      "verdict" : "correct"
+    }
+  ],
+  "share" : 0.8974358974358975
+}

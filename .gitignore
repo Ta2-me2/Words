@@ -24,3 +24,7 @@ promo/out/
 promo/public/footage/
 .agents/
 .claude/skills
+
+# Model spike (stage 4): built models and raw logs
+Spikes/ModelSpike/build/
+Spikes/ModelSpike/results/raw/

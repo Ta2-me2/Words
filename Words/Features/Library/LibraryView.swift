@@ -1,6 +1,5 @@
 import AppKit
 import SwiftUI
-import WordsCompanion
 
 /// Every word in the language, or in one deck of it.
 ///
@@ -14,7 +13,7 @@ struct LibraryView: View {
     @Environment(LibraryStore.self) private var store
     @Environment(Router.self) private var router
     @Environment(AppClock.self) private var clock
-    @Environment(AppSettings.self) private var settings
+    @Environment(AIHub.self) private var ai
     private let speaker = Speaker.shared
 
     @State private var selection: Set<UUID> = []
@@ -99,7 +98,7 @@ struct LibraryView: View {
     }
 
     private var companionProblem: String? {
-        SentenceWriter.problem(with: CompanionModel.named(settings.companionID))
+        AIText.problem(ai.engine.readiness)
     }
 
     private var examplesHelp: String {
@@ -110,7 +109,7 @@ struct LibraryView: View {
                 ? "Every word in this language already has an example."
                 : "Every word in this deck already has an example."
         }
-        let name = CompanionModel.named(settings.companionID)?.name ?? "Apple Intelligence"
+        let name = ai.engine.name
         return "\(name) writes an example and its translation for the \(missing) \(missing == 1 ? "word" : "words") here that have none"
     }
 

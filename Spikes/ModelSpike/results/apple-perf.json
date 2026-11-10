@@ -1,0 +1,8 @@
+{
+  "coldFirstTokenSeconds" : 2.3813170194625854,
+  "model" : "apple",
+  "note" : "characters\/s (not tokens): 338; sample: Fernweh — тоска по дальним странам. Heimweh — тоска по родной стране.\n\nПримеры:\nFernweh: Ich habe Fernweh, когда я вижу фотографии гор.\nHeimweh: Ich habe Heimwe",
+  "peakBytes" : 10306328,
+  "revision" : "",
+  "warmFirstTokenSeconds" : 0.8663700819015503
+}

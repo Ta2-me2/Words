@@ -1,5 +1,4 @@
 import SwiftUI
-import WordsCompanion
 
 /// Dictation, played with this language's own words.
 ///
@@ -12,7 +11,7 @@ struct DictationScreen: View {
     let close: () -> Void
 
     @Environment(LibraryStore.self) private var store
-    @Environment(AppSettings.self) private var settings
+    @Environment(AIHub.self) private var ai
     @Environment(AppClock.self) private var clock
 
     @State private var progress = DictationStore()
@@ -383,11 +382,9 @@ struct DictationScreen: View {
 
     // MARK: - The companion
 
-    private var companion: CompanionModel? { CompanionModel.named(settings.companionID) }
+    private var companionName: String { ai.engine.name }
 
-    private var companionName: String { companion?.name ?? "Apple Intelligence" }
-
-    private var companionReady: Bool { CardAssistant.readiness(for: companion) == .ready }
+    private var companionReady: Bool { ai.engine.readiness == .ready }
 
     // MARK: - Playing
 

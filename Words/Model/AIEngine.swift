@@ -1,0 +1,156 @@
+import Foundation
+
+/// What an engine can do beyond plain text.
+nonisolated struct AICapabilities: OptionSet, Hashable, Sendable {
+    let rawValue: Int
+    static let seesPictures = AICapabilities(rawValue: 1 << 0)
+    static let toolCalling = AICapabilities(rawValue: 1 << 1)
+}
+
+/// Which engine the learner chose. Stored as the string it always was:
+/// "apple", or a local model's id — so a choice made before this type existed
+/// is still the choice.
+nonisolated enum AIEngineChoice: Hashable, Sendable {
+    case apple
+    case local(String)
+
+    init(stored: String) {
+        self = stored == "apple" ? .apple : .local(stored)
+    }
+
+    var stored: String {
+        switch self {
+        case .apple: "apple"
+        case .local(let id): id
+        }
+    }
+}
+
+/// Whether an engine can answer at all, and if not, why.
+nonisolated enum AIReadiness: Equatable, Sendable {
+    case ready
+    /// Apple Intelligence is off in System Settings.
+    case turnedOff
+    /// The model is still being downloaded or prepared.
+    case preparing
+    /// This Mac cannot run it.
+    case unsupported
+    /// A model chosen in Settings that is not on disk; its name.
+    case notInstalled(String)
+    /// A model from an earlier version that the app no longer runs; its name.
+    case retired(String)
+}
+
+/// Why an answer failed, by kind (scenario С16) — never as a bare string, so
+/// whoever asked can decide what to do and say it in its own words.
+nonisolated enum AIFailure: Error, Equatable, Sendable {
+    case noNetwork
+    case badKey
+    case rateLimited
+    /// The model is gone; its name.
+    case modelMissing(String)
+    case contextFull
+    case unsupportedLanguage
+    /// A guardrail or a refusal.
+    case refused
+    case timeout
+    /// Anything else, as the system describes it.
+    case other(String)
+
+    /// One of every kind, for checks that must cover all of them.
+    static let examples: [AIFailure] = [
+        .noNetwork, .badKey, .rateLimited, .modelMissing("Gemma 3 4B"),
+        .contextFull, .unsupportedLanguage, .refused, .timeout, .other("Something broke."),
+    ]
+
+    /// For engines that talk over the network: Private Cloud Compute now, the
+    /// API adapters later.
+    init(urlError: URLError) {
+        switch urlError.code {
+        case .notConnectedToInternet, .networkConnectionLost, .cannotFindHost,
+             .cannotConnectToHost, .dnsLookupFailed, .internationalRoamingOff, .dataNotAllowed:
+            self = .noNetwork
+        case .timedOut:
+            self = .timeout
+        case .userAuthenticationRequired:
+            self = .badKey
+        default:
+            self = .other(urlError.localizedDescription)
+        }
+    }
+}
+
+/// One request: the text, and a picture when there is one to send.
+nonisolated struct AIPrompt: Equatable, Sendable {
+    var text: String
+    /// Image file bytes (PNG, JPEG…). Engines that cannot see never get one.
+    var image: Data?
+
+    init(text: String, image: Data? = nil) {
+        self.text = text
+        self.image = image
+    }
+}
+
+nonisolated struct AIOptions: Equatable, Sendable {
+    var temperature: Double
+    var maximumTokens: Int
+}
+
+/// A tool the model may call. Every parameter is a string for now.
+nonisolated struct AITool: Sendable {
+    nonisolated struct Parameter: Equatable, Sendable {
+        let name: String
+        let description: String
+    }
+
+    let name: String
+    let description: String
+    let parameters: [Parameter]
+    let call: @Sendable ([String: String]) async throws -> String
+}
+
+/// One conversation with an engine. It keeps its own history.
+@MainActor
+protocol AISession: AnyObject {
+    /// Starts loading the model before the first question.
+    func prewarm()
+
+    /// The answer as it arrives. Each element is the WHOLE answer so far, not
+    /// the newest piece. The stream throws only `AIFailure` or
+    /// `CancellationError`. Cancelling the task that reads it cancels the
+    /// engine's work.
+    func stream(_ prompt: AIPrompt, options: AIOptions) -> AsyncThrowingStream<String, any Error>
+}
+
+extension AISession {
+    /// The finished answer: the last element of `stream`.
+    func respond(_ prompt: AIPrompt, options: AIOptions) async throws -> String {
+        var last = ""
+        for try await text in stream(prompt, options: options) { last = text }
+        // A stream whose reader was cancelled ends quietly, not with an error;
+        // what it holds is half an answer nobody asked to keep.
+        try Task.checkCancellation()
+        return last
+    }
+}
+
+/// Whoever answers: Apple Intelligence, a model on this Mac, later an API.
+@MainActor
+protocol AIEngine: AnyObject {
+    var choice: AIEngineChoice { get }
+    /// "Apple Intelligence", "Gemma 3 4B".
+    var name: String { get }
+    /// Where the answer is worked out: "on this Mac", "Private Cloud Compute".
+    var place: String { get }
+    /// Whether what is asked leaves this Mac.
+    var isCloud: Bool { get }
+    var capabilities: AICapabilities { get }
+    /// Worked out each time it is read: Apple Intelligence can be turned on,
+    /// a model can be installed, while the app runs.
+    var readiness: AIReadiness { get }
+
+    func makeSession(instructions: String, tools: [AITool]) -> any AISession
+    /// Lets go of the model's memory until it is asked again.
+    func unload() async
+}

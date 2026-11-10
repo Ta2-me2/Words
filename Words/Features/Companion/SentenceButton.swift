@@ -1,5 +1,4 @@
 import SwiftUI
-import WordsCompanion
 
 /// The button that asks the companion for an example sentence for one word.
 ///
@@ -23,14 +22,13 @@ struct SentenceButton: View {
     let writer: SentenceWriter
     let filled: (String, String) -> Void
 
-    @Environment(AppSettings.self) private var settings
+    @Environment(AIHub.self) private var ai
 
-    private var companion: CompanionModel? { CompanionModel.named(settings.companionID) }
-    private var companionName: String { companion?.name ?? "Apple Intelligence" }
+    private var companionName: String { ai.engine.name }
 
     /// Why it cannot be asked: no companion to ask, or no word to ask about.
     private var problem: String? {
-        if let problem = SentenceWriter.problem(with: companion) { return problem }
+        if let problem = AIText.problem(ai.engine.readiness) { return problem }
         if word.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             return "Type the word first."
         }
@@ -53,7 +51,7 @@ struct SentenceButton: View {
             Button {
                 writer.write(
                     key, word: word, meaning: meaning,
-                    for: profile, companion: companion, filled: filled
+                    for: profile, engine: ai.engine, filled: filled
                 )
             } label: {
                 if showsTitle {

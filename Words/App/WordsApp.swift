@@ -8,7 +8,8 @@ struct WordsApp: App {
     @State private var router = Router()
     @State private var settings = AppSettings()
     @State private var clock = AppClock()
-    @State private var installer = CompanionInstaller()
+    @State private var installer = CompanionInstaller(folder: LibraryLocation.modelsURL, transport: .live)
+    @State private var ai = AIHub.live(modelsFolder: LibraryLocation.modelsURL)
 
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
@@ -20,6 +21,7 @@ struct WordsApp: App {
                 .environment(settings)
                 .environment(clock)
                 .environment(installer)
+                .environment(ai)
                 .frame(
                     minWidth: Metrics.windowMinWidth,
                     minHeight: Metrics.windowMinHeight
@@ -44,6 +46,7 @@ struct WordsApp: App {
             SettingsView()
                 .environment(settings)
                 .environment(installer)
+                .environment(ai)
         }
     }
 }

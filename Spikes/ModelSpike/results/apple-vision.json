@@ -1,0 +1,11 @@
+{
+  "answers" : [
+    "Car",
+    "House",
+    "Cat",
+    "Apfel"
+  ],
+  "model" : "apple",
+  "passed" : 4,
+  "sees" : true
+}

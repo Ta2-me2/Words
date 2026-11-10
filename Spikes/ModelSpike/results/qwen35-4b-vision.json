@@ -1,0 +1,11 @@
+{
+  "answers" : [
+    "Car",
+    "house",
+    "cat",
+    "apa"
+  ],
+  "model" : "qwen35-4b",
+  "passed" : 3,
+  "sees" : true
+}

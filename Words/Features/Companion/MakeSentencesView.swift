@@ -1,5 +1,4 @@
 import SwiftUI
-import WordsCompanion
 
 /// Asking the companion to write an example for every word that has none.
 ///
@@ -20,15 +19,14 @@ struct MakeSentencesView: View {
     var only: Set<UUID>?
 
     @Environment(LibraryStore.self) private var store
-    @Environment(AppSettings.self) private var settings
+    @Environment(AIHub.self) private var ai
     @Environment(\.dismiss) private var dismiss
 
     @State private var maker = SentenceMaker()
     @State private var limit = 20
     @State private var saved: Int?
 
-    private var companion: CompanionModel? { CompanionModel.named(settings.companionID) }
-    private var companionName: String { companion?.name ?? "Apple Intelligence" }
+    private var companionName: String { ai.engine.name }
 
     private var candidates: [Entry] {
         let waiting = store.library.entriesWithoutExamples(in: profile.id, deckID: deckID)
@@ -150,7 +148,7 @@ struct MakeSentencesView: View {
                         Text(why)
                             .font(.caption)
                             .foregroundStyle(Palette.warning)
-                        Button("Try Again") { maker.retry(line.id, for: profile, companion: companion) }
+                        Button("Try Again") { maker.retry(line.id, for: profile, engine: ai.engine) }
                             .buttonStyle(.link)
                             .disabled(maker.isRunning)
                     }
@@ -203,7 +201,7 @@ struct MakeSentencesView: View {
                 Button("Stop") { maker.stop() }
             } else if maker.canContinue {
                 Button("Discard") { dismiss() }
-                Button("Continue") { maker.start(for: profile, companion: companion) }
+                Button("Continue") { maker.start(for: profile, engine: ai.engine) }
                     .keyboardShortcut(.defaultAction)
                 if !maker.usable.isEmpty {
                     Button("Save \(maker.usable.count) to Library") { save() }
@@ -228,7 +226,7 @@ struct MakeSentencesView: View {
 
     private func begin() {
         maker.prepare(Array(candidates.prefix(limit)))
-        maker.start(for: profile, companion: companion)
+        maker.start(for: profile, engine: ai.engine)
     }
 
     private func save() {

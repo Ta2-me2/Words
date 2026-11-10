@@ -1,7 +1,5 @@
 import Foundation
-import FoundationModels
 import Observation
-import WordsCompanion
 
 /// Asking the companion for one example sentence.
 ///
@@ -31,6 +29,10 @@ final class SentenceWriter {
 
     private(set) var state: State = .idle
 
+    /// The kind of the last failure, if the last attempt failed in the engine
+    /// rather than in what came back.
+    private(set) var lastFailure: AIFailure?
+
     @ObservationIgnored private var work: Task<Void, Never>?
 
     var isWriting: Bool {
@@ -56,6 +58,7 @@ final class SentenceWriter {
     /// Forgets what was said about the last attempt, for when the word it was
     /// about has been typed over.
     func forget() {
+        lastFailure = nil
         guard case .refused = state else { return }
         state = .idle
     }
@@ -72,16 +75,22 @@ final class SentenceWriter {
         word: String,
         meaning: String,
         for profile: LanguageProfile,
-        companion: CompanionModel?,
+        engine: any AIEngine,
         filled: @escaping (String, String) -> Void
     ) {
         let word = word.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !isWriting, !word.isEmpty else { return }
+        lastFailure = nil
+        // An engine that cannot answer is said so at once, with nothing asked.
+        if let problem = AIText.problem(engine.readiness) {
+            state = .refused(key, problem)
+            return
+        }
         state = .writing(key)
 
         work = Task { [weak self] in
             do {
-                let session = try Self.session(for: profile, companion: companion)
+                let session = Self.session(for: profile, engine: engine)
                 let made = try await Self.make(word: word, meaning: meaning, with: session)
                 guard let self, !Task.isCancelled else { return }
                 filled(made.sentence, made.translation)
@@ -89,6 +98,7 @@ final class SentenceWriter {
             } catch is CancellationError {
                 self?.state = .idle
             } catch {
+                self?.lastFailure = error as? AIFailure
                 self?.state = .refused(key, Self.reason(for: error, word: word))
             }
         }
@@ -97,6 +107,7 @@ final class SentenceWriter {
     /// Lets go of a request in flight. Whatever the model does with it
     /// afterwards is its own business; none of it reaches the field.
     func cancel() {
+        lastFailure = nil
         work?.cancel()
         work = nil
         state = .idle
@@ -104,17 +115,10 @@ final class SentenceWriter {
 
     // MARK: - The model
 
-    /// A session with whichever companion was chosen in Settings, told how to
+    /// A session with whichever engine was chosen in Settings, told how to
     /// write an example for this language pair.
-    static func session(for profile: LanguageProfile, companion: CompanionModel?) throws -> LanguageModelSession {
-        let instructions = SentencePrompt.instructions(for: profile)
-        if let companion, #available(macOS 27, *) {
-            return LanguageModelSession(
-                model: CompanionStore.languageModel(for: companion),
-                instructions: instructions
-            )
-        }
-        return LanguageModelSession(instructions: instructions)
+    static func session(for profile: LanguageProfile, engine: any AIEngine) -> any AISession {
+        engine.makeSession(instructions: SentencePrompt.instructions(for: profile), tools: [])
     }
 
     /// One sentence, asked for and read, or `SentenceError` if what came back
@@ -122,21 +126,17 @@ final class SentenceWriter {
     static func make(
         word: String,
         meaning: String,
-        with session: LanguageModelSession
+        with session: any AISession
     ) async throws -> (sentence: String, translation: String) {
-        var options = GenerationOptions()
-        // Low: an example sentence is wanted correct, not interesting.
-        options.temperature = 0.3
-        // Two short lines is the whole answer. A model that has started
-        // rambling is stopped here rather than read and refused — and a
-        // runaway answer on a Mac costs the learner the wait.
-        options.maximumResponseTokens = 200
-
-        let response = try await session.respond(
-            to: SentencePrompt.ask(word: word, meaning: meaning),
-            options: options
+        // Low temperature: an example sentence is wanted correct, not
+        // interesting. Two short lines is the whole answer, so 200 tokens: a
+        // model that has started rambling is stopped here rather than read
+        // and refused — and a runaway answer on a Mac costs the learner the wait.
+        let answer = try await session.respond(
+            AIPrompt(text: SentencePrompt.ask(word: word, meaning: meaning)),
+            options: AIOptions(temperature: 0.3, maximumTokens: 200)
         )
-        guard let made = SentencePrompt.read(response.content, word: word) else {
+        guard let made = SentencePrompt.read(answer, word: word) else {
             throw SentenceError(reason: "What came back wasn’t a sentence using “\(word)”.")
         }
         return made
@@ -145,39 +145,8 @@ final class SentenceWriter {
     /// What went wrong, said in a line that fits beside a field.
     static func reason(for error: any Error, word: String) -> String {
         if let error = error as? SentenceError { return error.reason }
-        if #available(macOS 27, *), let error = error as? LanguageModelError {
-            switch error {
-            case .unsupportedLanguageOrLocale:
-                return "This companion doesn’t write that language yet."
-            case .guardrailViolation, .refusal:
-                return "The companion wouldn’t write a sentence for “\(word)”."
-            case .rateLimited:
-                return "Too many at once — wait a moment and try again."
-            case .timeout:
-                return "It took too long. Try again."
-            default:
-                return error.localizedDescription
-            }
-        }
+        if let failure = error as? AIFailure { return AIText.sentenceProblem(failure, word: word) }
         return error.localizedDescription
-    }
-
-    /// Whether the companion chosen in Settings can be asked at all, and what
-    /// to say when it cannot. Four screens ask this now, and somebody looking
-    /// at a dimmed button is owed the same answer in each.
-    static func problem(with companion: CompanionModel?) -> String? {
-        switch CardAssistant.readiness(for: companion) {
-        case .ready:
-            nil
-        case .turnedOff:
-            "Apple Intelligence is turned off. Turn it on in System Settings, or install a companion in Settings."
-        case .preparing:
-            "Apple Intelligence is still getting ready on this Mac. Try again in a few minutes."
-        case .unsupported:
-            "This Mac can’t run the companion."
-        case .notInstalled(let name):
-            "\(name) isn’t installed. Install it in Settings, or choose Apple Intelligence there."
-        }
     }
 }
 

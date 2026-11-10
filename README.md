@@ -111,9 +111,9 @@ The small sphere beside a card opens a conversation about the word you are learn
 Choose a model in Settings:
 
 - **Apple Intelligence** — uses the built-in model on a supported Mac, with no separate model download. It does not speak Russian yet.
-- **Gemma 3 4B** — an optional download of approximately 3 GB, running locally through [MLX](https://github.com/ml-explore/mlx-swift-lm), with multilingual support and the ability to read a card's picture.
+- **Local models** — Qwen3.5-2B, Gemma 4 E4B, Qwen3.5-4B and Qwen3.5-9B: optional downloads of 1.7 to 6 GB, running locally through [MLX](https://github.com/ml-explore/mlx-swift-lm). Settings recommends the one that suits your Mac's memory and says why another is not offered.
 
-Conversations are processed on your Mac. Installing Gemma downloads the model from Hugging Face and requires accepting Google's [Gemma Terms of Use](https://ai.google.dev/gemma/terms).
+Conversations are processed on your Mac. Installing a model downloads it from Hugging Face; its licence (Apache-2.0) is shown first.
 
 <p align="center">
   <img src="docs/screenshots/companion.png" width="92%" alt="Local AI companion offering hints and explanations about the current card" />

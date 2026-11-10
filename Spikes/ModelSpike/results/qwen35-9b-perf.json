@@ -1,0 +1,14 @@
+{
+  "coldFirstTokenSeconds" : 1.2507920265197754,
+  "loadSeconds" : 2.0889370441436768,
+  "model" : "qwen35-9b",
+  "note" : "long prompt: 3429 tokens; sample: **Fernweh** — это тоска по далеким странам, желание уехать в путешествие.\n*   *Пример:* Ich habe **Fernweh**, weil ich immer neue Länder besuchen möchte. (У мен",
+  "peakBytes" : 7145428320,
+  "peakBytesLong" : 8287720800,
+  "prefillPerSecond" : 74.7283745746627,
+  "promptTokens" : 128,
+  "revision" : "8b2b98c00a6b4d291155e4890773ca8f769aee53",
+  "thinkingLeaked" : false,
+  "tokensPerSecond" : 17.61218750792761,
+  "warmFirstTokenSeconds" : 1.7172820568084717
+}

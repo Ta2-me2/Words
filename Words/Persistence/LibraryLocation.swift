@@ -43,6 +43,14 @@ nonisolated enum LibraryLocation {
     /// `PackageInbox`.
     static let inboxFolder = "Inbox"
 
+    /// The on-device models. Inside the data folder, so a throwaway library
+    /// (`WORDS_DATA_FOLDER`) keeps its models apart too.
+    static let modelsFolder = "Models"
+
+    static var modelsURL: URL {
+        folder.appending(path: modelsFolder, directoryHint: .isDirectory)
+    }
+
     /// Packages from the browser that could not be read, kept for looking at.
     static let failedFolder = "Failed"
 

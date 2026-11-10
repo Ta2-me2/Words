@@ -88,7 +88,7 @@ struct AssistantButton: View {
 /// The small window the assistant talks in.
 struct AssistantPanel: View {
     let assistant: CardAssistant
-    let readiness: CardAssistant.Readiness
+    let readiness: AIReadiness
 
     @State private var draft = ""
     @FocusState private var isTyping: Bool
@@ -120,6 +120,13 @@ struct AssistantPanel: View {
                     title: "Not available on this Mac",
                     message: "This Mac can’t run the companion.",
                     opensSettings: false
+                )
+            case .retired(let name):
+                unavailable(
+                    title: "\(name) is no longer supported",
+                    message: "Choose a new model in Settings, or Apple Intelligence there.",
+                    opensSettings: false,
+                    opensAppSettings: true
                 )
             case .notInstalled(let name):
                 unavailable(

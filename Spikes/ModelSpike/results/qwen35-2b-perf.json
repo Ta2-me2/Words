@@ -1,0 +1,14 @@
+{
+  "coldFirstTokenSeconds" : 0.7905910015106201,
+  "loadSeconds" : 1.042382001876831,
+  "model" : "qwen35-2b",
+  "note" : "long prompt: 3429 tokens; sample: **Разница:**\n*   **Heimweh** — это тоска по родному дому, когда человек находится вдали от дома.\n*   **Fernweh** — это тоска по странам, которые находятся далек",
+  "peakBytes" : 2343520584,
+  "peakBytesLong" : 3399960904,
+  "prefillPerSecond" : 534.0096880912073,
+  "promptTokens" : 128,
+  "revision" : "674aaa7240b91e8012fcad5d791b7dfe5ba90207",
+  "thinkingLeaked" : false,
+  "tokensPerSecond" : 66.7243417965161,
+  "warmFirstTokenSeconds" : 0.2412409782409668
+}

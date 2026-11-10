@@ -1,5 +1,4 @@
 import SwiftUI
-import WordsCompanion
 
 /// The review itself: one word at a time, its meaning on request, and four
 /// answers.
@@ -13,7 +12,7 @@ struct StudySessionView: View {
 
     @Environment(LibraryStore.self) private var store
     @Environment(AppClock.self) private var clock
-    @Environment(AppSettings.self) private var settings
+    @Environment(AIHub.self) private var ai
     private let speaker = Speaker.shared
     @Environment(\.dismiss) private var dismiss
 
@@ -33,7 +32,7 @@ struct StudySessionView: View {
     /// for one. It belongs to that card and goes when the card does.
     @State private var assistant: CardAssistant?
     @State private var isAsking = false
-    @State private var assistantReadiness: CardAssistant.Readiness?
+    @State private var assistantReadiness: AIReadiness?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -63,9 +62,10 @@ struct StudySessionView: View {
             clock.refresh()
             // An installed model holds gigabytes while it is loaded; the
             // sitting is over, so it can be let go of until the next question.
+            let engine = ai.engine
             Task {
                 await store.saveNow()
-                await CompanionStore.unload()
+                await engine.unload()
             }
         }
         // Both of these are opened from the card itself rather than routed
@@ -254,7 +254,7 @@ struct StudySessionView: View {
                         }
                     }
                 }
-                .task { assistantReadiness = CardAssistant.readiness(for: companion) }
+                .task { assistantReadiness = ai.engine.readiness }
 
                 answers(session)
             }
@@ -275,9 +275,11 @@ struct StudySessionView: View {
     }
 
     private func openAssistant(for entry: Entry, in session: StudySession) {
-        assistantReadiness = CardAssistant.readiness(for: companion)
-        if assistant?.entryID != entry.id {
-            let picture = PictureCache.image(for: entry.picture, store: store)
+        assistantReadiness = ai.engine.readiness
+        // A conversation is with the engine it began with; another choice in
+        // Settings starts a fresh one.
+        if assistant?.entryID != entry.id || assistant?.engine !== ai.engine {
+            let picture = entry.picture.flatMap { try? Data(contentsOf: store.mediaURL(for: $0.file)) }
             assistant = CardAssistant(
                 entryID: entry.id,
                 learner: learnerBrief(),
@@ -285,15 +287,10 @@ struct StudySessionView: View {
                 picture: picture,
                 library: libraryFacts(),
                 languageCodes: [profile.learningCode, profile.nativeCode],
-                companion: companion
+                engine: ai.engine
             )
         }
         isAsking.toggle()
-    }
-
-    /// The model the learner chose in Settings, or `nil` for Apple's own.
-    private var companion: CompanionModel? {
-        CompanionModel.named(settings.companionID)
     }
 
     private func learnerBrief() -> LearnerBrief {

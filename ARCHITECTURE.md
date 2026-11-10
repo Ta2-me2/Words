@@ -289,8 +289,9 @@ Packages/
   WordsCompanion/ Installing and running a language model on this Mac (MLX)
 ```
 
-The dependency direction is one way: `Features` and `App` know about
-`Persistence`, `Persistence` knows about `Anki`, `Exchange`, `Model` and
+The dependency direction is one way: `Features` and `App` know about `AI`
+(the engines that answer, and which one is chosen) and `Persistence`; `AI` knows
+about `Model`; `Persistence` knows about `Anki`, `Exchange`, `Model` and
 `Scheduling`, and `Model` and `Scheduling` know about nothing but Foundation and the Swift standard library (`Synchronization` included) — no windows, no platform services.
 `Anki` and `Exchange` add only what macOS ships — SQLite and the Compression
 framework. That is what lets the whole
@@ -721,10 +722,38 @@ PencilKit writes to preferences on the way, and a command-line binary traps.
 That is why the drawing lives in `Features` and nothing below it knows about
 PencilKit at all — the checks below run as a command-line binary.
 
+### The AI layer
+
+Everything that asks a model — the card assistant, the example-sentence button
+in Add Words, A List, the Library and the dictation game — asks an `AIEngine`
+and does not know who answers. The protocol and its plain types live in
+`Model` (`AIEngine.swift`): an `AISession` keeps one conversation and
+`stream`s the answer as the whole text so far; a cancelled reader cancels the
+engine's work; a picture is the bytes of a file, given only to an engine whose
+`capabilities` include `seesPictures`; tools take string parameters. The
+adapters live in `Words/AI`: `AppleEngine` (the model on the Mac, or Private
+Cloud Compute where the app has it), `LocalModelEngine` (a model installed in
+Settings, run by MLX) and the `FoundationModelsSession` both share, because
+both are a Foundation Models `LanguageModel`.
+
+- **Failures are kinds.** An answer fails with an `AIFailure` (offline, bad
+  key, rate limit, model missing, context full, unsupported language, refusal,
+  time-out, other) and the words for each are `AIText`'s, so every screen says
+  the same thing.
+- **One place chooses.** `AIHub` holds the chosen engine, keeps the choice in
+  `UserDefaults` under the old `companion` key, and lets go of the engine it
+  replaces. Nothing moves to another engine on its own, ever: a failure stays
+  a failure until the learner chooses (scenario С16) — otherwise words could
+  leave for the cloud unasked. A model id the catalogue no longer has stays
+  chosen and reads "not installed".
+- **Checked without a model.** `Tests/FakeAIEngine.swift` answers from a
+  script — pieces, a failure, a hang — so streaming, stopping, every failure
+  kind and the no-switching rule are checked in `Tests/run.sh`.
+
 ### The card assistant
 
 Beside every card in a sitting is a small sphere of moving colour that opens a
-conversation about that card, through the Foundation Models framework.
+conversation about that card, through the AI layer.
 `CardAssistant` holds one conversation for one card and goes when the card does;
 `AssistantText` writes everything the model is told, and the checks read it
 without the model. What the conversation holds lives in `AssistantConversation`
@@ -732,16 +761,18 @@ without the model. What the conversation holds lives in `AssistantConversation`
 for a turn that Start Over has since ended changes nothing — checked without a
 model.
 
-- **Which model.** Whichever the learner chose in Settings — Apple's, or one
-  they installed (below). Private Cloud Compute — Apple's larger model with a
-  longer memory, reasoning and pictures, at no cost to the app — is a managed
-  entitlement Apple grants to developers in the App Store Small Business
-  Program; the app uses it when it is signed with
+- **Which model.** The `AIEngine` that `AIHub` hands it (above): Apple's, or one
+  the learner installed (below). `CardAssistant` streams from an `AISession`
+  and keeps the kind of the last failure (`failure`), which is what Wordy's
+  "error" state and "answer with another AI" will read. Private Cloud Compute —
+  Apple's larger model with a longer memory, reasoning and pictures — is a
+  managed entitlement Apple grants to developers in the App Store Small Business
+  Program; `AppleEngine` uses it when the app is signed with
   `com.apple.developer.private-cloud-compute` and the service is ready, and
-  every request fails without it, so nothing else ever tries. The choice is one
-  line in `CardAssistant.currentSession()`, because every model reached this way
-  is a `LanguageModel`: the instructions, the card, the safeguards and the
-  window above them do not know which one is answering.
+  every request fails without it, so nothing else ever tries. The instructions,
+  the card, the safeguards and the window above them do not know which engine
+  is answering. An engine that cannot see pictures is given the card as text
+  and is not told it has a picture.
 - **What it is told.** The instructions (the app's own words only): the
   languages, the size of the library, words known well, the streak, whether the
   sitting counts, and how to answer. The card (in the prompt, because its text
@@ -757,9 +788,9 @@ model.
   Told to reply in the learner's language, it answered Russian in English; the
   app now names the language, found with `NLLanguageRecognizer` and leaning to
   the learner's own languages when a short Russian question reads as
-  Ukrainian. Given a library search tool, it did not call it for Russian
+  Ukrainian. Given a library search tool (an `AITool`), it did not call it for Russian
   questions and invented the library's contents — so the tool is given only
-  to the cloud model, words a question names are looked up by the app and
+  to an engine in the cloud that can call tools, words a question names are looked up by the app and
   stated as facts, and the app itself shows "In your library: …" under the
   question, whatever the answer says.
 - **Keys.** While the assistant is open the card's own shortcuts are off: a
@@ -777,33 +808,45 @@ model.
 Words › Settings… (⌘,) has two tabs: General, and AI Companion — which model
 answers beside the cards, and installing the ones that run here. Settings is its
 own scene in `WordsApp`, so `SettingsLink` works from inside a sitting; the
-choice is one string in `AppSettings.companionID`, `"apple"` or a model's id.
+choice is one string, `"apple"` or a model's id, kept by `AIHub` (below). The
+AI tab lists Apple Intelligence, then the local models in one block grouped by
+class of power (`LocalModel.Tier`), each with its maker's logo, marks for what
+it can do (a popover explains each), its licence and size; a model the Mac
+cannot take is dimmed with a gauge of what the Mac has against what is needed
+(`AIText.shortage`), and Gemma 3 from 1.x appears in a block of its own while its
+folder is on the disk.
 
 `Packages/WordsCompanion` keeps the machine-learning half at arm's length: the
-app target sees a catalogue, a folder and a factory, and nothing of MLX. Inside
-it, `CompanionModel` is what is offered — for now one, Gemma 3 4B, quantised to
-four bits by mlx-community, 3.03 GB, which sees pictures — and `CompanionStore`
-does the three things a model needs:
+app target sees a description of weights (`ModelWeights`) and a factory, and
+nothing of MLX. The catalogue itself is in the app, in `Model`, so that it can
+be checked without MLX: `LocalModel` lists the four models (Qwen3.5-2B, Gemma 4
+E4B, Qwen3.5-4B, Qwen3.5-9B; each pinned to a commit, with its size, its peak
+memory, what it can do and its licence), and `ModelAdvice` picks one by the
+Mac's memory and says why another is not offered (memory first, then free
+space: the size still to come plus 2 GB). `CompanionStore` does three things:
 
-- **Getting it.** `HubClient.downloadSnapshot` fetches the weights from Hugging
-  Face straight into `~/Library/Application Support/Words/Models`, a `HubCache`
-  of the app's own rather than the one in the home folder, so removing it is
-  removing a folder. Only `*.safetensors`, `*.json` and `*.jinja` are asked
-  for; nothing else in the repository is wanted. A stopped download keeps what
-  arrived and carries on from there, which is what makes three gigabytes over a
-  hotel connection survivable. `CompanionInstaller` lives as long as the app,
-  not as long as the window: closing Settings does not throw a download away.
-- **Running it.** `CompanionStore.languageModel(for:)` returns an
-  `MLXLanguageModel`, which *is* a `FoundationModels.LanguageModel` — the same
-  `LanguageModelSession` as Apple's, so prompts, streaming, the picture and
-  every safeguard above are untouched. It is loaded from the folder on disk
-  rather than by name, so nothing reaches the network at answer time, and the
-  registry's configuration is kept for its end-of-turn tokens, which Gemma
-  needs to know when to stop.
-- **Letting go of it.** Four bits times four billion is about 2.5 GB of unified
-  memory, held for as long as the weights are loaded. The end of a sitting
-  unloads them (`CompanionStore.unload()`); the next question loads them again,
-  which is a few seconds once.
+- **Getting it.** `HubClient.downloadSnapshot` fetches the pinned revision from
+  Hugging Face into `Models/` inside the data folder (so `WORDS_DATA_FOLDER`
+  moves it too), a `HubCache` of the app's own, so removing a model is removing
+  a folder. Only `*.safetensors`, `*.json` and `*.jinja` are asked for. A stopped
+  download keeps what arrived and carries on from there. A model counts as
+  installed only when `ModelFolder` has written the `.words-installed` marker
+  (holding the revision) after a download that finished with a configuration
+  and weights in it; anything less is *partial*: it resumes, or is removed.
+  `CompanionInstaller` lives as long as the app, not as long as the window, and
+  gets its network from a `ModelTransport`, so resuming is checked with a fake.
+  Gemma 3 4B from 1.x is not in the catalogue; `ModelFolder.legacyBytes` finds
+  its folder, and a stored choice of it reads as `AIReadiness.retired`.
+- **Running it.** `CompanionStore.languageModel(_:cacheDirectory:folder:)`
+  returns an `MLXLanguageModel`, which *is* a `FoundationModels.LanguageModel` —
+  the same `LanguageModelSession` as Apple's, so prompts, streaming, the picture
+  and every safeguard above are untouched. It is loaded from the installed
+  snapshot rather than by name, so nothing reaches the network at answer time;
+  the stop tokens come from the catalogue.
+- **Letting go of it.** A model holds gigabytes of unified memory for as long as
+  its weights are loaded. The end of a sitting unloads them
+  (`CompanionStore.unload()`); the next question loads them again, which is a
+  few seconds once.
 
 The licence is the learner's to accept, not the app's: installing asks, names
 Google and the Gemma Terms of Use, and offers to open them first. Ollama is not
@@ -1014,6 +1057,18 @@ Library's area is under about 800 points, hiding and showing the sidebar makes
 the toolbar's search field collapse into a button for a frame or two mid-
 animation. It happens with nothing but the search field in the toolbar, so it is
 `NSSearchToolbarItem` itself; a wider window does not do it.
+
+### Measuring models: `Spikes/ModelSpike`
+
+Which local models the app offers was decided from measurements, not
+reputation. `Spikes/ModelSpike` is a small standalone Swift package (not part of
+the app target or of `Tests/run.sh`) that downloads a model, loads it the way
+the app does, and records speed, peak memory, whether it reads a picture, and
+how reliably it calls tools for the actions Wordy may take. Apple Intelligence
+goes through the same session API. Its scoring and thresholds live in a
+Foundation-only `SpikeCore` with its own `check.sh`; results are JSON in
+`results/`. To measure another Mac, build with `xcodebuild` (Release) and run
+`run-all.sh`; see its README.
 
 ## Checks
 

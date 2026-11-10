@@ -1,21 +1,16 @@
-import AppKit
-import FoundationModels
+import Foundation
 import NaturalLanguage
 import Observation
-import Security
-import WordsCompanion
 
-/// A conversation about one card, with the companion the learner chose.
+/// A conversation about one card, with the engine the learner chose.
 ///
-/// Apple's own model by default, on the Mac. An app that has been granted
-/// Private Cloud Compute — Apple's larger model, run on Apple's servers under
-/// the same privacy promise — uses that instead. Or a model the learner
-/// installed in Settings, such as Gemma, run by MLX on this Mac. All three are
-/// a `LanguageModel` to a Foundation Models session, so the conversation, the
-/// prompts and every rule in them are the same whichever answers.
+/// Which engine that is — Apple's model, a model installed in Settings, later
+/// an API — is `AIHub`'s to say and not this class's to know: the
+/// conversation, the prompts and every rule in them are the same whichever
+/// answers, and what goes wrong comes back as a kind (`AIFailure`).
 ///
 /// One conversation belongs to one card. The card is given with the first
-/// question, its picture with it when the model can see pictures, and what
+/// question, its picture with it when the engine can see pictures, and what
 /// changes on screen afterwards — the card being turned over — is said when
 /// it happens.
 @Observable
@@ -23,35 +18,23 @@ final class CardAssistant {
 
     typealias Message = AssistantConversation.Message
 
-    /// Whether the chosen companion can answer on this Mac, and if not, why.
-    enum Readiness: Equatable {
-        case ready
-        /// Apple Intelligence is off in System Settings.
-        case turnedOff
-        /// The model is still being downloaded or prepared.
-        case preparing
-        /// This Mac cannot run it.
-        case unsupported
-        /// A model chosen in Settings that is not on disk.
-        case notInstalled(String)
-    }
-
     let entryID: UUID
     private(set) var card: CardBrief
     private(set) var conversation = AssistantConversation()
     var messages: [Message] { conversation.messages }
     var isResponding: Bool { conversation.isResponding }
 
-    /// Whether the answers come from Private Cloud Compute.
-    let usesCloud: Bool
+    let engine: any AIEngine
 
-    /// The model installed on this Mac that answers, or `nil` for Apple's.
-    let companion: CompanionModel?
+    /// The kind of the last failure, for Wordy's "error" state and for
+    /// "answer with another AI". Cleared by a new question and by Start Over.
+    private(set) var failure: AIFailure?
 
     @ObservationIgnored private let learner: LearnerBrief
-    @ObservationIgnored private let picture: NSImage?
+    /// The card's picture, only if the engine can look at it.
+    @ObservationIgnored private let picture: Data?
     @ObservationIgnored private let library: [WordFact]
-    @ObservationIgnored private var session: LanguageModelSession?
+    @ObservationIgnored private var session: (any AISession)?
     @ObservationIgnored private var task: Task<Void, Never>?
     /// Whether the model has been shown the card, and which way up.
     @ObservationIgnored private var toldCard: CardBrief?
@@ -66,52 +49,33 @@ final class CardAssistant {
         entryID: UUID,
         learner: LearnerBrief,
         card: CardBrief,
-        picture: NSImage?,
+        picture: Data?,
         library: [WordFact],
         languageCodes: [String] = [],
-        companion: CompanionModel? = nil
+        engine: any AIEngine
     ) {
         self.entryID = entryID
         let preferred = Locale.preferredLanguages.compactMap { Locale(identifier: $0).language.languageCode?.identifier }
         self.expectedLanguages = Set(preferred + languageCodes + ["en"])
         self.learner = learner
-        self.card = card
-        self.picture = picture
         self.library = library
-        self.companion = companion
-        self.usesCloud = companion == nil && Self.canUseCloud
+        self.engine = engine
+        // An engine that cannot see works from the card's text and is not
+        // told about a picture it will never get.
+        let sees = engine.capabilities.contains(.seesPictures)
+        self.picture = sees ? picture : nil
+        var card = card
+        card.hasPicture = card.hasPicture && sees && picture != nil
+        self.card = card
     }
 
-    /// Whether this Mac can run a model installed in Settings: the bridge from
-    /// MLX to a Foundation Models session needs macOS 27.
-    static var canRunLocalModels: Bool {
-        if #available(macOS 27, *) { return true }
-        return false
-    }
+    var readiness: AIReadiness { engine.readiness }
 
-    static func readiness(for companion: CompanionModel?) -> Readiness {
-        if let companion {
-            guard canRunLocalModels else { return .unsupported }
-            return CompanionStore.isInstalled(companion) ? .ready : .notInstalled(companion.name)
-        }
-        switch SystemLanguageModel.default.availability {
-        case .available: return .ready
-        case .unavailable(.appleIntelligenceNotEnabled): return .turnedOff
-        case .unavailable(.modelNotReady): return .preparing
-        case .unavailable: return .unsupported
-        }
-    }
-
-    /// The name the panel gives the model: "Gemma 3 4B", "Apple Intelligence".
-    var modelName: String {
-        companion?.name ?? "Apple Intelligence"
-    }
+    /// The name the panel gives the engine: "Gemma 3 4B", "Apple Intelligence".
+    var modelName: String { engine.name }
 
     /// Where the answers are worked out.
-    var sourceLabel: String {
-        if usesCloud { return "Apple Intelligence · Private Cloud Compute" }
-        return "\(modelName) · on this Mac"
-    }
+    var sourceLabel: String { "\(engine.name) · \(engine.place)" }
 
     var suggestions: [String] {
         AssistantText.suggestions(for: card)
@@ -125,7 +89,7 @@ final class CardAssistant {
     /// Starts loading the model before the first question, so the first answer
     /// does not also pay for that.
     func prewarm() {
-        guard Self.readiness(for: companion) == .ready else { return }
+        guard engine.readiness == .ready else { return }
         currentSession().prewarm()
     }
 
@@ -135,6 +99,7 @@ final class CardAssistant {
               let turn = conversation.begin(text, libraryWords: AssistantText.mentionedWords(in: text, library: library))
         else { return }
 
+        failure = nil
         task = Task { [weak self] in
             await self?.answer(text, turn: turn, retrying: true)
             self?.conversation.finish(turn: turn)
@@ -151,35 +116,23 @@ final class CardAssistant {
         conversation.startOver()
         session = nil
         toldCard = nil
+        failure = nil
     }
 
     // MARK: - Answering
 
     private func answer(_ question: String, turn: Int, retrying: Bool) async {
         let session = currentSession()
-        let prompt = composePrompt(for: question)
-        let attachesPicture = toldCard == nil && picture != nil && canSeePictures
+        let prompt = AIPrompt(text: composePrompt(for: question), image: toldCard == nil ? picture : nil)
+        toldCard = card
 
-        var options = GenerationOptions()
         // Low, because an explanation of grammar is not the place for variety.
-        options.temperature = 0.3
-        options.maximumResponseTokens = 500
+        let options = AIOptions(temperature: 0.3, maximumTokens: 500)
 
         do {
-            let stream: LanguageModelSession.ResponseStream<String>
-            if attachesPicture, #available(macOS 27, *), let picture {
-                stream = session.streamResponse(options: options) {
-                    prompt
-                    Attachment(picture)
-                }
-            } else {
-                stream = session.streamResponse(to: prompt, options: options)
-            }
-            toldCard = card
-
-            for try await snapshot in stream {
+            for try await text in session.stream(prompt, options: options) {
                 try Task.checkCancellation()
-                conversation.write(snapshot.content, turn: turn)
+                conversation.write(text, turn: turn)
             }
             // A stream may end quietly when it is cancelled.
             if Task.isCancelled { conversation.cancel(turn: turn); return }
@@ -188,18 +141,22 @@ final class CardAssistant {
             }
         } catch is CancellationError {
             conversation.cancel(turn: turn)
+        } catch AIFailure.contextFull where retrying {
+            guard conversation.isCurrent(turn) else { return }
+            // The conversation outgrew what the model can hold. The card and
+            // the question are what matter; the rest is let go.
+            self.session = nil
+            toldCard = nil
+            conversation.write("", turn: turn)
+            await answer(question, turn: turn, retrying: false)
         } catch {
-            if retrying, Self.isContextFull(error) {
-                guard conversation.isCurrent(turn) else { return }
-                // The conversation outgrew what the model can hold. The card and
-                // the question are what matter; the rest is let go.
-                self.session = nil
-                toldCard = nil
-                conversation.write("", turn: turn)
-                await answer(question, turn: turn, retrying: false)
-                return
-            }
-            conversation.write(explanation(of: error), isProblem: true, turn: turn)
+            let kind = error as? AIFailure ?? .other(error.localizedDescription)
+            failure = kind
+            conversation.write(
+                AIText.chatProblem(kind, engineName: engine.name, learning: learner.learning),
+                isProblem: true,
+                turn: turn
+            )
         }
     }
 
@@ -245,109 +202,35 @@ final class CardAssistant {
         return LanguageCatalog.englishName(for: system)
     }
 
-    private func currentSession() -> LanguageModelSession {
+    private func currentSession() -> any AISession {
         if let session { return session }
-        let made: LanguageModelSession
-        if let companion, #available(macOS 27, *) {
-            // The same rules as for Apple's model on the Mac, and no library
-            // search: a small model's tool calls are the least reliable thing
-            // about it, and the app states the library's facts itself.
-            made = LanguageModelSession(
-                model: CompanionStore.languageModel(for: companion),
-                instructions: AssistantText.instructions(for: learner, canSearchLibrary: false)
-            )
-        } else if usesCloud, #available(macOS 27, *) {
-            // Only the larger model is trusted with the library: the one on
-            // the Mac did not reliably call the search, and answered without it.
-            made = LanguageModelSession(
-                model: PrivateCloudComputeLanguageModel(),
-                tools: [LibrarySearchTool(words: library, current: card.word)],
-                instructions: AssistantText.instructions(for: learner, canSearchLibrary: true)
-            )
-        } else {
-            made = LanguageModelSession(instructions: AssistantText.instructions(for: learner, canSearchLibrary: false))
-        }
+        // Only an engine in the cloud that can call tools is given the
+        // library: the model on the Mac did not call the search for Russian
+        // questions and invented the library's contents, so the app states the
+        // library's facts itself.
+        let searches = engine.isCloud && engine.capabilities.contains(.toolCalling)
+        let made = engine.makeSession(
+            instructions: AssistantText.instructions(for: learner, canSearchLibrary: searches),
+            tools: searches ? [Self.librarySearch(in: library, current: card.word)] : []
+        )
         session = made
         return made
     }
 
-    private var canSeePictures: Bool {
-        guard #available(macOS 27, *) else { return false }
-        if let companion { return companion.seesPictures }
-        return usesCloud
-            ? PrivateCloudComputeLanguageModel().capabilities.contains(.vision)
-            : SystemLanguageModel.default.capabilities.contains(.vision)
-    }
-
-    // MARK: - The model to use
-
-    /// Private Cloud Compute is a managed entitlement Apple grants to an app.
-    /// Without it every request fails, so it is only tried by an app that has
-    /// it — and then only when the service says it is ready.
-    private static var canUseCloud: Bool {
-        guard #available(macOS 27, *), hasCloudEntitlement else { return false }
-        return PrivateCloudComputeLanguageModel().isAvailable
-    }
-
-    private static var hasCloudEntitlement: Bool {
-        guard let task = SecTaskCreateFromSelf(nil),
-              let value = SecTaskCopyValueForEntitlement(task, "com.apple.developer.private-cloud-compute" as CFString, nil)
-        else { return false }
-        return (value as? Bool) == true
-    }
-
-    // MARK: - When it goes wrong
-
-    private static func isContextFull(_ error: any Error) -> Bool {
-        guard #available(macOS 27, *), let error = error as? LanguageModelError else { return false }
-        if case .contextSizeExceeded = error { return true }
-        return false
-    }
-
-    /// What went wrong, said the way the learner can do something about it.
-    private func explanation(of error: any Error) -> String {
-        let learning = learner.learning
-        if #available(macOS 27, *), let error = error as? LanguageModelError {
-            switch error {
-            case .unsupportedLanguageOrLocale:
-                return "\(modelName) doesn’t support the language of this question yet. Try asking in English or \(learning)."
-            case .guardrailViolation, .refusal:
-                return "\(modelName) can’t help with that one. Try asking about the card another way."
-            case .rateLimited:
-                return "Too many questions at once. Wait a moment and ask again."
-            case .timeout:
-                return "The answer took too long. Try again."
-            case .contextSizeExceeded:
-                return "This conversation got too long. Start over to keep asking."
-            default:
-                return error.localizedDescription
+    /// Lets the assistant look through the learner's own words.
+    nonisolated static func librarySearch(in words: [WordFact], current: String) -> AITool {
+        AITool(
+            name: AssistantText.searchToolName,
+            description: "Looks up words the learner already has in their library. Call it whenever the learner asks what words they have or know. Pass one short English keyword for the topic or the word, such as water, food or house.",
+            parameters: [.init(name: "keyword", description: "One short English keyword, such as water")],
+            call: { arguments in
+                let embedding = NLEmbedding.wordEmbedding(for: .english)
+                return AssistantText.findWords(arguments["keyword"] ?? "", in: words, excluding: current) { word, keyword in
+                    // Close enough that "water" finds "sea" and not "table".
+                    guard let embedding else { return false }
+                    return embedding.distance(between: word, and: keyword) < 0.9
+                }
             }
-        }
-        return error.localizedDescription
-    }
-}
-
-/// Lets the assistant look through the learner's own words.
-nonisolated struct LibrarySearchTool: Tool {
-    let name = AssistantText.searchToolName
-    let description = "Looks up words the learner already has in their library. Call it whenever the learner asks what words they have or know. Pass one short English keyword for the topic or the word, such as water, food or house."
-
-    let words: [WordFact]
-    let current: String
-
-    @Generable
-    struct Arguments {
-        @Guide(description: "One short English keyword, such as water")
-        var keyword: String
-    }
-
-    @concurrent
-    func call(arguments: Arguments) async throws -> String {
-        let embedding = NLEmbedding.wordEmbedding(for: .english)
-        return AssistantText.findWords(arguments.keyword, in: words, excluding: current) { word, keyword in
-            // Close enough that "water" finds "sea" and not "table".
-            guard let embedding else { return false }
-            return embedding.distance(between: word, and: keyword) < 0.9
-        }
+        )
     }
 }

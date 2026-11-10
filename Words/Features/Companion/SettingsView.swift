@@ -1,7 +1,5 @@
 import AppKit
-import FoundationModels
 import SwiftUI
-import WordsCompanion
 
 /// Words › Settings… — the app's own preferences.
 ///
@@ -135,27 +133,43 @@ private struct BrowserSettings: View {
     }
 }
 
+
 /// Which model answers beside the cards, and installing the ones that run on
-/// this Mac.
+/// this Mac: Apple Intelligence, then the local models by class of power.
 struct CompanionSettings: View {
-    @Environment(AppSettings.self) private var settings
+    @Environment(AIHub.self) private var ai
     @Environment(CompanionInstaller.self) private var installer
 
     /// The model waiting for the learner to agree to its licence.
-    @State private var confirming: CompanionModel?
-    @State private var removing: CompanionModel?
+    @State private var confirming: LocalModel?
+    @State private var removing: LocalModel?
+    @State private var removingLegacy = false
 
     var body: some View {
         Form {
             Section {
                 appleRow
-                ForEach(CompanionModel.all) { model in
-                    localRow(model)
-                }
-            } header: {
-                Text("Model")
             } footer: {
                 Text("The companion answers questions about the card in front of you during a sitting — the word, the sentence, the grammar.")
+            }
+
+            Section {
+                ForEach(LocalModel.Tier.allCases, id: \.self) { tier in
+                    tierLabel(tier)
+                    ForEach(LocalModel.models(in: tier)) { model in
+                        localRow(model)
+                    }
+                }
+            }
+
+            if let size = installer.legacyBytes {
+                Section {
+                    legacyRow(size)
+                } header: {
+                    Text("From an earlier version")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(Palette.primaryText)
+                }
             }
 
             Section {
@@ -168,7 +182,9 @@ struct CompanionSettings: View {
             }
         }
         .formStyle(.grouped)
-        .fixedSize(horizontal: false, vertical: true)
+        // The list is long: the window keeps a height that fits a screen and
+        // the form scrolls inside it.
+        .frame(height: 660)
         .onAppear { installer.refresh() }
         .alert(
             "Install \(confirming?.name ?? "")?",
@@ -187,12 +203,20 @@ struct CompanionSettings: View {
             presenting: removing
         ) { model in
             Button("Remove", role: .destructive) {
-                if settings.companionID == model.id { settings.companionID = AppSettings.appleCompanion }
+                if ai.choice == .local(model.id) { ai.select(.apple) }
                 Task { await installer.remove(model) }
             }
             Button("Cancel", role: .cancel) { }
         } message: { model in
             Text("It frees \(bytes(sizeOf(model))). You can install it again at any time.")
+        }
+        .alert("Remove \(LocalModel.legacyName)?", isPresented: $removingLegacy) {
+            Button("Remove", role: .destructive) {
+                Task { await installer.removeLegacy() }
+            }
+            Button("Cancel", role: .cancel) { }
+        } message: {
+            Text("It frees \(bytes(installer.legacyBytes ?? 0)). It is no longer offered, so it can’t be installed again here.")
         }
     }
 
@@ -200,14 +224,25 @@ struct CompanionSettings: View {
 
     private var appleRow: some View {
         CompanionRow(
-            isSelected: settings.companionID == AppSettings.appleCompanion,
+            isSelected: ai.choice == .apple,
             isSelectable: true,
-            title: "Apple Intelligence",
-            detail: "Built into macOS. Nothing to download. Russian is not among its languages yet."
+            isDimmed: false,
+            isLocked: false,
+            title: "Apple Intelligence"
         ) {
-            settings.companionID = AppSettings.appleCompanion
+            ai.select(.apple)
+        } icon: {
+            Image(systemName: "apple.intelligence")
+                .resizable()
+                .scaledToFit()
+                .foregroundStyle(Palette.primaryText)
+                .padding(2)
+        } badges: {
+            abilityMarks(AppleEngine().capabilities)
+        } detail: {
+            Text("Built into macOS. Nothing to download. Russian is not among its languages yet.")
         } status: {
-            switch CardAssistant.readiness(for: nil) {
+            switch AppleEngine.currentReadiness {
             case .ready:
                 Label("Ready", systemImage: "checkmark.circle")
                     .foregroundStyle(Palette.secondaryText)
@@ -220,7 +255,7 @@ struct CompanionSettings: View {
             case .preparing:
                 Text("Getting ready…")
                     .foregroundStyle(Palette.secondaryText)
-            case .unsupported, .notInstalled:
+            case .unsupported, .notInstalled, .retired:
                 Text("Not available on this Mac")
                     .foregroundStyle(Palette.secondaryText)
             }
@@ -229,58 +264,189 @@ struct CompanionSettings: View {
 
     // MARK: - Models on this Mac
 
+    /// A quiet line inside the block that says which class of power the
+    /// models under it are.
+    private func tierLabel(_ tier: LocalModel.Tier) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(AIText.tierTitle(tier))
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Palette.primaryText)
+            Text(AIText.tierNote(tier))
+                .font(.caption2)
+                .foregroundStyle(Palette.secondaryText)
+        }
+        .padding(.top, 2)
+        .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 0, trailing: 20))
+    }
+
     @ViewBuilder
-    private func localRow(_ model: CompanionModel) -> some View {
+    private func localRow(_ model: LocalModel) -> some View {
         let state = installer.state(of: model)
         let installed = installer.isInstalled(model)
-        let supported = CardAssistant.canRunLocalModels
+        let supported = LocalModelEngine.canRunHere
+        let shortage = shortage(of: model, state: state)
 
         CompanionRow(
-            isSelected: settings.companionID == model.id,
+            isSelected: ai.choice == .local(model.id),
             isSelectable: installed && supported,
-            title: "\(model.name)",
-            detail: "By \(model.maker). Runs on this Mac and speaks Russian among 140 languages\(model.seesPictures ? ", and looks at a card’s picture" : ""). \(bytes(model.downloadBytes)) download."
+            isDimmed: shortage != nil,
+            isLocked: shortage != nil,
+            title: model.name
         ) {
-            settings.companionID = model.id
+            ai.select(.local(model.id))
+        } icon: {
+            Image(model.logoName)
+                .resizable()
+                .scaledToFit()
+        } badges: {
+            HStack(spacing: 8) {
+                abilityMarks(model.capabilities)
+                if installer.recommended == model {
+                    Text(AIText.recommendedBadge)
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(Palette.selection)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 1)
+                        .background(Palette.selection.opacity(0.15), in: .capsule)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .help("Recommended for this Mac")
+                }
+            }
+        } detail: {
+            detailLine(of: model)
         } status: {
-            if !supported {
-                Text("Needs macOS 27")
-                    .foregroundStyle(Palette.secondaryText)
-            } else {
-                switch state {
-                case .notInstalled:
+            localStatus(model, state: state, shortage: shortage)
+        }
+    }
+
+    /// How far short this Mac falls of a model it has not got yet, if it does.
+    private func shortage(of model: LocalModel, state: CompanionInstaller.State) -> AIText.Shortage? {
+        switch state {
+        case .notInstalled, .partial: AIText.shortage(installer.offer(for: model))
+        case .downloading, .installed, .failed: nil
+        }
+    }
+
+    @ViewBuilder
+    private func localStatus(_ model: LocalModel, state: CompanionInstaller.State, shortage: AIText.Shortage?) -> some View {
+        if !LocalModelEngine.canRunHere {
+            Text("Needs macOS 27")
+                .foregroundStyle(Palette.secondaryText)
+        } else {
+            switch state {
+            case .notInstalled:
+                if let shortage {
+                    ShortageGauge(shortage: shortage)
+                } else {
                     Button("Install…") { confirming = model }
-                case .downloading(let fraction, let received, let total):
-                    HStack(spacing: 8) {
-                        VStack(alignment: .trailing, spacing: 2) {
-                            ProgressView(value: fraction)
-                                .frame(width: 120)
-                            Text("\(bytes(received)) of \(bytes(total))")
-                                .font(.caption)
-                                .monospacedDigit()
-                                .foregroundStyle(Palette.secondaryText)
-                        }
-                        Button("Stop", systemImage: "xmark.circle.fill") { installer.cancel(model) }
-                            .labelStyle(.iconOnly)
-                            .buttonStyle(.borderless)
-                            .foregroundStyle(Palette.secondaryText)
-                            .help("Stop the download. What has arrived is kept for next time.")
-                    }
-                case .installed(let size):
-                    HStack(spacing: 8) {
-                        Text(bytes(size))
-                            .monospacedDigit()
-                            .foregroundStyle(Palette.secondaryText)
+                }
+            case .partial(let received):
+                if let shortage {
+                    VStack(alignment: .trailing, spacing: 6) {
+                        ShortageGauge(shortage: shortage)
                         Button("Remove…") { removing = model }
                     }
-                case .failed(let message):
-                    HStack(spacing: 8) {
-                        Image(systemName: "exclamationmark.triangle")
-                            .foregroundStyle(Palette.warning)
-                            .help(message)
-                        Button("Try Again") { begin(model) }
+                } else {
+                    VStack(alignment: .trailing, spacing: 4) {
+                        Text("\(bytes(received)) of \(bytes(model.downloadBytes))")
+                            .font(.caption)
+                            .monospacedDigit()
+                            .foregroundStyle(Palette.secondaryText)
+                        HStack(spacing: 8) {
+                            Button("Resume") { begin(model) }
+                            Button("Remove…") { removing = model }
+                        }
                     }
+                    .fixedSize()
                 }
+            case .downloading(let fraction, let received, let total):
+                HStack(spacing: 8) {
+                    // The bar is as wide as the figures above it, so it never
+                    // reaches the button beside it.
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("\(bytes(received)) of \(bytes(total))")
+                            .font(.caption)
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .foregroundStyle(Palette.secondaryText)
+                        ProgressView(value: fraction)
+                    }
+                    .frame(width: 112)
+                    Button("Stop", systemImage: "xmark.circle.fill") { installer.cancel(model) }
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.borderless)
+                        .foregroundStyle(Palette.secondaryText)
+                        .help("Stop the download. What has arrived is kept for next time.")
+                }
+            case .installed(let size):
+                HStack(spacing: 8) {
+                    Text(bytes(size))
+                        .monospacedDigit()
+                        .foregroundStyle(Palette.secondaryText)
+                    Button("Remove…") { removing = model }
+                }
+            case .failed(let message):
+                HStack(spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle")
+                        .foregroundStyle(Palette.warning)
+                        .help(message)
+                    Button("Try Again") { begin(model) }
+                }
+            }
+        }
+    }
+
+    /// The maker, the licence (a link) and the size.
+    private func detailLine(of model: LocalModel) -> some View {
+        HStack(spacing: 5) {
+            Text("\(model.maker) ·")
+            Link(model.licenseName, destination: model.licenseURL)
+            Text("· \(bytes(model.downloadBytes))")
+        }
+        .lineLimit(1)
+        .fixedSize()
+    }
+
+    // MARK: - From an earlier version
+
+    private func legacyRow(_ size: Int64) -> some View {
+        CompanionRow(
+            isSelected: ai.choice == .local(LocalModel.legacyID),
+            isSelectable: false,
+            isDimmed: true,
+            isLocked: false,
+            title: LocalModel.legacyName
+        ) {
+        } icon: {
+            Image("GemmaLogo")
+                .resizable()
+                .scaledToFit()
+        } badges: {
+            EmptyView()
+        } detail: {
+            Text(AIText.legacyNote)
+                .foregroundStyle(Palette.warning)
+        } status: {
+            HStack(spacing: 8) {
+                Text(bytes(size))
+                    .monospacedDigit()
+                    .foregroundStyle(Palette.secondaryText)
+                Button("Remove…") { removingLegacy = true }
+            }
+        }
+    }
+
+    // MARK: - Pieces
+
+    /// What a model can do beyond words: a mark for each, explained under the pointer.
+    private func abilityMarks(_ capabilities: AICapabilities) -> some View {
+        HStack(spacing: 6) {
+            if capabilities.contains(.seesPictures) {
+                AbilityMark(symbol: "photo", ability: .seesPictures)
+            }
+            if capabilities.contains(.toolCalling) {
+                AbilityMark(symbol: "hand.point.up.left", ability: .toolCalling)
             }
         }
     }
@@ -288,17 +454,19 @@ struct CompanionSettings: View {
     /// Downloads a model and, when it is there, makes it the companion: the
     /// learner asked for it, and being asked to choose it afterwards is a step
     /// that answers itself.
-    private func begin(_ model: CompanionModel) {
-        installer.install(model) { settings.companionID = model.id }
+    private func begin(_ model: LocalModel) {
+        installer.install(model) { ai.select(.local(model.id)) }
     }
 
-    private func sizeOf(_ model: CompanionModel) -> Int64 {
-        if case .installed(let size) = installer.state(of: model) { return size }
-        return model.downloadBytes
+    private func sizeOf(_ model: LocalModel) -> Int64 {
+        switch installer.state(of: model) {
+        case .installed(let size), .partial(let size): return size
+        default: return model.downloadBytes
+        }
     }
 
     private func showFolder() {
-        let folder = CompanionStore.directory
+        let folder = LibraryLocation.modelsURL
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         NSWorkspace.shared.activateFileViewerSelecting([folder])
     }
@@ -310,14 +478,101 @@ struct CompanionSettings: View {
     }
 }
 
-/// One model to choose: a round selection mark, its name and what it is, and
-/// on the right whatever it needs — installing, a download, removing.
-private struct CompanionRow<Status: View>: View {
+extension LocalModel {
+    /// The maker's mark in the asset catalogue.
+    var logoName: String {
+        maker == "Google" ? "GemmaLogo" : "QwenLogo"
+    }
+}
+
+/// A small mark that says, when the pointer rests on it, what it means. A
+/// popover rather than a system tooltip, which a row that can be clicked
+/// swallows.
+private struct AbilityMark: View {
+    let symbol: String
+    let ability: AICapabilities
+
+    @State private var resting = false
+    @State private var shown = false
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.callout)
+            .foregroundStyle(resting ? Palette.primaryText : Palette.secondaryText)
+            .padding(2)
+            .contentShape(.rect)
+            .onHover { inside in
+                resting = inside
+                if inside {
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(250))
+                        if resting { shown = true }
+                    }
+                } else {
+                    shown = false
+                }
+            }
+            .popover(isPresented: $shown, arrowEdge: .bottom) {
+                Text(AIText.abilityHelp(ability))
+                    .font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(width: 220, alignment: .leading)
+                    .padding(10)
+            }
+            .accessibilityLabel(AIText.abilityHelp(ability))
+    }
+}
+
+/// How far short the Mac falls: a bar of what it has against what is needed,
+/// the need marked at the end of it.
+private struct ShortageGauge: View {
+    let shortage: AIText.Shortage
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Capsule()
+                .fill(Palette.subtleFill)
+                .frame(height: 6)
+                .overlay(alignment: .leading) {
+                    GeometryReader { proxy in
+                        Capsule()
+                            .fill(Palette.tertiaryText)
+                            .frame(width: proxy.size.width * shortage.fraction)
+                    }
+                }
+                .overlay(alignment: .trailing) {
+                    Capsule()
+                        .fill(Palette.warning)
+                        .frame(width: 2, height: 12)
+                }
+            HStack {
+                Text(shortage.have)
+                Spacer(minLength: 8)
+                Text(shortage.need)
+                    .fontWeight(.medium)
+                    .foregroundStyle(Palette.warning)
+            }
+            .font(.caption2)
+            .foregroundStyle(Palette.secondaryText)
+        }
+        .frame(width: 170)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// One model to choose: a round selection mark, its logo, its name and marks,
+/// what it is, and on the right whatever it needs — installing, a download,
+/// removing. A model this Mac cannot take is quiet and carries a lock.
+private struct CompanionRow<Icon: View, Badges: View, Detail: View, Status: View>: View {
     let isSelected: Bool
     let isSelectable: Bool
+    let isDimmed: Bool
+    let isLocked: Bool
     let title: String
-    let detail: String
     let choose: () -> Void
+    @ViewBuilder var icon: () -> Icon
+    @ViewBuilder var badges: () -> Badges
+    @ViewBuilder var detail: () -> Detail
     @ViewBuilder var status: () -> Status
 
     var body: some View {
@@ -331,15 +586,34 @@ private struct CompanionRow<Status: View>: View {
             .disabled(!isSelectable)
             .accessibilityLabel(isSelected ? "\(title), chosen" : "Choose \(title)")
 
+            icon()
+                .frame(width: 28, height: 28)
+                .opacity(isDimmed ? 0.5 : 1)
+                .overlay(alignment: .bottomTrailing) {
+                    if isLocked {
+                        Image(systemName: "lock.fill")
+                            .font(.system(size: 8))
+                            .foregroundStyle(Palette.warning)
+                            .padding(3)
+                            .background(Circle().fill(Palette.card))
+                            .offset(x: 5, y: 5)
+                    }
+                }
+
             VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.body.weight(.medium))
-                Text(detail)
+                HStack(spacing: 8) {
+                    Text(title)
+                        .font(.body.weight(.medium))
+                        .lineLimit(1)
+                        .fixedSize()
+                    badges()
+                }
+                detail()
                     .font(.caption)
                     .foregroundStyle(Palette.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .opacity(isSelectable || isSelected ? 1 : 0.8)
+            .opacity(isDimmed ? 0.5 : 1)
 
             Spacer(minLength: 12)
 
