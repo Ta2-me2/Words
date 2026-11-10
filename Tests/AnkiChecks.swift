@@ -460,3 +460,38 @@ func checkAnkiEntities() {
     check("the old names still work", AnkiText.parse("&auml;&szlig;&nbsp;&amp;x").text == "äß &x")
     check("an unknown entity stays as written", AnkiText.parse("a &nosuch; b").text == "a &nosuch; b")
 }
+
+/// A-025: real words that look like an empty marker are kept.
+func checkAnkiPlaceholders() {
+    section("Anki: empty fields and words that look empty")
+
+    for word in ["none", "None", "null", "nil", "na"] {
+        check("“\(word)” is a word", !AnkiText.isPlaceholder(word))
+    }
+    for mark in ["n/a", "N/A", "—", "-", "?", "…", "  "] where mark != "  " {
+        check("“\(mark)” is nothing", AnkiText.isPlaceholder(mark))
+    }
+
+    guard let vocab = try? AnkiPackage.open(URL(fileURLWithPath: "Fixtures/legacy2-vocab.apkg")) else {
+        check("the vocabulary fixture opens", false)
+        return
+    }
+    let german = LanguageProfile(name: "German", learningCode: "de", nativeCode: "ru")
+    let type = vocab.usedNoteTypes[0]
+    let notes = vocab.notes(of: type.id).map(ParsedAnkiNote.init)
+    let mapping = AnkiMapping.suggest(for: type, notes: notes, package: vocab, profile: german)
+    guard let wordField = mapping.fields(for: .word).first, let meaningField = mapping.fields(for: .meaning).first,
+          var note = notes.first else {
+        check("the fixture has a word and a meaning", false)
+        return
+    }
+    note.values[wordField] = AnkiText.parse("none")
+    note.values[meaningField] = AnkiText.parse("никакой")
+    var empty = note
+    empty.id += 1
+    empty.values[wordField] = AnkiText.parse("N/A")
+    let plan = AnkiImport.plan(notes: [note, empty], mapping: mapping, fieldNames: type.fields, profile: german,
+                               audio: .deck, package: vocab, existing: [])
+    check("a note whose word is “none” is imported", plan.words.first { $0.term == "none" }?.meaning == "никакой")
+    check("a note whose word is only “N/A” is not usable", plan.words.last?.isUsable == false)
+}

@@ -74,10 +74,12 @@ nonisolated enum AnkiText {
         return AnkiValue(text: tidy(decodeEntities(text)), sounds: sounds, images: images)
     }
 
-    /// Values an author puts in a field to say there is nothing in it.
+    /// Values an author puts in a field to say there is nothing in it. Only
+    /// marks that are not words: "none", "null", "nil" and "na" are words in
+    /// English, Latin, German and Portuguese, and a deck must not lose them.
     static func isPlaceholder(_ text: String) -> Bool {
         switch text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
-        case "n/a", "na", "n.a.", "-", "–", "—", "none", "null", "nil", "?", "…", "...": true
+        case "n/a", "n.a.", "-", "–", "—", "?", "…", "...": true
         default: false
         }
     }
