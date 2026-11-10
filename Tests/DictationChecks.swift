@@ -272,8 +272,19 @@ func checkDictation() {
     record.scheduling.intervalDays = 30
     progress.records["word:1"] = record
     progress.records["word:2"] = DictationRecord()
-    check("a phrase answered is a phrase started", progress.started == 1)
-    check("one past three weeks is known", progress.known == 1)
+    check("a phrase answered is a phrase started", progress.started(existing: []) == 1)
+    check("one past three weeks is known", progress.known(existing: []) == 1)
+    let kept = UUID(), gone = UUID()
+    progress.records[DictationItem.key(.word, kept)] = record
+    progress.records[DictationItem.key(.example, kept)] = record
+    progress.records[DictationItem.key(.word, gone)] = record
+    progress.records[DictationItem.key(.example, gone)] = record
+    check("the totals leave out the phrases of a word that is gone (A-068)",
+          progress.started(existing: [kept]) == 3 && progress.known(existing: [kept]) == 3)
+    check("but their records stay, in case the word comes back",
+          progress.records[DictationItem.key(.word, gone)] != nil
+              && progress.started(existing: [kept, gone]) == 5)
+    progress.records = progress.records.filter { UUID(uuidString: String($0.key.split(separator: ":").last ?? "")) == nil }
     check("and the accuracy is of every word ever asked",
           abs(progress.lifetimeAccuracy - 0.75) < 0.001)
 

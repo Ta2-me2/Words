@@ -216,12 +216,33 @@ nonisolated struct DictationProgress: Codable, Sendable {
 
     // MARK: - Totals
 
+    /// The records worth counting, given the words the library still has. A
+    /// phrase of a word that has been deleted keeps its record (the word may
+    /// come back from a backup) but is not part of the totals. Written
+    /// sentences have their record removed with them, and a key that is not a
+    /// word's is always counted.
+    private func records(existing entryIDs: Set<UUID>) -> [DictationRecord] {
+        records.compactMap { key, record in
+            for source in [DictationSource.word, .example] {
+                let prefix = source.rawValue + ":"
+                if key.hasPrefix(prefix), let id = UUID(uuidString: String(key.dropFirst(prefix.count))) {
+                    return entryIDs.contains(id) ? record : nil
+                }
+            }
+            return record
+        }
+    }
+
     /// Phrases that have been answered at least once.
-    var started: Int { records.count { $0.value.attempts > 0 } }
+    func started(existing entryIDs: Set<UUID>) -> Int {
+        records(existing: entryIDs).count { $0.attempts > 0 }
+    }
 
     /// Phrases whose interval has passed three weeks — the same line the rest
     /// of the app draws between "in review" and "known well".
-    var known: Int { records.count { $0.value.scheduling.isMature } }
+    func known(existing entryIDs: Set<UUID>) -> Int {
+        records(existing: entryIDs).count { $0.scheduling.isMature }
+    }
 
     var lifetimeAccuracy: Double {
         let wanted = records.values.reduce(0) { $0 + $1.wordsWanted }

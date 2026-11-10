@@ -274,6 +274,7 @@ struct DictationScreen: View {
     private var howItGoes: some View {
         let whole = progress.progress
         let day = whole.day(on: clock.now)
+        let wordIDs = Set(store.library.entries.lazy.filter { $0.profileID == profile.id }.map(\.id))
 
         return VStack(alignment: .leading, spacing: Metrics.headerSpacing) {
             SectionHeader("How It Goes")
@@ -281,8 +282,8 @@ struct DictationScreen: View {
             GroupedRows {
                 GroupedRow {
                     HStack(alignment: .center, spacing: 26) {
-                        StatTile(value: whole.started, label: "Started")
-                        StatTile(value: whole.known, label: "Known well")
+                        StatTile(value: whole.started(existing: wordIDs), label: "Started")
+                        StatTile(value: whole.known(existing: wordIDs), label: "Known well")
                         StatTile(value: whole.streak(on: clock.now), label: "Day streak")
                         Spacer(minLength: 12)
                     }
