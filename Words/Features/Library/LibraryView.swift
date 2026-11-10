@@ -25,6 +25,11 @@ struct LibraryView: View {
 
     @State private var sort = WordSort()
 
+    /// The rows and figures drawn from the whole library. Worked out when the
+    /// library, the search, the sort or the clock changes — not when a row is
+    /// merely selected (A-037).
+    @State private var table = LibraryTable()
+
     /// A deletion or a restart waiting for the learner's yes (A-036).
     @State private var asking: WordActionRequest?
 
@@ -90,7 +95,7 @@ struct LibraryView: View {
     /// How many words in view have no example sentence yet — the count the
     /// companion would be asked to fill in.
     private var missingExamples: Int {
-        store.library.entriesWithoutExamples(in: profile.id, deckID: deck?.id).count
+        summary.missingExamples
     }
 
     private var companionProblem: String? {
@@ -114,14 +119,18 @@ struct LibraryView: View {
         selection = []
     }
 
+    private var summary: LibraryTable.Summary {
+        table.summary(in: store.library, revision: store.revision, profileID: profile.id, deckID: deck?.id, now: clock.now)
+    }
+
     private var counts: StudyCounts {
-        store.library.counts(for: profile.id, deckID: deck?.id, asOf: clock.now)
+        summary.counts
     }
 
     /// Whether there is anything to go over again, which is the other reason
     /// the Study button might be worth pressing.
     private var practiceCount: Int {
-        store.library.practiceQueue(for: profile.id, deckID: deck?.id, asOf: clock.now).count
+        summary.practice
     }
 
     /// The line under the title carries the two facts a word list owes its
@@ -145,26 +154,18 @@ struct LibraryView: View {
     }
 
     private var rows: [WordRow] {
-        // "Germany › A1" rather than "A1": in a table showing all of Germany,
-        // which subdeck a word is in is the whole point of the column.
-        let decks = Dictionary(uniqueKeysWithValues: store.library.decks(in: profile.id).map { ($0.id, store.library.path(of: $0)) })
-        // Asked once for the whole table: whether the language has a voice is a
-        // fact about the language, not about the word.
-        let hasVoice = hasVoice
-
-        let filtered = store.library
-            .entries(in: profile.id, deckID: deck?.id)
-            .filter { $0.matches(router.searchText) }
-            .map {
-                WordRow(
-                    entry: $0,
-                    profile: profile,
-                    now: clock.now,
-                    deckName: $0.deckID.flatMap { decks[$0] },
-                    hasVoice: hasVoice
-                )
-            }
-        return WordRow.sorted(filtered, by: sort)
+        table.rows(
+            in: store.library,
+            revision: store.revision,
+            profile: profile,
+            deckID: deck?.id,
+            search: router.searchText,
+            sort: sort,
+            now: clock.now,
+            // Asked once for the whole table: whether the language has a voice
+            // is a fact about the language, not about the word.
+            hasVoice: hasVoice
+        )
     }
 
     @ViewBuilder

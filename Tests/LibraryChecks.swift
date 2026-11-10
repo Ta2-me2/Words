@@ -417,3 +417,82 @@ func checkWordActionPrompts() {
     check("starting over says what is lost and what is kept",
           again?.message.contains("intervals") == true && again?.message.contains("kept") == true)
 }
+
+/// The Library screen's rows and figures come from one pass, are the same as
+/// the screen used to build, and are not built again for a click (A-037).
+func checkLibraryTable() async {
+    let now = moment(2026, 3, 2, 9)
+    section("The table behind the Library")
+
+    let store = LibraryStore(persistence: FileLibraryPersistence(fileURL: URL(fileURLWithPath: NSTemporaryDirectory()).appending(path: "words-table-\(UUID().uuidString)/Library.json")))
+    await store.load()
+    let profile = store.addProfile(name: "German", learningCode: "de", nativeCode: "en")
+    let germany = store.addDeck(profileID: profile.id, name: "Germany", subdecks: [(name: "A1", icon: nil), (name: "A2", icon: nil)])!
+    let a1 = store.library.subdecks(of: germany.id)[0]
+    let travel = store.addDeck(profileID: profile.id, name: "Travel")!
+    let homes: [UUID?] = [germany.id, a1.id, travel.id, nil]
+    for index in 0..<40 {
+        let entry = store.addEntry(
+            profileID: profile.id, deckID: homes[index % homes.count],
+            term: index % 3 == 0 ? "Haus \(index)" : "Wort \(index)", meaning: index % 5 == 0 ? "house \(index)" : "word \(index)",
+            example: index % 4 == 0 ? "ein Satz" : ""
+        )!
+        if index % 2 == 0, let card = entry.cards.first {
+            _ = store.answer(QueuedCard(entryID: entry.id, cardID: card.id), grade: index % 4 == 0 ? .good : .again, at: now.addingTimeInterval(Double(index) * 60))
+        }
+    }
+
+    // What the screen used to build in its body, kept here as the reference.
+    func previously(deckID: UUID?, search: String, sort: WordSort) -> [WordRow] {
+        let library = store.library
+        let decks = Dictionary(uniqueKeysWithValues: library.decks(in: profile.id).map { ($0.id, library.path(of: $0)) })
+        let rows = library.entries(in: profile.id, deckID: deckID)
+            .filter { $0.matches(search) }
+            .map { WordRow(entry: $0, profile: profile, now: now, deckName: $0.deckID.flatMap { decks[$0] }, hasVoice: true) }
+        return WordRow.sorted(rows, by: sort)
+    }
+
+    var same = true
+    for deckID in [nil, germany.id, a1.id, travel.id] as [UUID?] {
+        for search in ["", "haus", "  Wort 1 ", "nothing like it"] {
+            for column in WordColumn.allCases {
+                for ascending in [true, false] {
+                    let sort = WordSort(column: column, ascending: ascending)
+                    let built = LibraryTable.rows(in: store.library, profile: profile, deckID: deckID, search: search, sort: sort, now: now, hasVoice: true)
+                    if built != previously(deckID: deckID, search: search, sort: sort) { same = false }
+                }
+            }
+        }
+    }
+    check("the rows are the ones the screen used to build, in every deck, search and order", same)
+
+    let table = LibraryTable()
+    func rows(search: String = "", sort: WordSort = WordSort(), at date: Date = now) -> [WordRow] {
+        table.rows(in: store.library, revision: store.revision, profile: profile, deckID: nil, search: search, sort: sort, now: date, hasVoice: true)
+    }
+    let first = rows()
+    check("the first ask builds the rows", table.rowComputations == 1 && first.count == 40)
+    _ = rows()
+    _ = rows()
+    check("asking again, as a click on a row does, builds nothing", table.rowComputations == 1)
+    _ = rows(search: "haus")
+    check("a letter in the search builds them again", table.rowComputations == 2)
+    _ = rows(search: "haus", sort: WordSort(column: .word, ascending: false))
+    check("a new order builds them again", table.rowComputations == 3)
+    _ = rows(search: "haus", sort: WordSort(column: .word, ascending: false), at: now.addingTimeInterval(30))
+    check("the clock moving on builds them again", table.rowComputations == 4)
+    _ = store.addEntry(profileID: profile.id, term: "Katze", meaning: "cat")
+    _ = rows(search: "haus", sort: WordSort(column: .word, ascending: false), at: now.addingTimeInterval(30))
+    check("an edit to the library builds them again", table.rowComputations == 5)
+
+    func summary() -> LibraryTable.Summary {
+        table.summary(in: store.library, revision: store.revision, profileID: profile.id, deckID: germany.id, now: now)
+    }
+    let figures = summary()
+    _ = summary()
+    check("the toolbar's figures are counted once", table.summaryComputations == 1)
+    check("and are the library's own",
+          figures.counts == store.library.counts(for: profile.id, deckID: germany.id, asOf: now)
+            && figures.practice == store.library.practiceQueue(for: profile.id, deckID: germany.id, asOf: now).count
+            && figures.missingExamples == store.library.entriesWithoutExamples(in: profile.id, deckID: germany.id).count)
+}
