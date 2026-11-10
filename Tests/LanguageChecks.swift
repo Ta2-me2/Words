@@ -207,6 +207,26 @@ func checkLanguageRules() {
 }
 
 /// Languages somebody added themselves.
+func checkNewLanguageDefaults() {
+    section("New language defaults")
+
+    let base = LanguageProfile(name: "German", learningCode: "de", nativeCode: "en")
+    let root = FileManager.default.temporaryDirectory.appending(path: "words-defaults-\(UUID().uuidString)", directoryHint: .isDirectory)
+    try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let store = LibraryStore(persistence: FileLibraryPersistence(fileURL: root.appending(path: "Library.json")))
+    let added = store.addProfile(name: "German", learningCode: "de", nativeCode: "en")
+    check("a language added with defaults is the one the model makes (A-046)",
+          added.dailyNewLimit == base.dailyNewLimit && added.dailyReviewLimit == base.dailyReviewLimit
+              && added.desiredRetention == base.desiredRetention && added.speechRate == base.speechRate
+              && added.newWordOrder == base.newWordOrder && added.speaksOnReveal == base.speaksOnReveal
+              && added.voiceIdentifier == base.voiceIdentifier)
+    check("the windows start from the same constants",
+          base.dailyNewLimit == LanguageProfile.Defaults.dailyNewLimit
+              && base.speechRate == LanguageProfile.Defaults.speechRate
+              && LanguageProfile.Defaults.newLimitRange.contains(base.dailyNewLimit))
+}
+
 func checkCustomLanguages() {
     section("Custom languages")
 

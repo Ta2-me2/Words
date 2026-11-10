@@ -214,11 +214,11 @@ final class LibraryStore {
         learningCode: String,
         nativeCode: String,
         flag: String? = nil,
-        dailyNewLimit: Int = 20,
+        dailyNewLimit: Int = LanguageProfile.Defaults.dailyNewLimit,
         dailyReviewLimit: Int? = nil,
         desiredRetention: Double = Retention.standard,
         voiceIdentifier: String? = nil,
-        speechRate: Double = 0.45,
+        speechRate: Double = LanguageProfile.Defaults.speechRate,
         speaksOnReveal: Bool = false,
         speaksExampleOnReveal: Bool = false
     ) -> LanguageProfile {

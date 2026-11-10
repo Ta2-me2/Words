@@ -55,13 +55,13 @@ struct DeckEditor: View {
             _icon = State(initialValue: .standard)
             _parentID = State(initialValue: parentID)
             _followsAbove = State(initialValue: true)
-            _dailyNewLimit = State(initialValue: 20)
+            _dailyNewLimit = State(initialValue: LanguageProfile.Defaults.dailyNewLimit)
         case .edit(let deck):
             _name = State(initialValue: deck.name)
             _icon = State(initialValue: deck.displayIcon)
             _parentID = State(initialValue: deck.parentID)
             _followsAbove = State(initialValue: deck.dailyNewLimit == nil)
-            _dailyNewLimit = State(initialValue: deck.dailyNewLimit ?? 20)
+            _dailyNewLimit = State(initialValue: deck.dailyNewLimit ?? LanguageProfile.Defaults.dailyNewLimit)
         }
     }
 
@@ -108,7 +108,7 @@ struct DeckEditor: View {
 
                     if !followsAbove {
                         LabeledContent("New words a day") {
-                            CountField(value: $dailyNewLimit, in: 0...999)
+                            CountField(value: $dailyNewLimit, in: LanguageProfile.Defaults.newLimitRange)
                         }
                     }
                 } footer: {

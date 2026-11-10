@@ -73,13 +73,13 @@ struct LanguageEditor: View {
             _learningCode = State(initialValue: suggested)
             _nativeCode = State(initialValue: LanguageCatalog.systemCode)
             _flag = State(initialValue: LanguageCatalog.defaultFlag(for: suggested))
-            _dailyNewLimit = State(initialValue: 20)
+            _dailyNewLimit = State(initialValue: LanguageProfile.Defaults.dailyNewLimit)
             _dailyReviewLimit = State(initialValue: nil)
             _desiredRetention = State(initialValue: Retention.standard)
             _newWordOrder = State(initialValue: .added)
             _hasEditedName = State(initialValue: false)
             _voiceIdentifier = State(initialValue: nil)
-            _speechRate = State(initialValue: 0.45)
+            _speechRate = State(initialValue: LanguageProfile.Defaults.speechRate)
             _speaksOnReveal = State(initialValue: false)
             _speaksExampleOnReveal = State(initialValue: false)
         case .edit(let profile):
@@ -183,7 +183,7 @@ struct LanguageEditor: View {
 
                 Section {
                     LabeledContent("New words a day") {
-                        CountField(value: $dailyNewLimit, in: 0...999)
+                        CountField(value: $dailyNewLimit, in: LanguageProfile.Defaults.newLimitRange)
                     }
                     .help("How many unseen words a day may be started. It keeps a long list of new words from becoming a wall of reviews tomorrow.")
 
@@ -195,7 +195,7 @@ struct LanguageEditor: View {
                     .help("In random order, a day's new words are drawn from anywhere in the language or deck — the same ones all day, different ones tomorrow.")
 
                     LabeledContent("Reviews a day") {
-                        CountField(value: $dailyReviewLimit, in: 0...9999, placeholder: "No limit")
+                        CountField(value: $dailyReviewLimit, in: LanguageProfile.Defaults.newLimitRange9, placeholder: "No limit")
                     }
                     .help("Leave empty for no limit. A limit does not make reviews go away: whatever it holds back waits until tomorrow.")
 

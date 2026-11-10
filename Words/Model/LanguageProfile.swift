@@ -6,6 +6,15 @@ import Foundation
 /// review history. Learning two languages is two profiles, never two apps.
 nonisolated struct LanguageProfile: Identifiable, Codable, Hashable, Sendable {
 
+    /// What a new language starts with, and the limits its fields accept. One
+    /// place for the model, the store and the windows (A-046).
+    enum Defaults {
+        static let dailyNewLimit = 20
+        static let speechRate = 0.45
+        static let newLimitRange = 0...999
+        static let reviewLimitRange = 0...9999
+    }
+
     var id: UUID
     var name: String
 
@@ -87,11 +96,11 @@ nonisolated struct LanguageProfile: Identifiable, Codable, Hashable, Sendable {
         learningCode: String,
         nativeCode: String,
         flag: String? = nil,
-        dailyNewLimit: Int = 20,
+        dailyNewLimit: Int = Defaults.dailyNewLimit,
         dailyReviewLimit: Int? = nil,
         desiredRetention: Double = Retention.standard,
         voiceIdentifier: String? = nil,
-        speechRate: Double = 0.45,
+        speechRate: Double = Defaults.speechRate,
         speaksOnReveal: Bool = false,
         speaksExampleOnReveal: Bool = false,
         listPrompt: String? = nil,
@@ -127,13 +136,13 @@ nonisolated struct LanguageProfile: Identifiable, Codable, Hashable, Sendable {
         nativeCode = try container.decode(String.self, forKey: .nativeCode)
         flag = try container.decodeIfPresent(String.self, forKey: .flag)
             ?? LanguageCatalog.defaultFlag(for: learningCode)
-        dailyNewLimit = try container.decodeIfPresent(Int.self, forKey: .dailyNewLimit) ?? 20
+        dailyNewLimit = try container.decodeIfPresent(Int.self, forKey: .dailyNewLimit) ?? Defaults.dailyNewLimit
         dailyReviewLimit = try container.decodeIfPresent(Int.self, forKey: .dailyReviewLimit).map { max(0, $0) }
         desiredRetention = Retention.clamped(
             try container.decodeIfPresent(Double.self, forKey: .desiredRetention) ?? Retention.standard
         )
         voiceIdentifier = try container.decodeIfPresent(String.self, forKey: .voiceIdentifier)
-        speechRate = try container.decodeIfPresent(Double.self, forKey: .speechRate) ?? 0.45
+        speechRate = try container.decodeIfPresent(Double.self, forKey: .speechRate) ?? Defaults.speechRate
         speaksOnReveal = try container.decodeIfPresent(Bool.self, forKey: .speaksOnReveal) ?? false
         speaksExampleOnReveal = try container.decodeIfPresent(Bool.self, forKey: .speaksExampleOnReveal) ?? false
         listPrompt = try container.decodeIfPresent(String.self, forKey: .listPrompt)

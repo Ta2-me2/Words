@@ -114,6 +114,7 @@ checkRetention()
 checkLanguageRules()
 checkPhrasesKeepTheirArticle()
 checkCustomLanguages()
+checkNewLanguageDefaults()
 checkLanguageMigration()
 checkGreetings()
 
