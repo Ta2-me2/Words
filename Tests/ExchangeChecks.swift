@@ -767,3 +767,49 @@ func checkZipReading() {
     check("while a real entry far larger than its bytes still reads",
           (try? ZipArchive(data: good).read("text.txt").count) == text.count && text.count > 100 * 40)
 }
+
+/// A-023: an export that fails leaves what was there before, and one that
+/// succeeds replaces it whole.
+func checkExportReplacing() {
+    section("Export: replacing a file")
+
+    let folder = URL(fileURLWithPath: NSTemporaryDirectory()).appending(path: "words-replace-\(UUID().uuidString)")
+    try! FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+
+    let profile = LanguageProfile(name: "German", learningCode: "de", nativeCode: "en")
+    var plan = ExportPlan()
+    plan.profiles = [profile]
+    plan.entries = [Entry(profileID: profile.id, deckID: nil, term: "Haus", meaning: "house")]
+    func leftovers() -> [String] {
+        ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).filter { $0.hasSuffix(".partial") }
+    }
+
+    let url = folder.appending(path: "backup.wordspack")
+    try! Data("previous backup".utf8).write(to: url)
+    _ = try? WordsPackage.write(plan, to: url, appVersion: "test", mediaURL: { folder.appending(path: $0) })
+    let replaced = try? ZipArchive(url: url)
+    check("a good export replaces the old file whole", replaced?.contains("words.json") == true)
+    check("and leaves no half-written file beside it", leftovers().isEmpty)
+
+    // A failure after the archive is whole: the place is a folder with
+    // something in it, which no file can take the place of.
+    let blocked = folder.appending(path: "blocked.wordspack", directoryHint: .isDirectory)
+    try! FileManager.default.createDirectory(at: blocked, withIntermediateDirectories: true)
+    try! Data("keep".utf8).write(to: blocked.appending(path: "inside.txt"))
+    var threw = false
+    do { _ = try WordsPackage.write(plan, to: blocked, appVersion: "test", mediaURL: { folder.appending(path: $0) }) }
+    catch { threw = true }
+    check("an export that cannot be put in place says so", threw)
+    check("what was there is untouched", (try? Data(contentsOf: blocked.appending(path: "inside.txt"))) == Data("keep".utf8))
+    check("and nothing half-written is left", leftovers().isEmpty)
+
+    // A failure while writing: a file the archive cannot take.
+    plan.mediaFiles = (0 ..< 65_533).map { "Media/\($0).m4a" }
+    try! Data("previous backup".utf8).write(to: url)
+    var refused = false
+    do { _ = try WordsPackage.write(plan, to: url, appVersion: "test", mediaURL: { folder.appending(path: $0) }) }
+    catch { refused = true }
+    check("too many files are turned away", refused)
+    check("the previous backup is as it was", (try? Data(contentsOf: url)) == Data("previous backup".utf8))
+}

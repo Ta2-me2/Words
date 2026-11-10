@@ -152,7 +152,18 @@ nonisolated struct WordsPackage: Sendable {
         guard fileCount <= ZipWriter.maxEntries else { throw ZipWriter.Failure.tooManyFiles(fileCount) }
         guard plan.mediaBytes <= Int64(ZipWriter.maxBytes) else { throw ZipWriter.Failure.tooLarge }
 
-        let writer = try ZipWriter(creating: url)
+        // A folder is not ours to replace, whatever the chosen name.
+        var isFolder: ObjCBool = false
+        if FileManager.default.fileExists(atPath: url.path(percentEncoded: false), isDirectory: &isFolder), isFolder.boolValue {
+            throw CocoaError(.fileWriteFileExists)
+        }
+
+        // The package is built beside the chosen file and put in its place only
+        // once it is whole: a disk that fills halfway leaves the old file (a
+        // backup, perhaps) as it was, and no half-written archive behind.
+        let temporary = url.deletingLastPathComponent()
+            .appending(path: ".\(url.lastPathComponent).\(UUID().uuidString).partial")
+        let writer = try ZipWriter(creating: temporary)
         do {
             try writer.add(manifestName, data: try encoder.encode(manifest))
             try writer.add(readmeName, data: Data(readme(for: plan).utf8))
@@ -177,7 +188,14 @@ nonisolated struct WordsPackage: Sendable {
             progress(Double(index + 1) / Double(total))
         }
 
-        do { try writer.finish() } catch {
+        do {
+            try writer.finish()
+            if FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) {
+                _ = try FileManager.default.replaceItemAt(url, withItemAt: temporary)
+            } else {
+                try FileManager.default.moveItem(at: temporary, to: url)
+            }
+        } catch {
             writer.abandon()
             throw error
         }
