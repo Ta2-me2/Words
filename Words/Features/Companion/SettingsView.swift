@@ -255,7 +255,7 @@ struct CompanionSettings: View {
             case .preparing:
                 Text("Getting ready…")
                     .foregroundStyle(Palette.secondaryText)
-            case .unsupported, .notInstalled, .retired:
+            case .unsupported, .notInstalled, .retired, .needsSetup:
                 Text("Not available on this Mac")
                     .foregroundStyle(Palette.secondaryText)
             }

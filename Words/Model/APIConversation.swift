@@ -1,0 +1,125 @@
+import Foundation
+
+/// A picture ready to go into a request.
+nonisolated struct APIImage: Equatable, Sendable {
+    let mediaType: String
+    let base64: String
+
+    /// The type is read from the file's first bytes; a file that is none of
+    /// the four kinds the services take is not sent.
+    init?(data: Data) {
+        let bytes = [UInt8](data.prefix(12))
+        if bytes.starts(with: [0x89, 0x50, 0x4E, 0x47]) {
+            mediaType = "image/png"
+        } else if bytes.starts(with: [0xFF, 0xD8, 0xFF]) {
+            mediaType = "image/jpeg"
+        } else if bytes.starts(with: Array("GIF8".utf8)) {
+            mediaType = "image/gif"
+        } else if bytes.count >= 12, bytes.starts(with: Array("RIFF".utf8)), Array(bytes[8..<12]) == Array("WEBP".utf8) {
+            mediaType = "image/webp"
+        } else {
+            return nil
+        }
+        base64 = data.base64EncodedString()
+    }
+}
+
+/// A call the model asked for.
+nonisolated struct APIToolCall: Equatable, Sendable {
+    var id: String
+    var name: String
+    /// The arguments as the service sent them, assembled from its pieces.
+    /// OpenAI wants the same text back.
+    var argumentsJSON: String
+    /// Gemini's `thoughtSignature`, handed back as it came.
+    var signature: String? = nil
+
+    var arguments: [String: String] { Self.arguments(from: argumentsJSON) }
+
+    /// A JSON object as strings: numbers and booleans as their text, anything
+    /// nested as compact JSON. Not an object — nothing.
+    static func arguments(from json: String) -> [String: String] {
+        guard let data = json.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else { return [:] }
+        var result: [String: String] = [:]
+        for (key, value) in object {
+            switch value {
+            case let text as String:
+                result[key] = text
+            case let number as NSNumber:
+                // A JSON boolean is an NSNumber too.
+                if CFGetTypeID(number) == CFBooleanGetTypeID() {
+                    result[key] = number.boolValue ? "true" : "false"
+                } else {
+                    result[key] = number.stringValue
+                }
+            case is NSNull:
+                result[key] = ""
+            default:
+                let nested = try? JSONSerialization.data(withJSONObject: value, options: [.sortedKeys, .fragmentsAllowed])
+                result[key] = nested.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+            }
+        }
+        return result
+    }
+}
+
+nonisolated struct APIToolResult: Equatable, Sendable {
+    let callID: String
+    let name: String
+    let content: String
+}
+
+/// One turn of a conversation, before it is put into any one service's words.
+nonisolated enum APIMessage: Equatable, Sendable {
+    case user(text: String, image: APIImage?)
+    case assistant(text: String, calls: [APIToolCall])
+    case toolResults([APIToolResult])
+}
+
+/// A tool as the services are told about it.
+nonisolated struct APIToolSpec: Equatable, Sendable {
+    let name: String
+    let description: String
+    let parameters: [AITool.Parameter]
+
+    init(name: String, description: String, parameters: [AITool.Parameter]) {
+        self.name = name
+        self.description = description
+        self.parameters = parameters
+    }
+
+    init(_ tool: AITool) {
+        self.init(name: tool.name, description: tool.description, parameters: tool.parameters)
+    }
+}
+
+nonisolated struct APIRequestParts: Sendable {
+    var connection: APIConnection
+    var key: String?
+    var instructions: String
+    var history: [APIMessage]
+    var tools: [APIToolSpec]
+    var options: AIOptions
+}
+
+/// What has been read of one answer so far.
+nonisolated struct APIStreamState: Sendable {
+    /// The text of this round.
+    var text = ""
+    /// Calls the model finished asking for, in order.
+    var calls: [APIToolCall] = []
+    /// The service said the answer is complete.
+    var isFinished = false
+    /// Calls still arriving in pieces, by their index in the stream.
+    var pending: [Int: APIToolCall] = [:]
+
+    /// The answer is complete: calls still in pieces are whole now.
+    mutating func settleCalls() {
+        for index in pending.keys.sorted() {
+            if let call = pending[index] { calls.append(call) }
+        }
+        pending.removeAll()
+    }
+}

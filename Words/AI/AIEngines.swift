@@ -9,6 +9,12 @@ enum AIEngines {
     static func make(_ choice: AIEngineChoice, modelsFolder: URL) -> any AIEngine {
         switch choice {
         case .apple: AppleEngine()
+        case .api:
+            APIEngine(
+                connection: APIConnectionStore.live.load(),
+                keys: KeychainKeyStore(),
+                transport: URLSessionTransport()
+            )
         case .local(let id): LocalModelEngine(modelID: id, folder: modelsFolder)
         }
     }

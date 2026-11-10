@@ -8,19 +8,27 @@ nonisolated struct AICapabilities: OptionSet, Hashable, Sendable {
 }
 
 /// Which engine the learner chose. Stored as the string it always was:
-/// "apple", or a local model's id — so a choice made before this type existed
-/// is still the choice.
+/// "apple", "api", or a local model's id — so a choice made before this type
+/// existed is still the choice.
 nonisolated enum AIEngineChoice: Hashable, Sendable {
     case apple
+    /// A provider reached over the network; its address, model and key are
+    /// kept apart (`APIConnection`).
+    case api
     case local(String)
 
     init(stored: String) {
-        self = stored == "apple" ? .apple : .local(stored)
+        switch stored {
+        case "apple": self = .apple
+        case "api": self = .api
+        default: self = .local(stored)
+        }
     }
 
     var stored: String {
         switch self {
         case .apple: "apple"
+        case .api: "api"
         case .local(let id): id
         }
     }
@@ -39,6 +47,9 @@ nonisolated enum AIReadiness: Equatable, Sendable {
     case notInstalled(String)
     /// A model from an earlier version that the app no longer runs; its name.
     case retired(String)
+    /// The API lacks an address, a model or a key; the provider's name, or
+    /// "API" when nothing is set up at all.
+    case needsSetup(String)
 }
 
 /// Why an answer failed, by kind (scenario С16) — never as a bare string, so
@@ -54,17 +65,22 @@ nonisolated enum AIFailure: Error, Equatable, Sendable {
     /// A guardrail or a refusal.
     case refused
     case timeout
+    /// The service failed on its side: a 5xx, "overloaded".
+    case serverError
+    /// The answer stopped before the service said it was finished.
+    case interrupted
     /// Anything else, as the system describes it.
     case other(String)
 
     /// One of every kind, for checks that must cover all of them.
     static let examples: [AIFailure] = [
         .noNetwork, .badKey, .rateLimited, .modelMissing("Gemma 3 4B"),
-        .contextFull, .unsupportedLanguage, .refused, .timeout, .other("Something broke."),
+        .contextFull, .unsupportedLanguage, .refused, .timeout, .serverError, .interrupted,
+        .other("Something broke."),
     ]
 
-    /// For engines that talk over the network: Private Cloud Compute now, the
-    /// API adapters later.
+    /// For engines that talk over the network: Private Cloud Compute and the
+    /// API adapters.
     init(urlError: URLError) {
         switch urlError.code {
         case .notConnectedToInternet, .networkConnectionLost, .cannotFindHost,

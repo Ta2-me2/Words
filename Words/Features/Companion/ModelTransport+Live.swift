@@ -5,7 +5,9 @@ extension ModelTransport {
     /// The real one: Hugging Face for the files, MLX for memory.
     static let live = ModelTransport(
         download: { model, folder, progress in
-            try await CompanionStore.download(model.weights, into: folder, progress: progress)
+            try await ModelDownloader().download(model, into: folder) { received, total in
+                Task { @MainActor in progress(received, total) }
+            }
         },
         unload: {
             await CompanionStore.unload()

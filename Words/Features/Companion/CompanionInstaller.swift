@@ -4,8 +4,10 @@ import Observation
 /// What installing needs from outside the app, so that carrying on a download
 /// is checked without a network (the real one is `ModelTransport.live`).
 struct ModelTransport {
-    /// Fetches the model into the folder, carrying on from what is there.
-    var download: @MainActor (LocalModel, URL, @escaping @MainActor @Sendable (Progress) -> Void) async throws -> Void
+    /// Fetches the model into the folder, carrying on from what is there. The
+    /// progress is bytes received (what was already there counts), and of how
+    /// many in all.
+    var download: @MainActor (LocalModel, URL, @escaping @MainActor @Sendable (Int64, Int64) -> Void) async throws -> Void
     /// Lets go of the models in memory.
     var unload: @MainActor () async -> Void
     /// Memory and free space, for saying what can be installed.
@@ -36,7 +38,12 @@ final class CompanionInstaller {
     let folder: URL
 
     @ObservationIgnored private let transport: ModelTransport
-    @ObservationIgnored private var downloads: [String: Task<Void, Never>] = [:]
+    /// A download in progress, and which run it is: a run that was stopped
+    /// may still be ending when the next one starts, and must not touch it.
+    @ObservationIgnored private var downloads: [String: (run: UUID, task: Task<Void, Never>)] = [:]
+    /// Stopped runs that have not ended yet. The next run waits for them, so
+    /// two never write the same file.
+    @ObservationIgnored private var stopping: [String: Task<Void, Never>] = [:]
 
     init(folder: URL, transport: ModelTransport) {
         self.folder = folder
@@ -91,29 +98,38 @@ final class CompanionInstaller {
             total: model.downloadBytes
         )
         let folder = folder
+        let run = UUID()
+        let previous = stopping[model.id]
 
-        downloads[model.id] = Task { [weak self, transport] in
+        let task = Task { [weak self, transport] in
+            await previous?.value
             do {
-                try await transport.download(model, folder) { progress in
-                    self?.report(progress, for: model)
+                try await transport.download(model, folder) { received, total in
+                    self?.report(received: received, total: total, for: model, run: run)
                 }
                 try Task.checkCancellation()
                 try ModelFolder.markInstalled(model, in: folder)
-                self?.finish(model, failure: nil, whenInstalled: whenInstalled)
+                self?.finish(model, run: run, failure: nil, whenInstalled: whenInstalled)
             } catch is CancellationError {
-                self?.finish(model, failure: nil)
+                self?.finish(model, run: run, failure: nil)
             } catch ModelFolderError.incomplete {
-                self?.finish(model, failure: "The download ended before the whole model arrived. Try again to continue it.")
+                self?.finish(model, run: run, failure: "The download ended before the whole model arrived. Try again to continue it.")
             } catch {
-                self?.finish(model, failure: Task.isCancelled ? nil : error.localizedDescription)
+                self?.finish(model, run: run, failure: Task.isCancelled ? nil : error.localizedDescription)
             }
         }
+        downloads[model.id] = (run, task)
     }
 
     /// Stops a download. What had arrived stays on disk, so installing again
-    /// carries on from there.
+    /// carries on from there. The screen says so at once; the run itself may
+    /// take a moment to end.
     func cancel(_ model: LocalModel) {
-        downloads[model.id]?.cancel()
+        guard let current = downloads[model.id] else { return }
+        downloads[model.id] = nil
+        current.task.cancel()
+        stopping[model.id] = current.task
+        refresh()
     }
 
     func remove(_ model: LocalModel) async {
@@ -135,20 +151,30 @@ final class CompanionInstaller {
         }
     }
 
-    private func report(_ progress: Progress, for model: LocalModel) {
-        guard downloads[model.id] != nil else { return }
-        let fraction = min(max(progress.fractionCompleted, 0), 1)
-        // The progress counts bytes when the server says how many there are,
-        // and files when it does not; the model's own size is the fallback.
-        let total = progress.totalUnitCount > 1_000_000 ? progress.totalUnitCount : model.downloadBytes
-        states[model.id] = .downloading(fraction: fraction, received: Int64(Double(total) * fraction), total: total)
+    private func report(received: Int64, total: Int64, for model: LocalModel, run: UUID) {
+        guard downloads[model.id]?.run == run, total > 0 else { return }
+        states[model.id] = .downloading(
+            fraction: min(max(Double(received) / Double(total), 0), 1),
+            received: received,
+            total: total
+        )
     }
 
     private func finish(
         _ model: LocalModel,
+        run: UUID,
         failure: String?,
         whenInstalled: (@MainActor () -> Void)? = nil
     ) {
+        guard downloads[model.id]?.run == run else {
+            // A run that was stopped, ending late: nothing of it is the
+            // current state, except what is on disk now.
+            if downloads[model.id] == nil {
+                stopping[model.id] = nil
+                refresh()
+            }
+            return
+        }
         downloads[model.id] = nil
         refresh()
         if let failure {

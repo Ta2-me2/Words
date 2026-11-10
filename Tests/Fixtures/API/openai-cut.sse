@@ -1,0 +1,8 @@
+: keep-alive
+
+data: {"id":"c1","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
+
+data: {"id":"c1","choices":[{"index":0,"delta":{"content":"Das Haus "},"finish_reason":null}]}
+
+data: {"id":"c1","choices":[{"index":0,"delta":{"content":"ist groß. Привет ✓"},"finish_reason":null}]}
+

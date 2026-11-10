@@ -59,15 +59,15 @@ nonisolated enum ModelFolder {
         installedSnapshot(of: model, in: folder) != nil
     }
 
-    /// Bytes in `blobs`, partial files included.
+    /// Bytes in `blobs`, partial files included: exactly what has arrived.
     static func bytes(ofRepository repository: String, in folder: URL) -> Int64 {
         let blobs = repoFolder(repository, in: folder).appending(path: "blobs", directoryHint: .isDirectory)
         guard let files = FileManager.default.enumerator(
-            at: blobs, includingPropertiesForKeys: [.totalFileAllocatedSizeKey]
+            at: blobs, includingPropertiesForKeys: [.fileSizeKey]
         ) else { return 0 }
         var total: Int64 = 0
         for case let file as URL in files {
-            total += Int64((try? file.resourceValues(forKeys: [.totalFileAllocatedSizeKey]).totalFileAllocatedSize) ?? 0)
+            total += Int64((try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
         }
         return total
     }

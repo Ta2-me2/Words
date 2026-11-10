@@ -1,0 +1,2 @@
+data: {"candidates":[{"content":{"parts":[{"functionCall":{"name":"search_library","args":{"keyword":"water"}},"thoughtSignature":"c2lnLTE="}],"role":"model"},"finishReason":"STOP","index":0}]}
+

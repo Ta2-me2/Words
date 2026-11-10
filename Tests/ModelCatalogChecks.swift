@@ -235,7 +235,7 @@ func checkModelFolder() {
 /// Stands in for the network: what each call to `download` does is scripted.
 @MainActor
 private final class FakeTransport {
-    var steps: [(LocalModel, URL) throws -> Void] = []
+    var steps: [(LocalModel, URL) async throws -> Void] = []
     private(set) var downloads = 0
     private(set) var unloads = 0
 
@@ -244,7 +244,7 @@ private final class FakeTransport {
             download: { [self] model, folder, _ in
                 let step = steps[min(downloads, steps.count - 1)]
                 downloads += 1
-                try step(model, folder)
+                try await step(model, folder)
             },
             unload: { [self] in unloads += 1 },
             facts: { _ in MacFacts(memoryBytes: gib(16), freeDiskBytes: 100_000_000_000) }
@@ -289,6 +289,56 @@ func checkModelInstaller() async {
     check("now installed, marked, and chosen once",
           installer.isInstalled(m) && ModelFolder.isInstalled(m, in: folder) && chosen == 1)
 
+    section("A stopped run, ending late, does not take the next one's Stop away")
+
+    let racing = model("qwen35-9b")
+    final class Gate: @unchecked Sendable { var open = false }
+    let gateA = Gate()
+    let gateB = Gate()
+    var log: [String] = []
+    // The fake takes its steps by the number of the call, and two were made.
+    let calls = fake.downloads
+    fake.steps = Array(repeating: { _, _ in }, count: calls) + [
+        { _, _ in
+            log.append("A starts")
+            // Does not notice that it was stopped, until it is let go.
+            while !gateA.open { await Task.yield() }
+            log.append("A ends")
+        },
+        { _, _ in
+            log.append("B starts")
+            while !gateB.open { await Task.yield() }
+            log.append("B ends")
+        },
+        { model, folder in makeFiles(model, in: folder, snapshot: ["config.json", "model.safetensors"]) },
+    ]
+    let downloadsBefore = calls
+    installer.install(racing)
+    await waitUntil { fake.downloads == downloadsBefore + 1 }
+    check("a download is going", isDownloading(installer.state(of: racing)))
+    installer.cancel(racing)
+    check("Stop is answered at once, though the run has not ended", !isDownloading(installer.state(of: racing)))
+    installer.install(racing)
+    check("starting again shows a download", isDownloading(installer.state(of: racing)))
+    await Task.yield()
+    check("the new run waits for the old one: no two write the same file", fake.downloads == downloadsBefore + 1)
+    gateA.open = true
+    await waitUntil { fake.downloads == downloadsBefore + 2 }
+    check("once the old run has ended, the new one starts", log == ["A starts", "A ends", "B starts"])
+    check("and it is shown as downloading, the old run's ending having changed nothing",
+          isDownloading(installer.state(of: racing)))
+    installer.cancel(racing)
+    check("so Stop works on it too", !isDownloading(installer.state(of: racing)))
+    gateB.open = true
+    await waitUntil { log.last == "B ends" }
+    await Task.yield()
+    check("and its late ending leaves it stopped, not installed",
+          !isDownloading(installer.state(of: racing)) && !installer.isInstalled(racing))
+    installer.install(racing)
+    await waitUntil { installer.isInstalled(racing) }
+    check("then it can still be installed", installer.isInstalled(racing))
+    await installer.remove(racing)
+
     section("A download that ends without the weights is not an install")
 
     let other = model("qwen35-4b")
@@ -303,7 +353,7 @@ func checkModelInstaller() async {
 
     await installer.remove(m)
     check("removed: memory let go, folder gone, not installed",
-          fake.unloads == 1 && ModelFolder.status(of: m, in: folder) == .absent && installer.state(of: m) == .notInstalled)
+          fake.unloads == 2 && ModelFolder.status(of: m, in: folder) == .absent && installer.state(of: m) == .notInstalled)
 
     section("Gemma 3 from 1.x is noticed")
 

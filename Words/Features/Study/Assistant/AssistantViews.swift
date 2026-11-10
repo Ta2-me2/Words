@@ -135,6 +135,13 @@ struct AssistantPanel: View {
                     opensSettings: false,
                     opensAppSettings: true
                 )
+            case .needsSetup(let name):
+                unavailable(
+                    title: "\(name) isn’t set up",
+                    message: "Add its address, key and model in Settings, or choose another AI there.",
+                    opensSettings: false,
+                    opensAppSettings: true
+                )
             }
         }
         .frame(width: 380, height: 470)

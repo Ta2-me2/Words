@@ -21,6 +21,8 @@ nonisolated enum AIText {
             "\(name) isn’t installed. Install it in Settings, or choose Apple Intelligence there."
         case .retired(let name):
             "\(name) is no longer supported. Choose a new model in Settings, or Apple Intelligence."
+        case .needsSetup(let name):
+            "\(name) isn’t set up yet. Add its address, key and model in Settings, or choose another AI there."
         }
     }
 
@@ -105,6 +107,10 @@ nonisolated enum AIText {
             "Too many questions at once. Wait a moment and ask again."
         case .timeout:
             "The answer took too long. Try again."
+        case .serverError:
+            "\(engineName) is having trouble on its side. Try again in a minute."
+        case .interrupted:
+            "The answer was cut off. Ask again."
         case .contextFull:
             "This conversation got too long. Start over to keep asking."
         case .noNetwork:
@@ -129,6 +135,10 @@ nonisolated enum AIText {
             "Too many at once — wait a moment and try again."
         case .timeout:
             "It took too long. Try again."
+        case .serverError:
+            "The service is having trouble. Try again later."
+        case .interrupted:
+            "The answer was cut off. Try again."
         case .contextFull:
             "The companion ran out of room. Try again."
         case .noNetwork:

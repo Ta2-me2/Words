@@ -746,6 +746,20 @@ both are a Foundation Models `LanguageModel`.
   a failure until the learner chooses (scenario С16) — otherwise words could
   leave for the cloud unasked. A model id the catalogue no longer has stays
   chosen and reads "not installed".
+- **Over the network.** `APIEngine` (`Words/AI`) reaches OpenAI and the
+  services that speak its language (OpenRouter, Groq, DeepSeek, Ollama and LM
+  Studio on this Mac), Anthropic and Gemini, with no SDK. What each service
+  sends and reads is in `Model`, so it is checked offline: `SSEParser` reads
+  the stream byte by byte, `APIFormat` hands a request to `OpenAIFormat`,
+  `AnthropicFormat` or `GeminiFormat` and folds each event into an
+  `APIStreamState`, and turns a service's error body into an `AIFailure`.
+  `APIExchange` reads one request to its end through an `APITransport` (an
+  ephemeral `URLSession`; the checks use a recorded one); `APISession` keeps
+  the history, runs tool calls for up to five rounds and takes a failed
+  question back out. The key is in the Keychain (`KeychainKeyStore`, account
+  `<provider>@<host>`); the address and model are plain settings
+  (`APIConnectionStore`) and never hold the key. A model not on the list in
+  `APIModels` is text only until `APIProbe` finds it can do more.
 - **Checked without a model.** `Tests/FakeAIEngine.swift` answers from a
   script — pieces, a failure, a hang — so streaming, stopping, every failure
   kind and the no-switching rule are checked in `Tests/run.sh`.
@@ -825,18 +839,26 @@ memory, what it can do and its licence), and `ModelAdvice` picks one by the
 Mac's memory and says why another is not offered (memory first, then free
 space: the size still to come plus 2 GB). `CompanionStore` does three things:
 
-- **Getting it.** `HubClient.downloadSnapshot` fetches the pinned revision from
-  Hugging Face into `Models/` inside the data folder (so `WORDS_DATA_FOLDER`
-  moves it too), a `HubCache` of the app's own, so removing a model is removing
-  a folder. Only `*.safetensors`, `*.json` and `*.jinja` are asked for. A stopped
-  download keeps what arrived and carries on from there. A model counts as
-  installed only when `ModelFolder` has written the `.words-installed` marker
-  (holding the revision) after a download that finished with a configuration
-  and weights in it; anything less is *partial*: it resumes, or is removed.
-  `CompanionInstaller` lives as long as the app, not as long as the window, and
-  gets its network from a `ModelTransport`, so resuming is checked with a fake.
-  Gemma 3 4B from 1.x is not in the catalogue; `ModelFolder.legacyBytes` finds
-  its folder, and a stored choice of it reads as `AIReadiness.retired`.
+- **Getting it.** `ModelDownloader` (Foundation only, in `Words/AI`) lists the
+  pinned revision through the Hugging Face tree API and fetches only
+  `*.safetensors`, `*.json` and `*.jinja` into `Models/` inside the data folder
+  (so `WORDS_DATA_FOLDER` moves it too), in the layout of the Hugging Face
+  cache (`blobs/<hash>`, `snapshots/<revision>/<file>` as a link), so removing
+  a model is removing a folder. Every piece goes to `<hash>.incomplete` as it
+  arrives, so what is on disk is exactly what was received: stop it or quit the
+  app and the next run asks the server for the rest with `Range` (a server that
+  ignores it gets the file again from the start). The Hugging Face package is
+  not used for this: it keeps a file in flight in a temporary file and loses it
+  on a stop. A model counts as installed only when `ModelFolder` has written
+  the `.words-installed` marker (holding the revision) after a download that
+  finished with a configuration and weights in it; anything less is *partial*:
+  it resumes, or is removed. `CompanionInstaller` lives as long as the app, not
+  as long as the window, and gets its network from a `ModelTransport`, so
+  resuming is checked with a fake. It tells runs apart: a stopped run that is
+  still ending neither changes what the screen shows nor lets the next run
+  start before it has ended. Gemma 3 4B from 1.x is not in the catalogue;
+  `ModelFolder.legacyBytes` finds its folder, and a stored choice of it reads
+  as `AIReadiness.retired`.
 - **Running it.** `CompanionStore.languageModel(_:cacheDirectory:folder:)`
   returns an `MLXLanguageModel`, which *is* a `FoundationModels.LanguageModel` —
   the same `LanguageModelSession` as Apple's, so prompts, streaming, the picture
