@@ -5,6 +5,12 @@
 set -e
 cd "$(dirname "$0")"
 
+# The binary goes into a folder of its own, so two runs at once (two sessions,
+# a terminal and a build) never replace each other's file. The fixtures are
+# read from the current folder, hence the cd above and the run from here.
+BUILD=$(mktemp -d "${TMPDIR:-/tmp}/words-modelchecks.XXXXXX")
+trap 'rm -rf "$BUILD"' EXIT
+
 swiftc -swift-version 6 -default-isolation MainActor -O \
   ../Words/Model/*.swift \
   ../Words/Scheduling/*.swift \
@@ -20,6 +26,6 @@ swiftc -swift-version 6 -default-isolation MainActor -O \
   DeckChecks.swift InsightsChecks.swift ActivityLayoutChecks.swift ImportChecks.swift PracticeChecks.swift \
   SessionChecks.swift EndlessChecks.swift AudioChecks.swift AssociationChecks.swift AnkiChecks.swift GameChecks.swift \
   PersistenceChecks.swift SavingChecks.swift StoreChecks.swift InboxChecks.swift RemovalChecks.swift ExchangeChecks.swift EntryFieldChecks.swift BridgeChecks.swift BrowserConnectionChecks.swift DictationChecks.swift SentenceChecks.swift RetentionChecks.swift LanguageChecks.swift GreetingChecks.swift main.swift \
-  -o /tmp/words-modelchecks
+  -o "$BUILD/modelchecks"
 
-/tmp/words-modelchecks
+"$BUILD/modelchecks"
