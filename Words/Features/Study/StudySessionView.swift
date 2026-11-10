@@ -300,7 +300,7 @@ struct StudySessionView: View {
         let entries = store.library.entries(in: profile.id)
         let knownWell = entries.count {
             guard let state = $0.recognitionCard?.scheduling else { return false }
-            return state.stage == .review && state.intervalDays >= 21
+            return state.stage == .review && state.isMature
         }
         return LearnerBrief(
             learning: LanguageCatalog.englishName(for: profile.learningCode),

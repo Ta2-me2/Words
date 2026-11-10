@@ -231,7 +231,7 @@ nonisolated struct DictationProgress: Codable, Sendable {
 
     /// Phrases whose interval has passed three weeks — the same line the rest
     /// of the app draws between "in review" and "known well".
-    var known: Int { records.count { $0.value.scheduling.intervalDays >= 21 } }
+    var known: Int { records.count { $0.value.scheduling.isMature } }
 
     var lifetimeAccuracy: Double {
         let wanted = records.values.reduce(0) { $0 + $1.wordsWanted }

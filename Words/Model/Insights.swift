@@ -250,7 +250,7 @@ nonisolated enum Insights {
                 case .learning, .relearning: summary.learning += 1
                 case .review:
                     summary.known += 1
-                    if card.scheduling.intervalDays >= 21 { summary.mature += 1 }
+                    if card.scheduling.isMature { summary.mature += 1 }
                 }
             }
         }

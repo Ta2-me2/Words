@@ -30,6 +30,10 @@ nonisolated enum LearningStage: String, Codable, Sendable {
 /// touching the stored shape of a card.
 nonisolated struct SchedulingState: Codable, Hashable, Sendable {
 
+    /// Where a card stops being young and starts being known, as Anki draws
+    /// the line: three weeks. The one place the app says it.
+    static let matureDays: Double = 21
+
     var stage: LearningStage = .new
 
     /// Position in the scheduler's learning or relearning steps.
@@ -38,6 +42,9 @@ nonisolated struct SchedulingState: Codable, Hashable, Sendable {
     /// The interval that produced the current due date, in days. Sub-day
     /// learning delays are not intervals and are not recorded here.
     var intervalDays: Double = 0
+
+    /// Whether the interval has reached `matureDays`, whatever the stage.
+    var isMature: Bool { intervalDays >= Self.matureDays }
 
     /// How many days this word can go before recall falls to nine in ten.
     /// Nought means it has never been measured — a word not yet met.

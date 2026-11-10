@@ -238,7 +238,7 @@ nonisolated enum AssistantText {
         switch word.stage {
         case .new: "not started"
         case .learning, .relearning: "being learned"
-        case .review: word.intervalDays >= 21 ? "known well" : "in review"
+        case .review: word.intervalDays >= SchedulingState.matureDays ? "known well" : "in review"
         }
     }
 }

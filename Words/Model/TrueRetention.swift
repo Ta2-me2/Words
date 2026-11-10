@@ -19,10 +19,6 @@ import Foundation
 ///   only for its own.
 nonisolated enum TrueRetention {
 
-    /// Where a card stops being young and starts being known, as Anki draws
-    /// the line: three weeks.
-    static let matureDays: Double = 21
-
     /// Below this there is not enough to say anything with: a dozen answers
     /// can read as 60% or 90% on the same memory.
     static let enoughToJudge = 30
@@ -67,7 +63,7 @@ nonisolated enum TrueRetention {
             case .all:
                 within = counted
             }
-            return RetentionPeriod(span: span, young: tally(within) { $0 < matureDays }, mature: tally(within) { $0 >= matureDays })
+            return RetentionPeriod(span: span, young: tally(within) { $0 < SchedulingState.matureDays }, mature: tally(within) { $0 >= SchedulingState.matureDays })
         }
     }
 

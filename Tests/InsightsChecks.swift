@@ -379,3 +379,21 @@ struct SplitMix: RandomNumberGenerator {
         return z ^ (z >> 31)
     }
 }
+
+/// The line between "in review" and "known well" is drawn once.
+func checkMatureLine() {
+    section("The known-well line")
+    func state(_ days: Double) -> SchedulingState {
+        var s = SchedulingState()
+        s.stage = .review
+        s.intervalDays = days
+        return s
+    }
+    check("the line is three weeks", SchedulingState.matureDays == 21)
+    check("a day short is still young", state(20.9).isMature == false)
+    check("exactly three weeks is known", state(21).isMature)
+    check("and so is more", state(60).isMature)
+    check("the assistant's wording agrees on both sides",
+          AssistantText.status(of: WordFact(term: "a", word: "a", meaning: "b", stage: .review, intervalDays: 20.9)) == "in review"
+          && AssistantText.status(of: WordFact(term: "a", word: "a", meaning: "b", stage: .review, intervalDays: 21)) == "known well")
+}
