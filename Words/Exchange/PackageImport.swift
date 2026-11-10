@@ -151,8 +151,8 @@ nonisolated enum PackageImport {
             // Where a language somehow holds the same word twice, the first is
             // the one filled in. Which of them is arbitrary; that it is the
             // same one in the preview and in the writing is not.
-            for entry in library.entries(in: destination) where byKey[key(entry.term)] == nil {
-                byKey[key(entry.term)] = entry
+            for entry in library.entries(in: destination) where byKey[Sameness.wordKey(entry.term)] == nil {
+                byKey[Sameness.wordKey(entry.term)] = entry
             }
             here[destination] = byKey
             taken[destination] = Set(byKey.keys)
@@ -166,10 +166,10 @@ nonisolated enum PackageImport {
 
             // A deck of that name already in that place is that deck.
             let existing = library.decks(in: destination).first {
-                $0.parentID == parent && $0.name.caseInsensitiveCompare(packaged.name) == .orderedSame
+                $0.parentID == parent && Sameness.isSameDeck($0.name, packaged.name)
             } ?? plan.decks.first {
                 $0.profileID == destination && $0.parentID == parent
-                    && $0.name.caseInsensitiveCompare(packaged.name) == .orderedSame
+                    && Sameness.isSameDeck($0.name, packaged.name)
             }
 
             if let existing {
@@ -195,7 +195,7 @@ nonisolated enum PackageImport {
 
         for packaged in manifest.entries {
             guard let destination = profileFor[packaged.profileID] else { continue }
-            let identity = key(packaged.term)
+            let identity = Sameness.wordKey(packaged.term)
             guard !identity.isEmpty else { plan.incomplete += 1; continue }
             if taken[destination, default: []].contains(identity) {
                 plan.duplicates += 1
@@ -375,12 +375,5 @@ nonisolated enum PackageImport {
         let made = "\(LibraryLocation.mediaFolder)/\(name)"
         map[path] = made
         return made
-    }
-
-    /// Words are the same word whatever the case and whatever the accents did
-    /// on the way through somebody else's keyboard.
-    static func key(_ term: String) -> String {
-        term.trimmingCharacters(in: .whitespacesAndNewlines)
-            .folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
     }
 }

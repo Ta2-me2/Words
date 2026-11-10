@@ -97,7 +97,7 @@ final class AnkiImportModel {
     /// the deck's name, or a new one called that.
     func chooseTarget(in library: Library) {
         if let same = library.topLevelDecks(in: profile.id).first(where: {
-            $0.displayName.compare(layout.baseName, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+            Sameness.isSameDeck($0.displayName, layout.baseName)
         }) {
             target = .existing(same.id)
         } else {

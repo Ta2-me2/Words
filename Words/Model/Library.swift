@@ -647,8 +647,8 @@ nonisolated struct Library: Codable, Sendable {
 
     /// Whether a language already has a word, however it was capitalised.
     func containsTerm(_ term: String, in profileID: UUID) -> Bool {
-        let key = term.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        return entries.contains { $0.profileID == profileID && $0.term.lowercased() == key }
+        let key = Sameness.wordKey(term)
+        return entries.contains { $0.profileID == profileID && Sameness.wordKey($0.term) == key }
     }
 
     /// Puts words back to never having been studied.

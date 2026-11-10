@@ -198,7 +198,7 @@ struct AnkiImportView: View {
         let placement = model.placement(in: store.library)
         let existing = store.library.decks(in: profile.id)
         let nameTaken = existing.contains {
-            !$0.isSubdeck && $0.displayName.compare(model.layout.baseName, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+            !$0.isSubdeck && Sameness.isSameDeck($0.displayName, model.layout.baseName)
         }
 
         return VStack(alignment: .leading, spacing: 8) {

@@ -69,9 +69,9 @@ func checkRemoval() async {
 
     section("Removal: a word the browser added and nobody studied")
 
-    request([item("run"), item("BIRD"), item("cafe")], ms: 1_000, in: inbox)
+    request([item("run"), item("BIRD"), item("CAFÉ")], ms: 1_000, in: inbox)
     await store.collectInbox()
-    check("the words are gone from the episode, whatever the case and the accents",
+    check("the words are gone from the episode, whatever the case",
           !terms(in: episode).contains("run") && !terms(in: episode).contains("bird") && !terms(in: episode).contains("café"))
     check("and the request is gone from the inbox", PackageInbox.pending(in: inbox).isEmpty)
     check("nothing is called a failure", store.inboxFailure == nil)

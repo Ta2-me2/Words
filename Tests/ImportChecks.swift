@@ -257,3 +257,16 @@ func checkImport() {
     check("it has its own flag", LanguageCatalog.defaultFlag(for: "ka") == "\u{1F1EC}\u{1F1EA}")
     check("and no gender to ask about", !LanguageGenders.marksGender("ka"))
 }
+
+/// A-006: the text import does not mistake one word for another.
+func checkImportSameness() {
+    section("Import: same word")
+
+    let profile = UUID()
+    let here = [Entry(profileID: profile, term: "Café", meaning: "cafe"), Entry(profileID: profile, term: "schon", meaning: "already")]
+    let plan = WordImport.plan(text: "cafe;coffee shop\nCAFÉ;again\nschön;beautiful\nSCHON;already", language: "de", existing: here)
+    check("Cafe is a new word beside Café", plan.words.first { $0.term == "cafe" }?.isImportable == true)
+    check("CAFÉ is a duplicate of Café", plan.words.first { $0.term == "CAFÉ" }?.isImportable == false)
+    check("schön is a new word beside schon", plan.words.first { $0.term == "schön" }?.isImportable == true)
+    check("SCHON is a duplicate of schon", plan.words.first { $0.term == "SCHON" }?.isImportable == false)
+}

@@ -176,6 +176,6 @@ nonisolated enum AnkiImport {
     }
 
     static func key(_ term: String, _ meaning: String) -> String {
-        "\(term.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())\u{1F}\(meaning.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())"
+        "\(Sameness.wordKey(term))\u{1F}\(Sameness.wordKey(meaning))"
     }
 }

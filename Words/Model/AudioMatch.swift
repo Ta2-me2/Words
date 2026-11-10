@@ -75,12 +75,10 @@ nonisolated enum AudioMatcher {
         return plan
     }
 
-    /// Words are the same word whatever the case, and whatever a file system
-    /// did to the accents on the way.
+    /// The rule is `Sameness`: a file system may store "é" as e plus a mark,
+    /// which is still the same word, but "Cafe.m4a" is not "Café".
     static func key(_ text: String) -> String {
-        text
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+        Sameness.wordKey(text)
     }
 
     /// The same file given twice — a folder and a file from it, or one folder

@@ -228,6 +228,6 @@ nonisolated struct AnkiDeckPlacement: Hashable, Sendable {
     }
 
     private static func sameName(_ first: String, _ second: String) -> Bool {
-        first.compare(second, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+        Sameness.isSameDeck(first, second)
     }
 }

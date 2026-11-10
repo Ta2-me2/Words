@@ -276,3 +276,16 @@ func checkRecordingLimit() {
     check("a take that is replaced is returned for its file to go", shelf.put(other) == cut)
     check("and the newer one waits", shelf.collect() == other)
 }
+
+/// A-006: a recording goes to the word it is named for, not to its neighbour.
+func checkAudioSameness() {
+    section("Matching files: same word")
+
+    let profile = LanguageProfile(name: "French", learningCode: "fr", nativeCode: "en")
+    let accented = Entry(profileID: profile.id, term: "Café", meaning: "cafe")
+    let bare = Entry(profileID: profile.id, term: "Cafe", meaning: "cafe")
+    let plan = AudioMatcher.plan(filenames: ["Cafe.m4a", "Cafe\u{301}.m4a"], entries: [accented, bare], language: "fr")
+    check("Cafe.m4a belongs to Cafe", plan.matches.first { $0.filename == "Cafe.m4a" }?.entryID == bare.id)
+    check("a file the file system wrote as e plus a mark belongs to Café",
+          plan.matches.first { $0.filename == "Cafe\u{301}.m4a" }?.entryID == accented.id)
+}

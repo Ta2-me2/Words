@@ -395,3 +395,21 @@ func checkAnkiDecks() async {
                                      audio: .deck, package: pictures, existing: store.library.entries)
     check("importing it again finds nothing new", secondPlan.usable.isEmpty)
 }
+
+/// A-021: an Anki deck is the deck already here by the same rule a package's is.
+func checkAnkiDeckSameness() {
+    section("Anki decks: same deck")
+
+    let profileID = UUID()
+    var library = Library()
+    library.upsert(LanguageProfile(id: profileID, name: "French", learningCode: "fr", nativeCode: "en"))
+    let accented = Deck(profileID: profileID, name: "Café")
+    library.upsert(accented)
+    let layout = AnkiDeckLayout(deckNames: [1: "Cafe"], fallbackName: "file")
+    let placement = AnkiDeckPlacement.resolve(target: .newDeck("Cafe"), style: .none, layout: layout,
+                                              noteIDs: [1], profileID: profileID, library: library)
+    check("Cafe is not Café: a deck of its own is made", placement.top?.isNew == true && placement.top?.deck.id != accented.id)
+    let loud = AnkiDeckPlacement.resolve(target: .newDeck("CAFÉ"), style: .none, layout: layout,
+                                         noteIDs: [1], profileID: profileID, library: library)
+    check("CAFÉ is Café", loud.top?.deck.id == accented.id && loud.top?.isNew == false)
+}

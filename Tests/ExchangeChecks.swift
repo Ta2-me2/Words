@@ -653,3 +653,65 @@ func checkExportWhileWriting() async {
     model.reset()
     check("a failure is cleared the same way", model.state == .choosing)
 }
+
+/// What is the same word and the same deck (A-006, A-018, A-021): case and
+/// width do not tell spellings apart, accents do.
+func checkSameness() {
+    section("Same word, same deck")
+
+    check("case is no difference", Sameness.isSameWord("Café", "cAFÉ"))
+    check("nor is width", Sameness.isSameWord("ＡＢＣ", "abc"))
+    check("nor the spaces round it", Sameness.isSameWord("  Haus ", "haus"))
+    check("an accent made of two scalars is the one made of one",
+          Sameness.isSameWord("Cafe\u{301}", "Caf\u{E9}"))
+    check("Café is not Cafe", !Sameness.isSameWord("Café", "Cafe"))
+    check("schon is not schön", !Sameness.isSameWord("schon", "schön"))
+    check("año is not ano", !Sameness.isSameWord("año", "ano"))
+    check("decks follow the same rule", Sameness.isSameDeck("severance", "Severance")
+          && !Sameness.isSameDeck("Café", "Cafe"))
+
+    let day = moment(2026, 6, 1, 9)
+    var ours = Library()
+    let mine = LanguageProfile(name: "German", learningCode: "de", nativeCode: "en")
+    ours.upsert(mine)
+    let shelf = Deck(profileID: mine.id, name: "Severance", createdAt: day)
+    let cafes = Deck(profileID: mine.id, name: "Café", createdAt: day)
+    ours.upsert(shelf)
+    ours.upsert(cafes)
+    let schon = Entry(profileID: mine.id, deckID: shelf.id, term: "schon", meaning: "already", createdAt: day)
+    ours.upsert(schon)
+
+    let theirs = LanguageProfile(name: "Deutsch", learningCode: "de", nativeCode: "en")
+    let upper = Deck(profileID: theirs.id, name: "SEVERANCE")
+    let bare = Deck(profileID: theirs.id, name: "Cafe")
+    let sent = [
+        Entry(profileID: theirs.id, term: "schön", meaning: "beautiful",
+              example: "Das Wetter ist schön.", exampleTranslation: "The weather is nice.",
+              audio: AudioClip(file: "Media/schoen.m4a", source: .imported)),
+        Entry(profileID: theirs.id, term: "SCHON", meaning: "already",
+              example: "Ich bin schon da.", exampleTranslation: "I am here already.")
+    ]
+    let manifest = PackageManifest(createdBy: "Words checks", includesProgress: false,
+                                   profiles: [theirs], decks: [upper, bare], entries: sent)
+    let plan = PackageImport.plan(manifest, into: ours, destinations: [theirs.id: .existing(mine.id)],
+                                  mediaInPackage: ["Media/schoen.m4a"])
+    check("schön is added next to schon", plan.entries.map(\.term) == ["schön"])
+    check("SCHON is the duplicate", plan.duplicates == 1)
+    check("only SCHON fills schon in, with its own example",
+          plan.updates.count == 1 && plan.updates.first?.id == schon.id
+              && plan.updates.first?.example == "Ich bin schon da." && plan.updates.first?.audio == nil)
+    check("a deck named in other capitals is the deck", plan.decks.allSatisfy { $0.name != "SEVERANCE" })
+    check("a deck named without the accent is another deck", plan.decks.contains { $0.name == "Cafe" })
+
+    var library = ours
+    let cafe = Entry(profileID: mine.id, deckID: shelf.id, term: "Café", meaning: "cafe", createdAt: day)
+    library.upsert(cafe)
+    let wrongDeck = BrowserRemoval(items: [.init(learningCode: "de", nativeCode: "en", deck: "severance", term: "CAFÉ")])
+    check("a request for CAFÉ in 'severance' finds the Severance deck and the word",
+          wrongDeck.apply(to: &library) == 1 && !library.entries.contains { $0.id == cafe.id })
+    library.upsert(cafe)
+    library.upsert(schon)
+    let accent = BrowserRemoval(items: [.init(learningCode: "de", nativeCode: "en", deck: "Severance", term: "schön")])
+    check("a request for schön does not take schon", accent.apply(to: &library) == 0
+          && library.entries.contains { $0.id == schon.id })
+}

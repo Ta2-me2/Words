@@ -77,7 +77,7 @@ nonisolated struct BrowserRemoval: Equatable, Sendable {
             let wanted = Self.key(item.term)
             for profile in library.profiles
             where profile.learningCode == item.learningCode && profile.nativeCode == item.nativeCode {
-                for deck in library.decks(in: profile.id) where library.path(of: deck) == item.deck {
+                for deck in library.decks(in: profile.id) where Sameness.isSameDeck(library.path(of: deck), item.deck) {
                     for entry in library.entries
                     where entry.profileID == profile.id && entry.deckID == deck.id
                         && Self.key(entry.term) == wanted
@@ -100,9 +100,8 @@ nonisolated struct BrowserRemoval: Equatable, Sendable {
             && !library.reviews.contains { $0.entryID == entry.id }
     }
 
-    /// The same sameness as the duplicate check of a package: case, accents
-    /// and width do not tell two spellings apart.
+    /// The same sameness as the duplicate check of a package (`Sameness`).
     private static func key(_ term: String) -> String {
-        PackageImport.key(term)
+        Sameness.wordKey(term)
     }
 }
