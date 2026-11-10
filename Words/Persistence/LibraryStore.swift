@@ -37,6 +37,16 @@ final class LibraryStore {
     private(set) var saveState: SaveState = .saved
     private(set) var lastSavedAt: Date?
 
+    /// Why the last file could not be taken into the library (a recording, a
+    /// photograph, a drawing), until it is dismissed. Apart from `saveState`:
+    /// a file that did not copy says nothing about whether the library was
+    /// written, and the red save-failure bar must mean only that it was not.
+    private(set) var mediaFailure: String?
+
+    func dismissMediaFailure() {
+        mediaFailure = nil
+    }
+
     // MARK: Worked out once per revision
 
     @ObservationIgnored private let deckCountsMemo = Memo<CountsKey, DeckCounts>()
@@ -766,7 +776,7 @@ final class LibraryStore {
             if let previous { discard([previous]) }
             return true
         } catch {
-            saveState = .failed(error.localizedDescription)
+            mediaFailure = error.localizedDescription
             return false
         }
     }
@@ -851,7 +861,7 @@ final class LibraryStore {
             }
             return true
         } catch {
-            saveState = .failed(error.localizedDescription)
+            mediaFailure = error.localizedDescription
             return false
         }
     }
@@ -874,7 +884,7 @@ final class LibraryStore {
             discard(replaced)
             return true
         } catch {
-            saveState = .failed(error.localizedDescription)
+            mediaFailure = error.localizedDescription
             return false
         }
     }

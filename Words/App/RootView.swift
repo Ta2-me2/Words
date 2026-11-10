@@ -47,6 +47,11 @@ struct RootView: View {
                         Task { await store.saveNow() }
                     }
                 }
+                if let message = store.mediaFailure {
+                    MediaFailureNotice(message: message) {
+                        store.dismissMediaFailure()
+                    }
+                }
                 if let file = store.setAside.last {
                     SetAsideNotice(file: file, count: store.setAside.count) {
                         store.dismissSetAside()

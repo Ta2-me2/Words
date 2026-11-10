@@ -239,8 +239,17 @@ func checkAudioBatch() async {
     let gone = await store.attachAudio([(three, UUID())], kind: .imported)
     check("so is one whose word is gone", gone.added == 0 && gone.failed == ["three.m4a"])
 
+    check("a batch reports its failures itself and raises no notice", store.mediaFailure == nil)
+
     await store.saveNow()
     check("the library is saved", store.saveState == .saved)
+
+    let lost = await store.attachAudio(from: root.appending(path: "missing.m4a"), to: vater.id, kind: .imported)
+    check("one file that cannot be copied is refused", !lost && store.library.entry(id: vater.id)?.audio == nil)
+    check("and said where it happened, not as a failure to save (A-069)",
+          store.mediaFailure != nil && store.saveState == .saved)
+    store.dismissMediaFailure()
+    check("the notice goes when dismissed", store.mediaFailure == nil)
 }
 
 /// What happens to a recording that reaches the limit (A-052).
