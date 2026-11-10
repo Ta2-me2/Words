@@ -165,11 +165,6 @@ struct LanguageEditor: View {
 
                     Button("Your Languages…") { isManagingLanguages = true }
                         .help("Add a language the app does not know")
-                } footer: {
-                    if learningCode == nativeCode {
-                        Text("Choose two different languages.")
-                            .foregroundStyle(Palette.warning)
-                    }
                 }
 
                 VoiceSettings(
@@ -235,7 +230,6 @@ struct LanguageEditor: View {
                 Button(isEditing ? "Save" : "Add Language") { commit() }
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.borderedProminent)
-                    .disabled(learningCode == nativeCode)
             }
             .padding(Metrics.cardPadding)
         }

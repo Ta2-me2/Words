@@ -50,16 +50,20 @@ func checkBridge() {
     let english = LanguageProfile(name: "English", learningCode: "en", nativeCode: "ru")
     let german = LanguageProfile(name: "Deutsch", learningCode: "de", nativeCode: "ru")
     let englishForGermans = LanguageProfile(name: "English (de)", learningCode: "en", nativeCode: "de")
-    library.profiles = [english, german, englishForGermans]
+    let englishInEnglish = LanguageProfile(name: "English", learningCode: "en", nativeCode: "en")
+    library.profiles = [english, german, englishForGermans, englishInEnglish]
     let series = Deck(profileID: english.id, name: "Severance")
     let other = Deck(profileID: german.id, name: "Haushalt")
-    library.decks = [series, other]
+    let heat = Deck(profileID: englishInEnglish.id, name: "Heat")
+    library.decks = [series, other, heat]
+    var heist = Entry(profileID: englishInEnglish.id, term: "heist", meaning: "a robbery")
+    heist.deckID = heat.id
     var word = Entry(profileID: english.id, term: "ajar", meaning: "приоткрытый")
     word.deckID = series.id
     var phrase = Entry(profileID: english.id, term: "Which one is it?", meaning: "Какой именно?")
     phrase.kind = .phrase
     library.entries = [
-        word, phrase,
+        word, phrase, heist,
         Entry(profileID: german.id, term: "Brot", meaning: "хлеб"),
         Entry(profileID: englishForGermans.id, term: "bread", meaning: "Brot"),
     ]
@@ -82,12 +86,21 @@ func checkBridge() {
     let profiles = snapshot["profiles"] as? [[String: Any]] ?? []
     let decks = snapshot["decks"] as? [[String: Any]] ?? []
     let entries = snapshot["entries"] as? [[String: Any]] ?? []
-    check("snapshot keeps only English learned from Russian",
-          profiles.count == 1 && profiles[0]["id"] as? String == english.id.uuidString
-              && profiles[0]["learningCode"] as? String == "en" && profiles[0]["nativeCode"] as? String == "ru")
-    check("and the decks of that profile", decks.count == 1 && decks[0]["name"] as? String == "Severance")
+    check("snapshot keeps every profile that learns English",
+          Set(profiles.compactMap { $0["id"] as? String })
+              == [english.id.uuidString, englishInEnglish.id.uuidString, englishForGermans.id.uuidString]
+              && profiles.allSatisfy { $0["learningCode"] as? String == "en" })
+    check("with the language its meanings are in",
+          Set(profiles.compactMap { $0["nativeCode"] as? String }) == ["ru", "en", "de"])
+    check("and leaves German out",
+          !profiles.contains { $0["id"] as? String == german.id.uuidString }
+              && !entries.contains { $0["term"] as? String == "Brot" }
+              && !decks.contains { $0["name"] as? String == "Haushalt" })
+    check("the decks of those profiles", Set(decks.compactMap { $0["name"] as? String }) == ["Severance", "Heat"])
+    check("each entry names its profile",
+          entries.contains { $0["term"] as? String == "heist" && $0["profileID"] as? String == englishInEnglish.id.uuidString })
     check("and its entries, in the shape of KnownPack",
-          entries.count == 2
+          entries.count == 4
               && entries.contains { $0["term"] as? String == "ajar" && $0["deckID"] as? String == series.id.uuidString && $0["kind"] == nil }
               && entries.contains { $0["term"] as? String == "Which one is it?" && $0["kind"] as? String == "phrase" && $0["deckID"] == nil })
     check("nothing but those keys leaves the library",

@@ -128,19 +128,11 @@ struct RootView: View {
         let profile = store.addProfile(
             name: LanguageCatalog.name(for: code),
             learningCode: code,
-            nativeCode: Self.meanings(besides: code),
+            nativeCode: LanguageCatalog.systemCode,
             flag: choice.flag
         )
         router.profileID = profile.id
         router.show(.home)
-    }
-
-    /// The language to write meanings in: the Mac's own, unless that is the
-    /// one being learned.
-    private static func meanings(besides learning: String) -> String {
-        let system = LanguageCatalog.systemCode
-        guard system == learning else { return system }
-        return learning == "en" ? "es" : "en"
     }
 
     @ViewBuilder

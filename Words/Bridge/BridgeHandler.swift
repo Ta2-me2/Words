@@ -82,9 +82,11 @@ nonisolated struct BridgeHandler {
         switch readLibrary() {
         case .failure(let failure): return failure.reply(id: id)
         case .success(let read):
-            // The shape of `KnownPack` in Words EX: English learned from
-            // Russian, the decks of those profiles, their words.
-            let profiles = read.library.profiles.filter { $0.learningCode == "en" && $0.nativeCode == "ru" }
+            // The shape of `KnownPack` in Words EX: every profile that learns
+            // English, whatever its meanings are written in, with the decks and
+            // words of those profiles. The extension picks the profile of its
+            // own meanings language.
+            let profiles = read.library.profiles.filter { $0.learningCode == "en" }
             let ids = Set(profiles.map(\.id))
             return Self.success(id: id, [
                 "changedAt": read.changedAt,

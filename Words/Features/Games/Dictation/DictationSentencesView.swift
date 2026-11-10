@@ -33,7 +33,7 @@ struct DictationSentencesView: View {
                         }
                         .overlay(alignment: .topLeading) {
                             if draft.isEmpty {
-                                Text(Self.placeholder)
+                                Text(ListHint.sentences(learning: profile.learningCode, native: profile.nativeCode))
                                     .font(.body.monospaced())
                                     .foregroundStyle(Palette.tertiaryText)
                                     .padding(.horizontal, 11)
@@ -109,11 +109,6 @@ struct DictationSentencesView: View {
         }
         .frame(width: 520, height: 560)
     }
-
-    private static let placeholder = """
-        Ich gehe nach Hause.;I am going home.
-        Das Wetter ist heute schön.
-        """
 
     /// One sentence a line; a semicolon separates it from what it means.
     private var parsed: [DictationSentence] {

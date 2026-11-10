@@ -71,19 +71,7 @@ final class IntroModel {
     /// What has been typed into the field.
     var typed = ""
 
-    /// Said under the field when what was typed was understood but was not an
-    /// answer to the question — most often because it was the language the
-    /// learner already speaks.
-    private(set) var nudge: String?
-
-    /// The language the learner already speaks, used to tell them so.
-    let nativeCode: String
-
     private var work: Task<Void, Never>?
-
-    init(nativeCode: String = LanguageCatalog.systemCode) {
-        self.nativeCode = nativeCode
-    }
 
     // MARK: - The sequence
 
@@ -97,7 +85,6 @@ final class IntroModel {
         let asked = typed
         guard !Greetings.normalise(asked).isEmpty else { return }
 
-        nudge = nil
         stage = .thinking
 
         // The pause is theatre, and honest theatre: the table answers at once,
@@ -111,14 +98,6 @@ final class IntroModel {
 
     private func settle(on match: GreetingMatch) {
         switch match {
-        case .one(let code) where code == nativeCode:
-            // Asked for the language they want to learn, answered with the one
-            // they already have. Worth saying out loud, or they will type it
-            // again.
-            nudge = "That is the language you already speak. Try the one you want to learn."
-            typed = ""
-            stage = .asking
-
         case .one(let code):
             choose(.known(code))
 
@@ -157,7 +136,6 @@ final class IntroModel {
     func askAgain() {
         work?.cancel()
         typed = ""
-        nudge = nil
         stage = .asking
     }
 

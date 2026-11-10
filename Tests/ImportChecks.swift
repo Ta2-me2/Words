@@ -270,3 +270,96 @@ func checkImportSameness() {
     check("schön is a new word beside schon", plan.words.first { $0.term == "schön" }?.isImportable == true)
     check("SCHON is a duplicate of schon", plan.words.first { $0.term == "SCHON" }?.isImportable == false)
 }
+
+// MARK: - The grey hint in an empty box
+
+/// What the hint shows, and that the import reads the lines it shows.
+func checkListHint() {
+    section("The hint in A List")
+
+    func lines(_ learning: String, _ native: String) -> [String] {
+        ListHint.words(learning: learning, native: native).components(separatedBy: "\n")
+    }
+
+    check("German explained in Russian",
+          Array(lines("de", "ru").prefix(3)) == [
+              "Haus;дом",
+              "Mutter;мама;f;[ˈmʊtɐ];Meine Mutter kocht.;Моя мама готовит.",
+              "gehen;идти;;Ich gehe nach Hause.;;irregular: ging, gegangen",
+          ])
+    check("English explained in Russian",
+          Array(lines("en", "ru").prefix(3)) == [
+              "house;дом",
+              "mother;мама;[ˈmʌðər];My mother is cooking.;Моя мама готовит.",
+              "go;идти;I am going home.;;irregular: went, gone",
+          ])
+    check("English explained in English, in definitions and with no translation",
+          Array(lines("en", "en").prefix(3)) == [
+              "house;a building people live in",
+              "mother;a female parent;[ˈmʌðər];My mother is cooking.",
+              "go;to move from one place to another;I am going home.;;irregular: went, gone",
+          ])
+    check("French explained in English",
+          Array(lines("fr", "en").prefix(3)) == [
+              "maison;house",
+              "mère;mother;f;[mɛʁ];Ma mère cuisine.;My mother is cooking.",
+              "aller;to go;;Je vais à la maison.;;irregular: je vais, allé",
+          ])
+
+    let english = ListHint.words(learning: "en", native: "ru")
+    let german = ListHint.words(learning: "de", native: "ru")
+    let french = ListHint.words(learning: "fr", native: "ru")
+    check("English, German and French each have a hint of their own",
+          Set([english, german, french]).count == 3)
+    check("and English and French are not shown German",
+          ![english, french].contains { $0.contains("Haus") || $0.contains("Mutter") })
+
+    let japanese = lines("ja", "en")
+    check("a language with no examples and no gender is the format alone",
+          japanese.count == 2 && japanese[0].hasPrefix("word;meaning;[transcription]")
+              && !ListHint.words(learning: "ja", native: "en").contains("gender"))
+    check("one with gender and no examples names its genders",
+          lines("pl", "en")[0].hasPrefix("word;meaning;gender ("))
+    check("the same language twice (not English) has no examples",
+          lines("de", "de").count == 2 && lines("de", "de")[0].hasPrefix("word;meaning;gender ("))
+    check("English into a language with no examples gets definitions",
+          lines("en", "ja")[0] == "house;a building people live in")
+    check("German into a language with no examples gets English meanings",
+          lines("de", "ja")[0] == "Haus;house")
+    check("English has no gender column", !english.contains("gender"))
+    check("German has one", german.contains("gender ("))
+
+    let sounds = ["de": "ˈmʊtɐ", "fr": "mɛʁ", "es": "ˈmaðɾe", "it": "ˈmadre", "ru": "ˈmamə", "en": "ˈmʌðər"]
+    let cooking = ["de": "Meine Mutter kocht.", "fr": "Ma mère cuisine.", "es": "Mi madre cocina.",
+                   "it": "Mia madre cucina.", "ru": "Моя мама готовит.", "en": "My mother is cooking."]
+    let going = ["de": "Ich gehe nach Hause.", "fr": "Je vais à la maison.", "es": "Voy a casa.",
+                 "it": "Vado a casa.", "ru": "Я иду домой.", "en": "I am going home."]
+    for (learning, native) in [("de", "ru"), ("fr", "en"), ("es", "en"), ("it", "en"),
+                               ("ru", "en"), ("en", "ru"), ("en", "en")] {
+        let shown = lines(learning, native).prefix(3).joined(separator: "\n")
+        let plan = WordImport.plan(text: shown, language: learning)
+        let label = "\(learning) → \(native)"
+        check("the import reads all three lines of the \(label) hint", plan.words.count == 3 && plan.problems.isEmpty)
+        guard plan.words.count == 3 else { continue }
+        check("\(label): the noun keeps its transcription and its example",
+              plan.words[1].transcription == sounds[learning] && plan.words[1].example == cooking[learning])
+        check("\(label): gender where the language has it",
+              plan.words[1].gender == (learning == "en" ? nil : .feminine))
+        check("\(label): the translation is there unless the meanings are definitions",
+              plan.words[1].exampleTranslation.isEmpty == (learning == "en" && native == "en"))
+        check("\(label): the verb has its example, a note and no gender",
+              plan.words[2].example == going[learning] && plan.words[2].exampleTranslation.isEmpty
+                  && plan.words[2].note.hasPrefix("irregular:") && plan.words[2].gender == nil)
+    }
+
+    section("The hint in Your Sentences")
+
+    check("German with English",
+          ListHint.sentences(learning: "de", native: "en") == "Ich gehe nach Hause.;I am going home.\nMeine Mutter kocht.")
+    check("English with English has no translation",
+          ListHint.sentences(learning: "en", native: "en") == "I am going home.\nMy mother is cooking.")
+    check("a language with no examples gets the plain one",
+          ListHint.sentences(learning: "ja", native: "en") == "A sentence.;What it means.\nAnother sentence.")
+    check("French with Russian",
+          ListHint.sentences(learning: "fr", native: "ru").hasPrefix("Je vais à la maison.;Я иду домой."))
+}

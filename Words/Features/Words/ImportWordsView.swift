@@ -84,7 +84,7 @@ struct ImportWordsView: View {
                 .padding(6)
 
             if text.isEmpty {
-                Text(Self.placeholder)
+                Text(ListHint.words(learning: profile.learningCode, native: profile.nativeCode))
                     .font(.body.monospaced())
                     .foregroundStyle(Palette.tertiaryText)
                     .padding(.horizontal, 11)
@@ -108,15 +108,6 @@ struct ImportWordsView: View {
             return true
         } isTargeted: { isTargeted = $0 }
     }
-
-    private static let placeholder = """
-        Haus;house
-        Mutter;мама;f;[ˈmʊtɐ];Meine Mutter kocht.;Моя мама готовит.
-        gehen;to go;;Ich gehe nach Hause.;;irregular: ging, gegangen
-
-        word;meaning;gender (f, m, n);[transcription];example;translation;note
-        Everything after the meaning is optional. A transcription is found by its brackets, so it never needs an empty column.
-        """
 
     // MARK: - What was found
 

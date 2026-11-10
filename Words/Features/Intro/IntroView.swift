@@ -246,14 +246,6 @@ struct IntroView: View {
                 }
                 .animation(.smooth(duration: 0.25), value: typing)
 
-            if let nudge = model.nudge {
-                Text(nudge)
-                    .font(.callout)
-                    .foregroundStyle(Palette.secondaryText)
-                    .multilineTextAlignment(.center)
-                    .transition(.opacity)
-            }
-
             quiet("or choose from a list") { listing = true }
         }
     }
