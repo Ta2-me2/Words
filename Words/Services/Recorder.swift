@@ -45,10 +45,6 @@ final class Recorder: NSObject, AVAudioRecorderDelegate {
         }
     }
 
-    var isDenied: Bool {
-        AVCaptureDevice.authorizationStatus(for: .audio) == .denied
-    }
-
     @discardableResult
     func start(to url: URL) -> Bool {
         stopEverything()
