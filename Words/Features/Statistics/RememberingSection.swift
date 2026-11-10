@@ -13,17 +13,13 @@ import SwiftUI
 struct RememberingSection: View {
     let profile: LanguageProfile
 
-    @Environment(LibraryStore.self) private var store
-    @Environment(AppClock.self) private var clock
+    /// Worked out with the rest of the screen, not here (A-039).
+    let remembering: StatisticsData.Remembering
 
     private var target: Double { profile.desiredRetention }
 
     var body: some View {
-        let periods = TrueRetention.periods(
-            reviews: store.library.reviews,
-            profileID: profile.id,
-            asOf: clock.now
-        )
+        let periods = remembering.periods
 
         VStack(alignment: .leading, spacing: Metrics.headerSpacing) {
             SectionHeader(title: "Remembering") {
@@ -92,7 +88,7 @@ struct RememberingSection: View {
     // MARK: - By how long the word waited
 
     private var waits: some View {
-        let bands = TrueRetention.bands(reviews: store.library.reviews, profileID: profile.id)
+        let bands = remembering.bands
 
         return VStack(alignment: .leading, spacing: 6) {
             Text("By how long the word waited")
@@ -195,7 +191,7 @@ struct RememberingSection: View {
 
     @ViewBuilder
     private var declaredKnown: some View {
-        let known = TrueRetention.declaredKnown(reviews: store.library.reviews, profileID: profile.id)
+        let known = remembering.declaredKnown
 
         if known.declared > 0 {
             VStack(alignment: .leading, spacing: 6) {

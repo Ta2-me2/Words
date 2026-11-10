@@ -302,6 +302,70 @@ func checkReviewTally() {
     check("and so does the next tick of the clock", data.computations == 3)
 }
 
+/// The Statistics screen's figures are worked out together, once (A-039).
+func checkStatisticsData() {
+    let now = moment(2026, 3, 12, 9)
+    section("The numbers behind Statistics")
+
+    var library = Library()
+    let german = LanguageProfile(name: "German", learningCode: "de", nativeCode: "en")
+    library.upsert(german)
+    var generator = SplitMix(seed: 11)
+    var words: [Entry] = []
+    for index in 0..<25 {
+        var state = SchedulingState()
+        if index % 4 != 0 {
+            state.stage = index % 5 == 0 ? .learning : .review
+            state.dueDate = now.addingTimeInterval(Double(index % 9 - 2) * 86_400)
+            state.intervalDays = Double(index * 3)
+        }
+        let entry = Entry(profileID: german.id, term: "w\(index)", meaning: "m", cards: [Card(scheduling: state)])
+        words.append(entry)
+        library.upsert(entry)
+    }
+    for _ in 0..<300 {
+        let entry = words[Int(generator.next() % 25)]
+        let when = now.addingTimeInterval(-Double(generator.next() % (90 * 86_400)))
+        library.reviews.append(ReviewRecord(
+            profileID: german.id, entryID: entry.id, cardID: entry.cards[0].id, reviewedAt: when,
+            grade: ReviewGrade.allCases[Int(generator.next() % 4)],
+            stageBefore: generator.next() % 3 == 0 ? .learning : .review, stageAfter: .review,
+            intervalBeforeDays: Double(generator.next() % 40), intervalAfterDays: 9, dueAfter: nil,
+            isPractice: generator.next() % 8 == 0
+        ))
+    }
+
+    let snapshot = StatisticsData.snapshot(in: library, profileID: german.id, now: now)
+    check("the summary is the one asked for on its own",
+          snapshot.summary == Insights.summary(entries: library.entries, reviews: library.reviews, profileID: german.id, asOf: now))
+    check("the calendar of the month is the one asked for on its own",
+          snapshot.reviewsPerDay == Insights.activity(reviews: library.reviews, profileID: german.id, days: 30, asOf: now))
+    check("the forecast is the one asked for on its own",
+          snapshot.forecast == Insights.forecast(entries: library.entries, profileID: german.id, days: 14, asOf: now))
+    check("the answers by grade are the ones asked for on their own",
+          snapshot.grades == Insights.grades(reviews: library.reviews, profileID: german.id))
+    check("remembering is what the retention figures give on their own",
+          snapshot.remembering.periods == TrueRetention.periods(reviews: library.reviews, profileID: german.id, asOf: now)
+            && snapshot.remembering.bands == TrueRetention.bands(reviews: library.reviews, profileID: german.id)
+            && snapshot.remembering.declaredKnown == TrueRetention.declaredKnown(reviews: library.reviews, profileID: german.id))
+    check("the headline has something to say with this much history", snapshot.remembering.headline?.all.share != nil)
+
+    var young = library
+    young.reviews = []
+    let bare = StatisticsData.snapshot(in: young, profileID: german.id, now: now)
+    check("with no answers there is no headline and nothing more is worked out",
+          bare.remembering.headline?.all.share == nil && bare.remembering.bands.isEmpty
+            && bare.remembering.declaredKnown == DeclaredKnown() && bare.summary.reviews == 0)
+
+    let data = StatisticsData()
+    _ = data.snapshot(in: library, revision: 1, profileID: german.id, now: now)
+    _ = data.snapshot(in: library, revision: 1, profileID: german.id, now: now)
+    _ = data.snapshot(in: library, revision: 1, profileID: german.id, now: now)
+    check("drawing the screen again for the same library and time works nothing out again", data.computations == 1)
+    _ = data.snapshot(in: library, revision: 2, profileID: german.id, now: now)
+    check("an answer given does", data.computations == 2)
+}
+
 /// A small generator with a seed, so a check that draws numbers draws the same
 /// ones every time it is run.
 struct SplitMix: RandomNumberGenerator {

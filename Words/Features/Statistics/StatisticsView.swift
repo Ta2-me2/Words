@@ -13,6 +13,14 @@ struct StatisticsView: View {
     @Environment(LibraryStore.self) private var store
     @Environment(AppClock.self) private var clock
 
+    /// What the sections below say, worked out once for the library as it
+    /// stands and the time it is, not once per section (A-039).
+    @State private var data = StatisticsData()
+
+    private var snapshot: StatisticsData.Snapshot {
+        data.snapshot(in: store.library, revision: store.revision, profileID: profile.id, now: clock.now)
+    }
+
     /// What the pointer is over in each chart. A bar is a shape, and a shape
     /// cannot be read.
     @State private var reviewsNote: HoverPoint?
@@ -31,7 +39,7 @@ struct StatisticsView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: Metrics.sectionSpacing) {
                         vocabulary
-                        RememberingSection(profile: profile)
+                        RememberingSection(profile: profile, remembering: snapshot.remembering)
                         reviewsPerDay
                         forecast
                         answers
@@ -47,12 +55,7 @@ struct StatisticsView: View {
     }
 
     private var summary: ProfileSummary {
-        Insights.summary(
-            entries: store.library.entries,
-            reviews: store.library.reviews,
-            profileID: profile.id,
-            asOf: clock.now
-        )
+        snapshot.summary
     }
 
     // MARK: - Where the vocabulary stands
@@ -97,12 +100,7 @@ struct StatisticsView: View {
     // MARK: - Reviews per day
 
     private var reviewsPerDay: some View {
-        let days = Insights.activity(
-            reviews: store.library.reviews,
-            profileID: profile.id,
-            days: 30,
-            asOf: clock.now
-        )
+        let days = snapshot.reviewsPerDay
 
         return VStack(alignment: .leading, spacing: Metrics.headerSpacing) {
             SectionHeader(title: "Reviews") {
@@ -141,12 +139,7 @@ struct StatisticsView: View {
     // MARK: - What is coming
 
     private var forecast: some View {
-        let days = Insights.forecast(
-            entries: store.library.entries,
-            profileID: profile.id,
-            days: 14,
-            asOf: clock.now
-        )
+        let days = snapshot.forecast
 
         return VStack(alignment: .leading, spacing: Metrics.headerSpacing) {
             SectionHeader(title: "Coming Up") {
@@ -185,7 +178,7 @@ struct StatisticsView: View {
     // MARK: - How the answers went
 
     private var answers: some View {
-        let grades = Insights.grades(reviews: store.library.reviews, profileID: profile.id)
+        let grades = snapshot.grades
         let total = grades.reduce(0) { $0 + $1.count }
 
         return VStack(alignment: .leading, spacing: Metrics.headerSpacing) {
