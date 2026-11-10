@@ -16,9 +16,6 @@ nonisolated enum MediaKind: String, Hashable, Sendable {
         }
     }
 
-    var isPicture: Bool { [.jpeg, .png, .gif, .webp].contains(self) }
-    var isSound: Bool { [.mp3, .m4a, .wav, .ogg].contains(self) }
-
     static func sniff(_ data: Data) -> MediaKind? {
         let bytes = [UInt8](data.prefix(12))
         guard bytes.count >= 4 else { return nil }

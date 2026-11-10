@@ -72,8 +72,6 @@ nonisolated struct EndlessDeck: Sendable {
         weights[card.cardID] ?? Self.unseenWeight
     }
 
-    var hasUnseen: Bool { cards.contains { weights[$0.cardID] == nil } }
-
     mutating func record(_ card: QueuedCard, grade: ReviewGrade) {
         weights[card.cardID] = Self.weight(after: grade)
     }

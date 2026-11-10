@@ -179,16 +179,6 @@ nonisolated struct DictationProgress: Codable, Sendable {
         days[Self.day(date, calendar: calendar)] ?? DictationDay()
     }
 
-    /// Days worked, most recent first — what the statistics are drawn from.
-    func recentDays(before date: Date, count: Int, calendar: Calendar = .current) -> [(day: String, work: DictationDay)] {
-        (0 ..< count).compactMap { back in
-            guard let when = calendar.date(byAdding: .day, value: -back, to: date) else { return nil }
-            let key = Self.day(when, calendar: calendar)
-            guard let work = days[key] else { return nil }
-            return (key, work)
-        }
-    }
-
     /// Days in a row up to today with at least one exercise in them. Today not
     /// having started yet does not break it — the day is not over.
     func streak(on date: Date, calendar: Calendar = .current) -> Int {

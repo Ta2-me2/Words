@@ -83,12 +83,6 @@ nonisolated enum LanguageCatalog {
         codes.sorted { name(for: $0).localizedStandardCompare(name(for: $1)) == .orderedAscending }
     }
 
-    /// Every code that can be chosen: the ones the app knows, then the ones
-    /// the learner made.
-    static var offeredCodes: [String] {
-        sortedCodes + customCodes
-    }
-
     /// The flags worth offering for a language, best-known first.
     ///
     /// Several, not one, because a language is not a country: Portuguese is
@@ -104,7 +98,6 @@ nonisolated enum LanguageCatalog {
         case "el": ["🇬🇷", "🇨🇾"]
         case "en": ["🇬🇧", "🇺🇸", "🇦🇺", "🇨🇦", "🇮🇪"]
         case "es": ["🇪🇸", "🇲🇽", "🇦🇷", "🇨🇴"]
-        case "fa": ["🇮🇷"]
         case "fi": ["🇫🇮"]
         case "fr": ["🇫🇷", "🇨🇦", "🇧🇪", "🇨🇭"]
         case "he": ["🇮🇱"]

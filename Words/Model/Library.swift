@@ -678,12 +678,6 @@ nonisolated struct Library: Codable, Sendable {
         entries[index].updatedAt = date
     }
 
-    /// Whether a language already has a word, however it was capitalised.
-    func containsTerm(_ term: String, in profileID: UUID) -> Bool {
-        let key = Sameness.wordKey(term)
-        return entries.contains { $0.profileID == profileID && Sameness.wordKey($0.term) == key }
-    }
-
     /// Puts words back to never having been studied.
     ///
     /// The history stays — it is a record of study that happened, and the
