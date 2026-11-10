@@ -482,6 +482,16 @@ being forgotten, the forecast, the accuracy. Pure functions over the model, so
 no view counts anything for itself and every number on screen can be checked
 without a window.
 
+Nothing here is worked out in a view's `body`. `LibraryStore.revision` moves with
+every change to the library; each screen that reads the whole library has a type
+without SwiftUI that works its figures out together (`Library.deckCounts` for the
+sidebar, `LibraryTable` for the vocabulary, `HomeData`, `StatisticsData`,
+`ExportModel`) and keeps them in a `Memo` under a key made of the revision and
+everything else the answer depends on — the language, the search, the sort, the
+clock's tick. A click on a row changes none of those, so it costs nothing. The
+streak, the calendar and the statistics read `ReviewTally`, the history counted by
+day in one pass, rather than walking every answer for each figure.
+
 `TrueRetention` answers the one question the rest of the app takes on trust:
 whether the schedule keeps its promise. The learner asks for a share of words to
 still be there when they come round — nine in ten by default — and this counts
