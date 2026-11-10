@@ -14,7 +14,7 @@ swiftc -swift-version 6 -default-isolation MainActor -O \
   ../Words/DesignSystem/DueText.swift ../Words/DesignSystem/ActivityLayout.swift \
   ../Words/Features/Study/StudySession.swift ../Words/Features/Export/ExportModel.swift ../Words/Features/Companion/SentenceMaker.swift ../Words/Features/Association/PhotoPreparation.swift \
   ../Words/Features/Games/Dictation/DictationSession.swift \
-  ../Words/Features/Library/WordRow.swift ../Words/Features/Library/LibraryTable.swift ../Words/DesignSystem/Palette.swift \
+  ../Words/Features/Library/WordRow.swift ../Words/Features/Library/LibraryTable.swift ../Words/Features/Home/HomeData.swift ../Words/DesignSystem/Palette.swift \
   ../Words/Features/Intro/Greeting/Greetings.swift \
   SchedulerChecks.swift QueueChecks.swift PromptChecks.swift AssistantChecks.swift PracticeOptionChecks.swift StreakChecks.swift LimitChecks.swift LibraryChecks.swift \
   DeckChecks.swift InsightsChecks.swift ActivityLayoutChecks.swift ImportChecks.swift PracticeChecks.swift \

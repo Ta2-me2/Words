@@ -14,6 +14,14 @@ struct HomeView: View {
     @Environment(Router.self) private var router
     @Environment(AppClock.self) private var clock
 
+    /// What the blocks below say, worked out once for the library as it stands
+    /// and the time it is, not once per block (A-038).
+    @State private var data = HomeData()
+
+    private var snapshot: HomeData.Snapshot {
+        data.snapshot(in: store.library, revision: store.revision, profile: profile, now: clock.now)
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Metrics.sectionSpacing) {
@@ -21,8 +29,8 @@ struct HomeView: View {
                 today
                 streak
                 activity
-                if !difficult.isEmpty { difficultWords }
-                if showsLanguages { languages }
+                if !snapshot.difficult.isEmpty { difficultWords }
+                if !snapshot.totals.isEmpty { languages }
             }
             .frame(maxWidth: Metrics.pageWidth, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .center)
@@ -70,7 +78,7 @@ struct HomeView: View {
     // MARK: - Today
 
     private var counts: StudyCounts {
-        store.library.counts(for: profile.id, asOf: clock.now)
+        snapshot.counts
     }
 
     /// Whether today's sitting was stopped part-way. A day with work left in
@@ -81,11 +89,7 @@ struct HomeView: View {
 
     private var today: some View {
         let counts = counts
-        let tomorrow = Insights.tomorrow(
-            profile: profile,
-            entries: store.library.entries,
-            asOf: clock.now
-        )
+        let tomorrow = snapshot.tomorrow
 
         return VStack(alignment: .leading, spacing: Metrics.headerSpacing) {
             SectionHeader("Today")
@@ -176,7 +180,7 @@ struct HomeView: View {
     // MARK: - Streak
 
     private var streak: some View {
-        let status = store.library.streak(asOf: clock.now)
+        let status = snapshot.streak
 
         return VStack(alignment: .leading, spacing: Metrics.headerSpacing) {
             SectionHeader("Streak")
@@ -257,18 +261,8 @@ struct HomeView: View {
 
     // MARK: - Activity
 
-    /// A year, which is the span this shape is read in.
-    private var activityDays: [ActivityDay] {
-        Insights.activity(
-            reviews: store.library.reviews,
-            profileID: profile.id,
-            days: 53 * 7,
-            asOf: clock.now
-        )
-    }
-
     private var activity: some View {
-        let days = activityDays
+        let days = snapshot.activity
         let total = days.reduce(0) { $0 + $1.count }
 
         return VStack(alignment: .leading, spacing: Metrics.headerSpacing) {
@@ -287,7 +281,7 @@ struct HomeView: View {
     // MARK: - Difficult words
 
     private var difficult: [DifficultWord] {
-        Insights.difficult(entries: store.library.entries, profileID: profile.id, limit: 5)
+        snapshot.difficult
     }
 
     private var difficultWords: some View {
@@ -341,22 +335,8 @@ struct HomeView: View {
 
     // MARK: - Across languages
 
-    /// Only worth the room when there is more than one answer in it.
-    private var showsLanguages: Bool {
-        Insights.studiedLanguageCount(
-            profiles: store.library.profiles,
-            reviews: store.library.reviews
-        ) >= 2
-    }
-
     private var languages: some View {
-        let totals = Insights.totals(
-            profiles: store.library.profiles,
-            entries: store.library.entries,
-            reviews: store.library.reviews,
-            extras: store.library.extras,
-            asOf: clock.now
-        )
+        let totals = snapshot.totals
 
         return VStack(alignment: .leading, spacing: Metrics.headerSpacing) {
             SectionHeader("All Languages")

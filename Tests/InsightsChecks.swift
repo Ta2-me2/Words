@@ -151,3 +151,167 @@ func checkInsights() {
 
     _ = scheduler
 }
+
+/// The history counted by day gives what counting every answer gives, and the
+/// Home screen's figures are worked out together, once (A-038).
+func checkReviewTally() {
+    let now = moment(2026, 3, 12, 9)
+    section("The history counted by day")
+
+    var library = Library()
+    let german = LanguageProfile(name: "German", learningCode: "de", nativeCode: "en", dailyNewLimit: 3, dailyReviewLimit: 4)
+    let french = LanguageProfile(name: "French", learningCode: "fr", nativeCode: "en")
+    let practised = LanguageProfile(name: "Dutch", learningCode: "nl", nativeCode: "en")
+    for profile in [german, french, practised] { library.upsert(profile) }
+
+    // A few hundred answers over ~80 days, at all hours, some in a different
+    // order from the clock, some practice, with some words forgotten.
+    var generator = SplitMix(seed: 7)
+    var words: [Entry] = []
+    for index in 0..<30 {
+        var state = SchedulingState()
+        if index % 3 != 0 {
+            state.stage = .review
+            state.dueDate = now.addingTimeInterval(Double(index % 7 - 3) * 86_400)
+            state.lapses = index % 5
+            state.difficulty = Double(index % 9 + 1)
+            state.intervalDays = Double(index * 2)
+            state.firstReviewedAt = now.addingTimeInterval(-20 * 86_400)
+        }
+        let profile = index % 4 == 0 ? french : german
+        let entry = Entry(profileID: profile.id, term: "w\(index)", meaning: "m\(index)", cards: [Card(scheduling: state)])
+        words.append(entry)
+        library.upsert(entry)
+    }
+    var reviews: [ReviewRecord] = []
+    for _ in 0..<400 {
+        let entry = words[Int(generator.next() % 30)]
+        let when = now.addingTimeInterval(-Double(generator.next() % (80 * 86_400)) + Double(generator.next() % 20_000))
+        let practice = generator.next() % 6 == 0
+        let owner = practice && generator.next() % 2 == 0 ? practised.id : entry.profileID
+        reviews.append(ReviewRecord(
+            profileID: owner, entryID: entry.id, cardID: entry.cards[0].id, reviewedAt: when,
+            grade: ReviewGrade.allCases[Int(generator.next() % 4)], stageBefore: .review, stageAfter: .review,
+            intervalBeforeDays: 5, intervalAfterDays: 9, dueAfter: nil, isPractice: practice
+        ))
+    }
+    // Most of a history is in the order it happened; this one is shuffled, which
+    // the tally must not depend on, and then sorted, which it will usually see.
+    for ordered in [false, true] {
+        library.reviews = ordered ? reviews.sorted { $0.reviewedAt < $1.reviewedAt } : reviews
+        library.streakFreezes = [moment(2026, 3, 10, 0), moment(2026, 3, 3, 0)]
+
+        // What was counted answer by answer before the tally.
+        func oldActivity(_ profileID: UUID?, days: Int) -> [ActivityDay] {
+            let today = calendar.startOfDay(for: now)
+            let first = calendar.date(byAdding: .day, value: -(days - 1), to: today)!
+            var counts: [Date: Int] = [:]
+            for record in library.reviews where !record.isPractice && (profileID == nil || record.profileID == profileID) {
+                let day = calendar.startOfDay(for: record.reviewedAt)
+                guard day >= first, day <= today else { continue }
+                counts[day, default: 0] += 1
+            }
+            let busiest = counts.values.max() ?? 0
+            return (0..<days).map { offset in
+                let day = calendar.date(byAdding: .day, value: offset, to: first)!
+                return ActivityDay(date: day, count: counts[day] ?? 0, level: Insights.level(counts[day] ?? 0, busiest: busiest))
+            }
+        }
+
+        let tally = ReviewTally(reviews: library.reviews)
+        let label = ordered ? "in the order it happened" : "in any order"
+
+        check("the activity calendar is the one counted answer by answer (\(label))",
+              [german.id, french.id, practised.id, nil].allSatisfy { id in
+                  [30, 371].allSatisfy { Insights.activity(tally: tally, profileID: id, days: $0, asOf: now) == oldActivity(id, days: $0) }
+              })
+
+        var summaryMatches = true
+        for profile in [german, french, practised] {
+            let mine = library.reviews.filter { $0.profileID == profile.id && !$0.isPractice }
+            let summary = Insights.summary(entries: library.entries, tally: tally, profileID: profile.id, asOf: now)
+            let lapses = mine.count { $0.grade == .again }
+            let first = calendar.date(byAdding: .day, value: -29, to: calendar.startOfDay(for: now))!
+            summaryMatches = summaryMatches
+                && summary.reviews == mine.count
+                && summary.reviewsToday == mine.count { calendar.isDate($0.reviewedAt, inSameDayAs: now) }
+                && summary.lapses == lapses
+                && summary.accuracy == (mine.isEmpty ? nil : 1 - Double(lapses) / Double(mine.count))
+                && summary.averagePerDay == Double(mine.count { $0.reviewedAt >= first }) / 30
+        }
+        check("the summary is the one counted answer by answer (\(label))", summaryMatches)
+
+        var totalsMatch = true
+        let weekStart = calendar.date(byAdding: .day, value: -6, to: calendar.startOfDay(for: now))!
+        for total in Insights.totals(profiles: library.profiles, entries: library.entries, tally: tally, asOf: now) {
+            let week = library.reviews.count { $0.profileID == total.profile.id && !$0.isPractice && $0.reviewedAt >= weekStart }
+            totalsMatch = totalsMatch && total.reviewsThisWeek == week
+        }
+        check("the week of each language is the one counted answer by answer (\(label))", totalsMatch)
+        check("the languages studied are those with an answer that was not practice (\(label))",
+              Insights.studiedLanguageCount(profiles: library.profiles, tally: tally)
+                == Set(library.reviews.filter { !$0.isPractice }.map(\.profileID)).count)
+
+        // The streak, from the days of every answer.
+        func oldStreak() -> StreakStatus {
+            let today = calendar.startOfDay(for: now)
+            let studied = Set(library.reviews.map { calendar.startOfDay(for: $0.reviewedAt) })
+            let frozen = Set(library.streakFreezes.map { calendar.startOfDay(for: $0) })
+            var length = studied.contains(today) ? 1 : 0
+            if let earliest = studied.union(frozen).min() {
+                var day = calendar.date(byAdding: .day, value: -1, to: today)
+                while let current = day, current >= earliest {
+                    if studied.contains(current) { length += 1 } else if !frozen.contains(current) { break }
+                    day = calendar.date(byAdding: .day, value: -1, to: current)
+                }
+            }
+            return StreakStatus(length: length, studiedToday: studied.contains(today), frozenToday: false, freezesLeft: 0, week: [])
+        }
+        let status = Streak.status(tally: tally, freezes: library.streakFreezes, asOf: now)
+        check("the streak is the one counted answer by answer (\(label))",
+              status.length == oldStreak().length && status.studiedToday == oldStreak().studiedToday
+                && status == library.streak(asOf: now))
+    }
+
+    // The Home screen's figures, together.
+    let profile = german
+    let snapshot = HomeData.snapshot(in: library, profile: profile, now: now)
+    check("Home's figures are those of asking for each on its own",
+          snapshot.counts == library.counts(for: profile.id, asOf: now)
+            && snapshot.tomorrow == Insights.tomorrow(profile: profile, entries: library.entries, asOf: now)
+            && snapshot.streak == library.streak(asOf: now)
+            && snapshot.activity == Insights.activity(reviews: library.reviews, profileID: profile.id, days: 53 * 7, asOf: now)
+            && snapshot.difficult == Insights.difficult(entries: library.entries, profileID: profile.id, limit: 5)
+            && snapshot.totals == Insights.totals(profiles: library.profiles, entries: library.entries, reviews: library.reviews, extras: library.extras, asOf: now))
+    check("the hard words are at most five, the worst first",
+          snapshot.difficult.count == 5 && snapshot.difficult == snapshot.difficult.sorted { $0.lapses > $1.lapses || ($0.lapses == $1.lapses && $0.difficulty >= $1.difficulty) })
+    check("the languages are listed once two have been studied", snapshot.totals.count == 3)
+
+    var alone = library
+    alone.reviews = library.reviews.filter { $0.profileID == german.id }
+    check("and left out while only one has",
+          HomeData.snapshot(in: alone, profile: profile, now: now).totals.isEmpty)
+
+    let data = HomeData()
+    _ = data.snapshot(in: library, revision: 1, profile: profile, now: now)
+    _ = data.snapshot(in: library, revision: 1, profile: profile, now: now)
+    check("asking again for the same library and time works nothing out again", data.computations == 1)
+    _ = data.snapshot(in: library, revision: 2, profile: profile, now: now)
+    check("a change to the library does", data.computations == 2)
+    _ = data.snapshot(in: library, revision: 2, profile: profile, now: now.addingTimeInterval(30))
+    check("and so does the next tick of the clock", data.computations == 3)
+}
+
+/// A small generator with a seed, so a check that draws numbers draws the same
+/// ones every time it is run.
+struct SplitMix: RandomNumberGenerator {
+    var state: UInt64
+    init(seed: UInt64) { state = seed }
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
+}

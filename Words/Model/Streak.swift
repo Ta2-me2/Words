@@ -65,8 +65,18 @@ nonisolated enum Streak {
         asOf date: Date,
         calendar: Calendar = .current
     ) -> StreakStatus {
+        status(tally: ReviewTally(reviews: reviews, calendar: calendar), freezes: freezes, asOf: date, calendar: calendar)
+    }
+
+    /// The same, from a history already counted by day.
+    static func status(
+        tally: ReviewTally,
+        freezes: [Date],
+        asOf date: Date,
+        calendar: Calendar = .current
+    ) -> StreakStatus {
         let today = calendar.startOfDay(for: date)
-        let studied = Set(reviews.map { calendar.startOfDay(for: $0.reviewedAt) })
+        let studied = tally.studiedDays
         let frozen = Set(freezes.map { calendar.startOfDay(for: $0) })
 
         let studiedToday = studied.contains(today)

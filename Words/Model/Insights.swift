@@ -106,15 +106,21 @@ nonisolated enum Insights {
         asOf date: Date,
         calendar: Calendar = .current
     ) -> [ActivityDay] {
+        activity(tally: ReviewTally(reviews: reviews, calendar: calendar), profileID: profileID, days: days, asOf: date, calendar: calendar)
+    }
+
+    /// The same, from a history already counted by day.
+    static func activity(
+        tally: ReviewTally,
+        profileID: UUID?,
+        days: Int,
+        asOf date: Date,
+        calendar: Calendar = .current
+    ) -> [ActivityDay] {
         let today = calendar.startOfDay(for: date)
         guard days > 0, let first = calendar.date(byAdding: .day, value: -(days - 1), to: today) else { return [] }
 
-        var counts: [Date: Int] = [:]
-        for record in reviews where !record.isPractice && (profileID == nil || record.profileID == profileID) {
-            let day = calendar.startOfDay(for: record.reviewedAt)
-            guard day >= first, day <= today else { continue }
-            counts[day, default: 0] += 1
-        }
+        let counts = tally.answers(profileID: profileID).filter { $0.key >= first && $0.key <= today }
 
         let busiest = counts.values.max() ?? 0
 
@@ -223,6 +229,17 @@ nonisolated enum Insights {
         asOf date: Date,
         calendar: Calendar = .current
     ) -> ProfileSummary {
+        summary(entries: entries, tally: ReviewTally(reviews: reviews, calendar: calendar), profileID: profileID, asOf: date, calendar: calendar)
+    }
+
+    /// The same, from a history already counted by day.
+    static func summary(
+        entries: [Entry],
+        tally: ReviewTally,
+        profileID: UUID,
+        asOf date: Date,
+        calendar: Calendar = .current
+    ) -> ProfileSummary {
         var summary = ProfileSummary()
 
         for entry in entries where entry.profileID == profileID {
@@ -238,18 +255,18 @@ nonisolated enum Insights {
             }
         }
 
-        let mine = reviews.filter { $0.profileID == profileID && !$0.isPractice }
-        summary.reviews = mine.count
-        summary.reviewsToday = mine.count { calendar.isDate($0.reviewedAt, inSameDayAs: date) }
-        summary.lapses = mine.count { $0.grade == .again }
+        let mine = tally.totals(profileID: profileID)
+        summary.reviews = mine.answers
+        summary.reviewsToday = tally.days[profileID]?[calendar.startOfDay(for: date)]?.answers ?? 0
+        summary.lapses = mine.again
 
-        if !mine.isEmpty {
-            summary.accuracy = 1 - Double(summary.lapses) / Double(mine.count)
+        if mine.answers > 0 {
+            summary.accuracy = 1 - Double(summary.lapses) / Double(mine.answers)
         }
 
         let window = 30
         if let first = calendar.date(byAdding: .day, value: -(window - 1), to: calendar.startOfDay(for: date)) {
-            let recent = mine.count { $0.reviewedAt >= first }
+            let recent = tally.totals(profileID: profileID, from: first).answers
             summary.averagePerDay = Double(recent) / Double(window)
         }
 
@@ -311,6 +328,18 @@ nonisolated enum Insights {
         asOf date: Date,
         calendar: Calendar = .current
     ) -> [LanguageTotals] {
+        totals(profiles: profiles, entries: entries, tally: ReviewTally(reviews: reviews, calendar: calendar), extras: extras, asOf: date, calendar: calendar)
+    }
+
+    /// The same, from a history already counted by day.
+    static func totals(
+        profiles: [LanguageProfile],
+        entries: [Entry],
+        tally: ReviewTally,
+        extras: [DailyExtra] = [],
+        asOf date: Date,
+        calendar: Calendar = .current
+    ) -> [LanguageTotals] {
         let weekStart = calendar.date(byAdding: .day, value: -6, to: calendar.startOfDay(for: date))
 
         return profiles.map { profile in
@@ -327,10 +356,7 @@ nonisolated enum Insights {
                 .filter { $0.profileID == profile.id }
                 .flatMap(\.cards)
                 .count { $0.scheduling.stage == .review }
-            let week = reviews.count {
-                $0.profileID == profile.id && !$0.isPractice
-                    && (weekStart == nil || $0.reviewedAt >= weekStart!)
-            }
+            let week = tally.totals(profileID: profile.id, from: weekStart).answers
             return LanguageTotals(
                 profile: profile,
                 words: counts.words,
@@ -345,7 +371,11 @@ nonisolated enum Insights {
     /// across-languages card is only worth the space it takes when there is
     /// more than one answer in it.
     static func studiedLanguageCount(profiles: [LanguageProfile], reviews: [ReviewRecord]) -> Int {
-        let studied = Set(reviews.filter { !$0.isPractice }.map(\.profileID))
-        return profiles.count { studied.contains($0.id) }
+        studiedLanguageCount(profiles: profiles, tally: ReviewTally(reviews: reviews))
+    }
+
+    /// The same, from a history already counted by day.
+    static func studiedLanguageCount(profiles: [LanguageProfile], tally: ReviewTally) -> Int {
+        profiles.count { tally.hasAnswers(profileID: $0.id) }
     }
 }
