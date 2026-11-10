@@ -60,6 +60,23 @@ final class AnkiImportModel {
 
     private(set) var plan = AnkiImportPlan()
 
+    // What the window asks of the model on every redraw, kept until the plan or
+    // the layout it was worked out from changes (A-042).
+
+    /// Moves on every time the plan is made again.
+    @ObservationIgnored private var planVersion = 0
+    @ObservationIgnored private var noteIndex: [Int64: Int] = [:]
+    @ObservationIgnored private var titles: (version: Int, byStyle: [AnkiSubdeckStyle: String]) = (-1, [:])
+
+    private struct PlacementKey: Equatable {
+        var planVersion: Int
+        var target: AnkiDeckTarget
+        var style: AnkiSubdeckStyle
+        var libraryRevision: Int
+    }
+
+    @ObservationIgnored private let placementMemo = Memo<PlacementKey, AnkiDeckPlacement>()
+
     /// Only the notes the import would leave behind, for checking why.
     var showsSkippedOnly = false {
         didSet { position = 0 }
@@ -88,6 +105,7 @@ final class AnkiImportModel {
         self.profile = profile
         self.existing = existing
         previewFolder = FileManager.default.temporaryDirectory.appending(path: "words-anki-preview-\(UUID().uuidString)")
+        noteIndex = Self.index(of: prepared.notes)
         audio = hasRecordings ? .deck : .ourVoice
         subdeckStyle = layout.hasSubdecks ? .firstLevel : .none
         replan()
@@ -107,26 +125,38 @@ final class AnkiImportModel {
 
     /// The decks the import would make or fill, for the words that would
     /// actually be imported.
-    func placement(in library: Library) -> AnkiDeckPlacement {
-        AnkiDeckPlacement.resolve(
-            target: target,
-            style: subdeckStyle,
-            layout: layout,
-            noteIDs: plan.usable.map(\.id),
-            profileID: profile.id,
-            library: library
-        )
+    func placement(in library: Library, revision: Int) -> AnkiDeckPlacement {
+        let key = PlacementKey(planVersion: planVersion, target: target, style: subdeckStyle, libraryRevision: revision)
+        return placementMemo.value(for: key) {
+            AnkiDeckPlacement.resolve(
+                target: target,
+                style: subdeckStyle,
+                layout: layout,
+                noteIDs: plan.usableIDs,
+                profileID: profile.id,
+                library: library
+            )
+        }
     }
 
     /// How a style reads in the menu: what it makes, with the first names as
     /// an example, since "first level" means nothing until it is seen.
     func title(for style: AnkiSubdeckStyle) -> String {
         guard style != .none else { return "No Subdecks" }
-        let names = layout.subdecks(for: plan.usable.map(\.id), style: style).map(\.name)
-        guard !names.isEmpty else { return "No Subdecks" }
-        let shown = names.prefix(2).joined(separator: ", ")
-        let more = names.count > 2 ? ", …" : ""
-        return "\(names.count) \(names.count == 1 ? "Subdeck" : "Subdecks"): \(shown)\(more)"
+        if titles.version != planVersion { titles = (planVersion, [:]) }
+        if let known = titles.byStyle[style] { return known }
+
+        let names = layout.subdecks(for: plan.usableIDs, style: style).map(\.name)
+        let title: String
+        if names.isEmpty {
+            title = "No Subdecks"
+        } else {
+            let shown = names.prefix(2).joined(separator: ", ")
+            let more = names.count > 2 ? ", …" : ""
+            title = "\(names.count) \(names.count == 1 ? "Subdeck" : "Subdecks"): \(shown)\(more)"
+        }
+        titles.byStyle[style] = title
+        return title
     }
 
     deinit {
@@ -140,6 +170,7 @@ final class AnkiImportModel {
         type = prepared.type
         notes = prepared.notes
         fields = prepared.fields
+        noteIndex = Self.index(of: prepared.notes)
         layout = package.deckLayout(forNotes: prepared.notes.map(\.id))
         if !layout.styles.contains(subdeckStyle) { subdeckStyle = layout.hasSubdecks ? .firstLevel : .none }
         position = 0
@@ -151,7 +182,12 @@ final class AnkiImportModel {
         replan()
     }
 
+    private static func index(of notes: [ParsedAnkiNote]) -> [Int64: Int] {
+        Dictionary(notes.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
     private func replan() {
+        planVersion += 1
         plan = AnkiImport.plan(
             notes: notes,
             mapping: mapping,
@@ -167,7 +203,7 @@ final class AnkiImportModel {
     // MARK: - What the preview walks through
 
     var visible: [AnkiWord] {
-        showsSkippedOnly ? plan.words.filter { !$0.isUsable || $0.isDuplicate } : plan.words
+        showsSkippedOnly ? plan.skipped : plan.words
     }
 
     var skippedCount: Int { plan.incomplete + plan.duplicates }
@@ -176,7 +212,7 @@ final class AnkiImportModel {
 
     var currentNote: ParsedAnkiNote? {
         guard let current else { return nil }
-        return notes.first { $0.id == current.id }
+        return noteIndex[current.id].map { notes[$0] }
     }
 
     func step(_ offset: Int) {

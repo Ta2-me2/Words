@@ -195,7 +195,7 @@ struct AnkiImportView: View {
     /// Where the words go, and the decks that will be made to hold them —
     /// shown before anything is made, the same way the card is.
     private func decks(_ model: AnkiImportModel) -> some View {
-        let placement = model.placement(in: store.library)
+        let placement = model.placement(in: store.library, revision: store.revision)
         let existing = store.library.decks(in: profile.id)
         let nameTaken = existing.contains {
             !$0.isSubdeck && Sameness.isSameDeck($0.displayName, model.layout.baseName)

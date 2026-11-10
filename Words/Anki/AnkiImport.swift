@@ -57,14 +57,60 @@ nonisolated struct AnkiWord: Identifiable, Hashable, Sendable {
 
 /// What importing a deck would do, worked out in full before anything is done.
 nonisolated struct AnkiImportPlan: Hashable, Sendable {
-    var words: [AnkiWord] = []
+    var words: [AnkiWord] = [] {
+        didSet { summarize() }
+    }
 
-    var usable: [AnkiWord] { words.filter { $0.isUsable && !$0.isDuplicate } }
-    var duplicates: Int { words.count { $0.isUsable && $0.isDuplicate } }
-    var incomplete: Int { words.count { !$0.isUsable } }
+    // What the screen asks of the plan again and again — on every note stepped
+    // to, every pick in a menu — is counted once, when the words are set,
+    // instead of by a pass over every note each time it is asked (A-042).
 
-    var recordings: Int { usable.count { $0.wordAudio != nil } + usable.count { $0.exampleAudio != nil } }
-    var pictures: Int { usable.count { $0.picture != nil } }
+    /// The words the import would write.
+    private(set) var usable: [AnkiWord] = []
+    /// Their notes, in the same order.
+    private(set) var usableIDs: [Int64] = []
+    /// The notes the import would leave behind: incomplete, or already here.
+    private(set) var skipped: [AnkiWord] = []
+    private(set) var duplicates = 0
+    private(set) var incomplete = 0
+    private(set) var recordings = 0
+    private(set) var pictures = 0
+
+    init(words: [AnkiWord] = []) {
+        self.words = words
+        summarize()
+    }
+
+    private mutating func summarize() {
+        var usable: [AnkiWord] = []
+        var skipped: [AnkiWord] = []
+        var duplicates = 0, incomplete = 0, recordings = 0, pictures = 0
+
+        for word in words {
+            guard word.isUsable else {
+                incomplete += 1
+                skipped.append(word)
+                continue
+            }
+            if word.isDuplicate {
+                duplicates += 1
+                skipped.append(word)
+                continue
+            }
+            usable.append(word)
+            if word.wordAudio != nil { recordings += 1 }
+            if word.exampleAudio != nil { recordings += 1 }
+            if word.picture != nil { pictures += 1 }
+        }
+
+        self.usable = usable
+        self.usableIDs = usable.map(\.id)
+        self.skipped = skipped
+        self.duplicates = duplicates
+        self.incomplete = incomplete
+        self.recordings = recordings
+        self.pictures = pictures
+    }
 
     /// Notes worth looking at before importing: ones that came out with a hole
     /// in them.

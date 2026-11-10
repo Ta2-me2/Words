@@ -495,3 +495,73 @@ func checkAnkiPlaceholders() {
     check("a note whose word is “none” is imported", plan.words.first { $0.term == "none" }?.meaning == "никакой")
     check("a note whose word is only “N/A” is not usable", plan.words.last?.isUsable == false)
 }
+
+/// The figures the Anki screen asks of its plan on every redraw are counted
+/// once, and are the ones a pass over the notes gives (A-042).
+func checkAnkiPlanFigures() {
+    section("The Anki plan's figures")
+
+    func word(_ id: Int64, _ term: String, _ meaning: String, duplicate: Bool = false, sound: Bool = false, example: Bool = false, picture: Bool = false) -> AnkiWord {
+        var word = AnkiWord(id: id, term: term, meaning: meaning, example: "", exampleTranslation: "", note: "")
+        word.isDuplicate = duplicate
+        word.wordAudio = sound ? "w.mp3" : nil
+        word.exampleAudio = example ? "e.mp3" : nil
+        word.picture = picture ? "p.png" : nil
+        return word
+    }
+
+    let words = [
+        word(1, "Haus", "house", sound: true, picture: true),
+        word(2, "", "nothing"),
+        word(3, "Baum", "tree", duplicate: true, sound: true),
+        word(4, "Buch", "book", sound: true, example: true),
+        word(5, "Zug", ""),
+        word(6, "Tür", "door", duplicate: true),
+        word(7, "Hund", "dog", example: true, picture: true),
+    ]
+    var plan = AnkiImportPlan(words: words)
+
+    func direct(_ words: [AnkiWord]) -> (usable: [Int64], skipped: [Int64], duplicates: Int, incomplete: Int, recordings: Int, pictures: Int) {
+        let usable = words.filter { $0.isUsable && !$0.isDuplicate }
+        return (
+            usable.map(\.id),
+            words.filter { !$0.isUsable || $0.isDuplicate }.map(\.id),
+            words.count { $0.isUsable && $0.isDuplicate },
+            words.count { !$0.isUsable },
+            usable.count { $0.wordAudio != nil } + usable.count { $0.exampleAudio != nil },
+            usable.count { $0.picture != nil }
+        )
+    }
+    func agrees(_ plan: AnkiImportPlan) -> Bool {
+        let expected = direct(plan.words)
+        return plan.usable.map(\.id) == expected.usable && plan.usableIDs == expected.usable
+            && plan.skipped.map(\.id) == expected.skipped
+            && plan.duplicates == expected.duplicates && plan.incomplete == expected.incomplete
+            && plan.recordings == expected.recordings && plan.pictures == expected.pictures
+    }
+
+    check("the words the import would write are the usable ones that are new, in order", plan.usableIDs == [1, 4, 7])
+    check("the skipped notes are the incomplete and the duplicates, in order", plan.skipped.map(\.id) == [2, 3, 5, 6])
+    check("two duplicates and two incomplete", plan.duplicates == 2 && plan.incomplete == 2)
+    check("recordings and pictures are those of the words that would be written", plan.recordings == 4 && plan.pictures == 2)
+    check("all of it is what a pass over the notes gives", agrees(plan))
+
+    plan.words[0].isDuplicate = true
+    check("changing a note changes the figures", agrees(plan) && plan.usableIDs == [4, 7] && plan.duplicates == 3)
+    plan.words = []
+    check("and an empty plan has none", agrees(plan) && plan.usable.isEmpty && plan.skipped.isEmpty)
+    check("a plan with nothing in it is the same as one made empty", plan == AnkiImportPlan())
+
+    // The plan made from a real deck, with every note standing for itself.
+    guard let vocab = try? AnkiPackage.open(URL(fileURLWithPath: "Fixtures/legacy2-vocab.apkg")) else {
+        check("the fixture package opens", false)
+        return
+    }
+    let german = LanguageProfile(name: "German", learningCode: "de", nativeCode: "ru")
+    let type = vocab.usedNoteTypes[0]
+    let notes = vocab.notes(of: type.id).map(ParsedAnkiNote.init)
+    let mapping = AnkiMapping.suggest(for: type, notes: notes, package: vocab, profile: german)
+    let made = AnkiImport.plan(notes: notes + notes, mapping: mapping, fieldNames: type.fields, profile: german, audio: .deck, package: vocab, existing: [])
+    check("a plan made from a deck agrees too, with the second copy of every note a duplicate",
+          agrees(made) && made.duplicates > 0 && made.usable.count + made.skipped.count == made.words.count)
+}
