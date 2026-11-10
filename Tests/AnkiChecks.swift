@@ -413,3 +413,37 @@ func checkAnkiDeckSameness() {
                                          noteIDs: [1], profileID: profileID, library: library)
     check("CAFÉ is Café", loud.top?.deck.id == accented.id && loud.top?.isNew == false)
 }
+
+/// A-026, A-024, A-025: reading what Anki wrote, whole and faithfully.
+func checkAnkiReading() {
+    section("Anki: a database cut off in the middle")
+
+    let folder = URL(fileURLWithPath: NSTemporaryDirectory()).appending(path: "words-anki-bent-\(UUID().uuidString)")
+    try! FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+
+    let source = try! ZipArchive(url: URL(fileURLWithPath: "Fixtures/legacy2-vocab.apkg"))
+    var database = try! source.read("collection.anki21")
+    check("the untouched package opens",
+          (try? AnkiPackage.open(URL(fileURLWithPath: "Fixtures/legacy2-vocab.apkg"))) != nil)
+
+    // The page of the database that holds the notes gets a page type no b-tree
+    // has, the way a bad sector would leave it.
+    let pageSize = Int(database[16]) << 8 | Int(database[17])
+    let page = (database.range(of: Data("Anschluss".utf8))!.lowerBound / pageSize) * pageSize
+    check("the notes are not on the page with the schema", page >= pageSize)
+    database[page] = 0xFF
+
+    let url = folder.appending(path: "bent.apkg")
+    let writer = try! ZipWriter(creating: url)
+    for name in source.names.sorted() {
+        try! writer.add(name, data: name == "collection.anki21" ? database : try! source.read(name), deflate: false)
+    }
+    try! writer.finish()
+
+    var message = ""
+    var opened = false
+    do { _ = try AnkiPackage.open(url); opened = true } catch { message = error.localizedDescription }
+    check("a package whose notes cannot be read to the end does not open", !opened)
+    check("and says it could not be read", message.contains("could not be read"))
+}

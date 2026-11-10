@@ -334,8 +334,15 @@ private nonisolated final class Database {
             throw AnkiPackage.Failure.unreadable(String(cString: sqlite3_errmsg(handle)))
         }
         defer { sqlite3_finalize(statement) }
-        while sqlite3_step(statement) == SQLITE_ROW {
+        var code = sqlite3_step(statement)
+        while code == SQLITE_ROW {
             try body(Row(statement: statement))
+            code = sqlite3_step(statement)
+        }
+        // A database cut off or damaged in the middle ends the loop with an
+        // error, not with DONE; a deck read only that far would look whole.
+        guard code == SQLITE_DONE else {
+            throw AnkiPackage.Failure.unreadable(String(cString: sqlite3_errmsg(handle)))
         }
     }
 
