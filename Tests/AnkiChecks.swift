@@ -447,3 +447,16 @@ func checkAnkiReading() {
     check("a package whose notes cannot be read to the end does not open", !opened)
     check("and says it could not be read", message.contains("could not be read"))
 }
+
+func checkAnkiEntities() {
+    section("Anki: entities")
+
+    check("ñ", AnkiText.parse("ni&ntilde;o").text == "niño")
+    check("the accented vowels of Spanish, Portuguese and Italian",
+          AnkiText.parse("caf&eacute; ma&ntilde;ana s&aacute;bado &iacute; &oacute; &uacute; &igrave; &ograve; &ugrave;").text
+              == "café mañana sábado í ó ú ì ò ù")
+    check("a capital", AnkiText.parse("&Eacute;cole").text == "École")
+    check("the euro sign", AnkiText.parse("5 &euro;").text == "5 €")
+    check("the old names still work", AnkiText.parse("&auml;&szlig;&nbsp;&amp;x").text == "äß &x")
+    check("an unknown entity stays as written", AnkiText.parse("a &nosuch; b").text == "a &nosuch; b")
+}

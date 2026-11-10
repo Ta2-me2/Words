@@ -106,13 +106,35 @@ nonisolated enum AnkiText {
         return value.isEmpty ? nil : decodeEntities(String(value))
     }
 
-    private static let named: [String: String] = [
-        "nbsp": " ", "amp": "&", "lt": "<", "gt": ">", "quot": "\"", "apos": "'",
-        "ndash": "–", "mdash": "—", "hellip": "…", "laquo": "«", "raquo": "»",
-        "rsquo": "’", "lsquo": "‘", "rdquo": "”", "ldquo": "“", "shy": "",
-        "auml": "ä", "ouml": "ö", "uuml": "ü", "Auml": "Ä", "Ouml": "Ö", "Uuml": "Ü", "szlig": "ß",
-        "eacute": "é", "egrave": "è", "ecirc": "ê", "agrave": "à", "ccedil": "ç", "ocirc": "ô",
-    ]
+    /// The HTML 4 Latin-1 names, in the order of the characters from U+00A0
+    /// on, so every accented letter of the Romance and Germanic languages is
+    /// there, not the few that happened to turn up first.
+    private static let latin1Names = """
+        nbsp iexcl cent pound curren yen brvbar sect uml copy ordf laquo not shy reg macr \
+        deg plusmn sup2 sup3 acute micro para middot cedil sup1 ordm raquo frac14 frac12 frac34 iquest \
+        Agrave Aacute Acirc Atilde Auml Aring AElig Ccedil Egrave Eacute Ecirc Euml Igrave Iacute Icirc Iuml \
+        ETH Ntilde Ograve Oacute Ocirc Otilde Ouml times Oslash Ugrave Uacute Ucirc Uuml Yacute THORN szlig \
+        agrave aacute acirc atilde auml aring aelig ccedil egrave eacute ecirc euml igrave iacute icirc iuml \
+        eth ntilde ograve oacute ocirc otilde ouml divide oslash ugrave uacute ucirc uuml yacute thorn yuml
+        """
+
+    private static let named: [String: String] = {
+        var table: [String: String] = [
+            "amp": "&", "lt": "<", "gt": ">", "quot": "\"", "apos": "'",
+            "ndash": "–", "mdash": "—", "hellip": "…",
+            "rsquo": "’", "lsquo": "‘", "rdquo": "”", "ldquo": "“", "sbquo": "‚", "bdquo": "„",
+            "euro": "€", "bull": "•", "trade": "™", "dagger": "†", "permil": "‰", "lsaquo": "‹", "rsaquo": "›",
+            "OElig": "Œ", "oelig": "œ", "Scaron": "Š", "scaron": "š", "Zcaron": "Ž", "zcaron": "ž", "Yuml": "Ÿ",
+            "rarr": "→", "larr": "←", "uarr": "↑", "darr": "↓", "harr": "↔", "minus": "−", "ensp": " ", "emsp": " ", "thinsp": " ",
+        ]
+        for (offset, name) in latin1Names.split(whereSeparator: \.isWhitespace).enumerated() {
+            table[String(name)] = String(Character(Unicode.Scalar(UInt32(0xA0 + offset))!))
+        }
+        // A non-breaking space is a space on a Words card; a soft hyphen is nothing.
+        table["nbsp"] = " "
+        table["shy"] = ""
+        return table
+    }()
 
     static func decodeEntities(_ text: String) -> String {
         guard text.contains("&") else { return text }
