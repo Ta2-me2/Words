@@ -16,6 +16,7 @@ nonisolated struct ZipArchive: Sendable {
         var method: UInt16
         var compressedSize: Int
         var size: Int
+        var crc: UInt32
         var localHeaderOffset: Int
     }
 
@@ -32,6 +33,17 @@ nonisolated struct ZipArchive: Sendable {
             }
         }
     }
+
+    /// The most one entry may claim to be once inflated. Anki collections of
+    /// hundreds of thousands of notes are a few hundred megabytes; a package
+    /// is held to 60 MB when it comes from the browser. Twice the largest
+    /// real database leaves room for any of them and still turns away a
+    /// directory that claims gigabytes.
+    static let maxInflatedBytes = 2 * 1024 * 1024 * 1024
+
+    /// Deflate cannot expand data more than about 1032 times, so an entry
+    /// that claims more than this from the bytes it has is lying.
+    static let maxInflationRatio = 1100
 
     private let data: Data
     let entries: [String: Entry]
@@ -65,14 +77,26 @@ nonisolated struct ZipArchive: Sendable {
         }
         let slice = data.subdata(in: start ..< start + entry.compressedSize)
 
+        let content: Data
         switch entry.method {
         case 0:
-            return slice
+            guard entry.size == entry.compressedSize else {
+                throw Failure.damaged("\(name) says it is stored, but its two sizes differ")
+            }
+            content = slice
         case 8:
-            return try Self.inflate(slice, size: entry.size)
+            guard entry.size <= Self.maxInflatedBytes,
+                  entry.size <= max(entry.compressedSize, 1) * Self.maxInflationRatio else {
+                throw Failure.damaged("\(name) claims to be far larger than its bytes can hold")
+            }
+            content = try Self.inflate(slice, size: entry.size)
         default:
             throw Failure.unsupported("compression method \(entry.method)")
         }
+        // The writer puts a CRC32 on every entry for this: a package cut or
+        // altered in the middle is refused rather than read with wrong bytes.
+        guard CRC32.of(content) == entry.crc else { throw Failure.damaged("\(name) does not match its checksum") }
+        return content
     }
 
     // MARK: - The directory
@@ -104,6 +128,7 @@ nonisolated struct ZipArchive: Sendable {
             }
             let flags = data.uint16(at: cursor + 8)
             let method = data.uint16(at: cursor + 10)
+            let crc = data.uint32(at: cursor + 16)
             let compressed = Int(data.uint32(at: cursor + 20))
             let size = Int(data.uint32(at: cursor + 24))
             let nameLength = Int(data.uint16(at: cursor + 28))
@@ -116,7 +141,7 @@ nonisolated struct ZipArchive: Sendable {
 
             let nameBytes = data.subdata(in: cursor + 46 ..< cursor + 46 + nameLength)
             let name = String(decoding: nameBytes, as: UTF8.self)
-            entries[name] = Entry(name: name, method: method, compressedSize: compressed, size: size, localHeaderOffset: offset)
+            entries[name] = Entry(name: name, method: method, compressedSize: compressed, size: size, crc: crc, localHeaderOffset: offset)
 
             cursor += 46 + nameLength + extraLength + commentLength
         }

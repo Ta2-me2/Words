@@ -197,8 +197,7 @@ nonisolated final class ZipWriter {
     }
 }
 
-/// The checksum zip puts on every entry, which a reader checks and refuses the
-/// file without.
+/// The checksum zip puts on every entry, which `ZipArchive` checks on every read.
 nonisolated enum CRC32 {
 
     private static let table: [UInt32] = (0 ..< 256).map { index in
@@ -211,8 +210,10 @@ nonisolated enum CRC32 {
 
     static func of(_ data: Data) -> UInt32 {
         var crc: UInt32 = 0xFFFF_FFFF
-        for byte in data {
-            crc = table[Int((crc ^ UInt32(byte)) & 0xFF)] ^ (crc >> 8)
+        data.withUnsafeBytes { bytes in
+            for byte in bytes {
+                crc = table[Int((crc ^ UInt32(byte)) & 0xFF)] ^ (crc >> 8)
+            }
         }
         return crc ^ 0xFFFF_FFFF
     }

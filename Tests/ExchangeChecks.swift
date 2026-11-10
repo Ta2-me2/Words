@@ -715,3 +715,55 @@ func checkSameness() {
     check("a request for schön does not take schon", accent.apply(to: &library) == 0
           && library.entries.contains { $0.id == schon.id })
 }
+
+/// A-020: a zip is read only if what comes out is what went in.
+func checkZipReading() {
+    section("Reading a zip")
+
+    let folder = URL(fileURLWithPath: NSTemporaryDirectory()).appending(path: "words-zipread-\(UUID().uuidString)")
+    try! FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+
+    let plain = Data("a stored entry with a known sentence in it".utf8)
+    let text = Data(String(repeating: "the same line over and over\n", count: 200).utf8)
+    let url = folder.appending(path: "good.zip")
+    let writer = try! ZipWriter(creating: url)
+    try! writer.add("plain.txt", data: plain, deflate: false)
+    try! writer.add("text.txt", data: text)
+    try! writer.finish()
+    let good = try! Data(contentsOf: url)
+    let archive = try? ZipArchive(data: good)
+    check("a whole zip reads back what was put in", (try? archive?.read("plain.txt")) == plain && (try? archive?.read("text.txt")) == text)
+
+    // One byte of the stored entry changed, the directory untouched.
+    var bent = good
+    let at = bent.range(of: Data("known".utf8))!.lowerBound
+    bent[at] = bent[at] ^ 0x01
+    let bentArchive = try? ZipArchive(data: bent)
+    var message = ""
+    do { _ = try bentArchive?.read("plain.txt") } catch { message = error.localizedDescription }
+    check("a damaged byte is refused, with a reason", bentArchive != nil && message.contains("checksum"))
+    check("and the other entry is still fine", (try? bentArchive?.read("text.txt")) == text)
+
+    // The directory of the deflated entry claims 512 MB from a few hundred bytes.
+    var lying = good
+    let signature = Data([0x50, 0x4B, 0x01, 0x02])
+    var from = lying.startIndex
+    var claimed = false
+    while let found = lying.range(of: signature, in: from ..< lying.endIndex) {
+        let nameStart = found.lowerBound + 46
+        if lying[nameStart ..< nameStart + 8] == Data("text.txt".utf8) {
+            let size = UInt32(512 * 1024 * 1024)
+            for byte in 0 ..< 4 { lying[found.lowerBound + 24 + byte] = UInt8(size >> (8 * UInt32(byte)) & 0xFF) }
+            claimed = true
+        }
+        from = found.upperBound
+    }
+    let lyingArchive = try? ZipArchive(data: lying)
+    message = ""
+    do { _ = try lyingArchive?.read("text.txt") } catch { message = error.localizedDescription }
+    check("a size no deflate data could grow to is refused before anything is allocated",
+          claimed && lyingArchive != nil && message.contains("larger"))
+    check("while a real entry far larger than its bytes still reads",
+          (try? ZipArchive(data: good).read("text.txt").count) == text.count && text.count > 100 * 40)
+}
