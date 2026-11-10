@@ -1092,6 +1092,22 @@ Foundation-only `SpikeCore` with its own `check.sh`; results are JSON in
 `results/`. To measure another Mac, build with `xcodebuild` (Release) and run
 `run-all.sh`; see its README.
 
+### Wordy's look: `docs/WORDY.md`, `Spikes/WordySpike`
+
+Wordy is the intro's cloud given some volume. Its body is one picture
+(`docs/wordy/wordy-body.png`, about half a megabyte), made from a master frame
+drawn in an image generator; everything that moves — the eyes, the shadow,
+breathing, blinking, squash, tilt, the hop, the nod, the rhythm of talking — is
+drawn by code on top of it, so it is one view at every size from 20 to 300 pt.
+Generated video was tried first and dropped: it would not keep the character the
+same from clip to clip. `docs/WORDY.md` is the brief: shape, colours, the eye
+geometry, every state and what reads at 20 pt. `Spikes/WordySpike` holds the
+tools, none of them in the app target: `render-reference.sh` renders the intro
+companion from the app's sources (the reference the master frame came from),
+`make-body.sh` cuts the body out of its flat green background and measures the
+eyes off the master frame, and `preview.sh` opens a window with every state at
+four sizes in both themes. Stage 9a moves the states and poses into `Model`.
+
 ## Checks
 
 The app target pulls MLX and macro packages; after an Xcode or SDK update, delete `build/` before building (a stale cache keeps pointing at the old `swift-syntax` prebuilt), and install the Metal Toolchain if `metal` is missing.

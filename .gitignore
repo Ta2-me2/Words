@@ -28,3 +28,6 @@ promo/public/footage/
 # Model spike (stage 4): built models and raw logs
 Spikes/ModelSpike/build/
 Spikes/ModelSpike/results/raw/
+
+# Wordy spike (stage 8): compiled tools and snapshots
+Spikes/WordySpike/build/

@@ -12,6 +12,7 @@ Words — приложение macOS для изучения слов: инте�
 - [docs/SPEC.md](docs/SPEC.md) — что строим: сценарии С1…, функции F1… (номера постоянные), данные, форматы, открытые вопросы, следующая версия (§8).
 - [docs/ROADMAP.md](docs/ROADMAP.md) — этапы и «Статус»: какой этап текущий.
 - [docs/DECISIONS.md](docs/DECISIONS.md) — решения с причинами и датами.
+- [docs/WORDY.md](docs/WORDY.md) — образ Wordy: тело картинкой, глаза и движение кодом; пробное окно и инструменты — `Spikes/WordySpike`.
 - [docs/AUDIT.md](docs/AUDIT.md) — аудит кода 2.0: находки A-001… с важностью и этапом исправления, решения в коде R-001…. Формат проверяет `python3 Scripts/audit-check.py`; план обхода — [docs/AUDIT-PLAN.md](docs/AUDIT-PLAN.md).
 - [ARCHITECTURE.md](ARCHITECTURE.md) — подробное устройство приложения (по-английски, публичное). Меняется вместе с кодом.
 - Контракт моста с Words EX — `../Words EX/docs/BRIDGE.md`. Он общий для двух проектов и лежит только там.
