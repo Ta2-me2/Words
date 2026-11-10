@@ -35,8 +35,7 @@ enum Metrics {
     /// The column a page of cards is laid out in, centred in a wide window.
     static let pageWidth: CGFloat = 720
 
-    /// One day in the activity calendar, and the gap between two of them.
-    static let activityCell: CGFloat = 12
+    /// The gap between two days in the activity calendar.
     static let activityGap: CGFloat = 3
 
     static let sidebarMin: CGFloat = 220
@@ -52,6 +51,4 @@ enum Metrics {
     /// Tall enough for a card that carries a photo, a meaning, an example and
     /// its translation all at once; the photo gives way before anything else.
     static let sessionHeight: CGFloat = 540
-
-    static let sheetWidth: CGFloat = 440
 }
