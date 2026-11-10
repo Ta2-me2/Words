@@ -23,10 +23,42 @@ final class LibraryStore {
         case failed(String)
     }
 
-    private(set) var library = Library()
+    private(set) var library = Library() {
+        didSet { revision &+= 1 }
+    }
+
+    /// Moves on with every change to `library`, however small. What a screen
+    /// works out from the whole library is kept under the revision it was
+    /// worked out at, so it is recomputed when the library changes and not
+    /// when the screen is merely drawn again.
+    private(set) var revision = 0
+
     private(set) var loadState: LoadState = .loading
     private(set) var saveState: SaveState = .saved
     private(set) var lastSavedAt: Date?
+
+    // MARK: Worked out once per revision
+
+    @ObservationIgnored private let deckCountsMemo = Memo<CountsKey, DeckCounts>()
+
+    private struct CountsKey: Equatable {
+        var revision: Int
+        var profileID: UUID
+        var date: Date
+        var calendar: Calendar
+    }
+
+    /// What the language and each of its decks have waiting, worked out
+    /// together and kept until the library or the clock moves on (A-030).
+    func deckCounts(for profileID: UUID, asOf date: Date, calendar: Calendar = .current) -> DeckCounts {
+        let key = CountsKey(revision: revision, profileID: profileID, date: date, calendar: calendar)
+        return deckCountsMemo.value(for: key) {
+            library.deckCounts(for: profileID, asOf: date, calendar: calendar)
+        }
+    }
+
+    /// How many times `deckCounts` had to work its answer out, for the checks.
+    var deckCountsComputations: Int { deckCountsMemo.computations }
 
     /// The rule that decides when a card comes back. Held here so the whole app
     /// answers with one scheduler, and so a different one can be handed in.

@@ -87,9 +87,15 @@ struct Sidebar: View {
         )
     }
 
+    /// Every count the sidebar shows, worked out together and kept until the
+    /// library or the clock moves (A-030).
+    private var counts: DeckCounts {
+        guard let profileID = router.profileID else { return DeckCounts() }
+        return store.deckCounts(for: profileID, asOf: clock.now)
+    }
+
     private var todayCount: Int {
-        guard let profileID = router.profileID else { return 0 }
-        return store.library.counts(for: profileID, asOf: clock.now).total
+        counts.language.total
     }
 
     private func row(_ section: AppSection, badge: Int = 0) -> some View {
@@ -162,8 +168,7 @@ struct Sidebar: View {
     }
 
     private func deckCount(_ deck: Deck) -> Int {
-        guard let profileID = router.profileID else { return 0 }
-        return store.library.counts(for: profileID, deckID: deck.id, asOf: clock.now).total
+        counts.decks[deck.id]?.total ?? 0
     }
 
     /// What deleting a deck will do, said before it is done: which decks go

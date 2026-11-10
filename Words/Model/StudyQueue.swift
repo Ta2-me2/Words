@@ -78,7 +78,8 @@ nonisolated enum StudyQueue {
             ordered = fresh.sorted { $0.draw < $1.draw }.map(\.card)
         }
 
-        return reviews(profile: profile, entries: entries, scope: scope, extra: extra, asOf: date, calendar: calendar)
+        let budget = reviewAllowance(profile: profile, entries: entries, asOf: date, calendar: calendar)
+        return reviews(profile: profile, entries: entries, scope: scope, extra: extra, budget: budget, asOf: date, calendar: calendar)
             + ordered.prefix(allowance)
     }
 
@@ -108,6 +109,23 @@ nonisolated enum StudyQueue {
         asOf date: Date,
         calendar: Calendar = .current
     ) -> StudyCounts {
+        let budget = reviewAllowance(profile: profile, entries: entries, asOf: date, calendar: calendar)
+        return counts(profile: profile, entries: entries, scope: scope, extra: extra, reviewBudget: budget, asOf: date, calendar: calendar)
+    }
+
+    /// The same counts with the language's review allowance already worked
+    /// out. The allowance is a fact about the whole language, so a caller
+    /// counting many decks of one language (the sidebar) works it out once and
+    /// hands each deck only its own words.
+    static func counts(
+        profile: LanguageProfile,
+        entries: [Entry],
+        scope: DeckScope?,
+        extra: DailyExtra?,
+        reviewBudget: Int?,
+        asOf date: Date,
+        calendar: Calendar = .current
+    ) -> StudyCounts {
         let extra = todays(extra, for: profile, asOf: date, calendar: calendar)
         var counts = StudyCounts()
         var newCards = 0
@@ -121,7 +139,7 @@ nonisolated enum StudyQueue {
         // button is always the number of cards behind it. Once limits and extras
         // are involved, which cards make the cut depends on their order, and a
         // count worked out separately would sooner or later disagree.
-        counts.due = reviews(profile: profile, entries: entries, scope: scope, extra: extra, asOf: date, calendar: calendar).count
+        counts.due = reviews(profile: profile, entries: entries, scope: scope, extra: extra, budget: reviewBudget, asOf: date, calendar: calendar).count
         counts.new = min(newCards, newAllowance(profile: profile, entries: entries, scope: scope, extra: extra, asOf: date, calendar: calendar))
         return counts
     }
@@ -138,6 +156,7 @@ nonisolated enum StudyQueue {
         entries: [Entry],
         scope: DeckScope?,
         extra: DailyExtra?,
+        budget: Int?,
         asOf date: Date,
         calendar: Calendar
     ) -> [QueuedCard] {
@@ -161,7 +180,7 @@ nonisolated enum StudyQueue {
             }
         }
 
-        var budget = reviewAllowance(profile: profile, entries: entries, asOf: date, calendar: calendar)
+        var budget = budget
         var planned: [QueuedCard] = []
 
         for item in learning.sorted(by: { $0.due < $1.due }) {
@@ -287,7 +306,8 @@ nonisolated enum StudyQueue {
         calendar: Calendar = .current
     ) -> [QueuedCard] {
         let extra = todays(extra, for: profile, asOf: date, calendar: calendar)
-        let planned = Set(reviews(profile: profile, entries: entries, scope: scope, extra: extra, asOf: date, calendar: calendar).map(\.cardID))
+        let budget = reviewAllowance(profile: profile, entries: entries, asOf: date, calendar: calendar)
+        let planned = Set(reviews(profile: profile, entries: entries, scope: scope, extra: extra, budget: budget, asOf: date, calendar: calendar).map(\.cardID))
 
         var heldBack: [(QueuedCard, Date)] = []
         var ahead: [(QueuedCard, Date)] = []

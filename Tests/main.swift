@@ -36,6 +36,7 @@ func days(between start: Date, and end: Date) -> Int {
 checkScheduler()
 checkDueAcrossClockChanges()
 checkQueue()
+await checkDeckCounts()
 checkDailyLimits()
 checkLibrary()
 checkWordActionPrompts()

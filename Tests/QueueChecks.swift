@@ -110,3 +110,92 @@ func checkQueue() {
     check("a language with nothing scheduled says nothing",
           Library().nextDueDate(for: UUID(), after: today) == nil)
 }
+
+/// The sidebar's figures: every deck counted together must say what asking deck
+/// by deck says, and asking again without a change must not count again (A-030).
+func checkDeckCounts() async {
+    let today = moment(2026, 3, 2, 9)
+    section("Counting every deck together")
+
+    var library = Library()
+    // A review limit that cuts, so the language-wide allowance matters to decks.
+    let profile = LanguageProfile(name: "German", learningCode: "de", nativeCode: "en", dailyNewLimit: 4, dailyReviewLimit: 5)
+    library.upsert(profile)
+    let germany = Deck(profileID: profile.id, name: "Germany")
+    let a1 = Deck(profileID: profile.id, name: "A1", parentID: germany.id, dailyNewLimit: 1)
+    let a2 = Deck(profileID: profile.id, name: "A2", parentID: germany.id)
+    let travel = Deck(profileID: profile.id, name: "Travel", dailyNewLimit: 2)
+    let empty = Deck(profileID: profile.id, name: "Empty")
+    for deck in [germany, a1, a2, travel, empty] { library.upsert(deck) }
+
+    let other = LanguageProfile(name: "French", learningCode: "fr", nativeCode: "en")
+    library.upsert(other)
+    let frenchDeck = Deck(profileID: other.id, name: "Paris")
+    library.upsert(frenchDeck)
+
+    let homes: [UUID?] = [germany.id, a1.id, a2.id, travel.id, nil]
+    for index in 0..<60 {
+        var card = Card()
+        switch index % 4 {
+        case 0: break // new
+        case 1:
+            card.scheduling.stage = .review
+            card.scheduling.dueDate = today.addingTimeInterval(Double(-index) * 3_600)
+            card.scheduling.firstReviewedAt = today.addingTimeInterval(-10 * 86_400)
+            card.scheduling.lastReviewedAt = card.scheduling.firstReviewedAt
+        case 2:
+            card.scheduling.stage = .learning
+            card.scheduling.dueDate = today.addingTimeInterval(600)
+            card.scheduling.firstReviewedAt = today.addingTimeInterval(-3_600)
+            card.scheduling.lastReviewedAt = today.addingTimeInterval(-1_800)
+        default:
+            card.scheduling.stage = .review
+            card.scheduling.dueDate = today.addingTimeInterval(5 * 86_400)
+            card.scheduling.firstReviewedAt = today.addingTimeInterval(-20 * 86_400)
+            card.scheduling.lastReviewedAt = today.addingTimeInterval(-2 * 3_600)
+        }
+        library.upsert(Entry(profileID: profile.id, deckID: homes[index % homes.count], term: "Wort \(index)", meaning: "word \(index)", cards: [card]))
+    }
+    library.upsert(Entry(profileID: other.id, deckID: frenchDeck.id, term: "mot", meaning: "word"))
+    library.addExtra(profileID: profile.id, newWords: 3, reviews: [], asOf: today)
+
+    func agrees(_ library: Library, asOf date: Date) -> Bool {
+        let together = library.deckCounts(for: profile.id, asOf: date)
+        guard together.language == library.counts(for: profile.id, asOf: date) else { return false }
+        for deck in library.decks(in: profile.id) {
+            guard together.decks[deck.id] == library.counts(for: profile.id, deckID: deck.id, asOf: date) else { return false }
+        }
+        return together.decks.count == library.decks(in: profile.id).count
+    }
+
+    check("the language and every deck match counting them one at a time", agrees(library, asOf: today))
+    check("also later in the day, when learning steps have come round", agrees(library, asOf: today.addingTimeInterval(1_200)))
+    check("and the next day", agrees(library, asOf: today.addingTimeInterval(86_400)))
+    let together = library.deckCounts(for: profile.id, asOf: today)
+    check("the language's own figures are asked for with no deck",
+          together.counts(forDeck: nil) == together.language && together.language.due > 0)
+    check("a deck with nothing in it counts nothing", together.counts(forDeck: empty.id) == StudyCounts())
+    check("another language's decks are not counted", together.decks[frenchDeck.id] == nil)
+    check("a language that is not there counts nothing", library.deckCounts(for: UUID(), asOf: today) == DeckCounts())
+
+    let store = LibraryStore(persistence: FileLibraryPersistence(fileURL: URL(fileURLWithPath: NSTemporaryDirectory()).appending(path: "words-deckcounts-\(UUID().uuidString)/Library.json")))
+    await store.load()
+    let added = store.addProfile(name: "German", learningCode: "de", nativeCode: "en")
+    let deck = store.addDeck(profileID: added.id, name: "Germany")
+    _ = store.addEntry(profileID: added.id, deckID: deck?.id, term: "Haus", meaning: "house")
+
+    let before = store.deckCountsComputations
+    let first = store.deckCounts(for: added.id, asOf: today)
+    let again = store.deckCounts(for: added.id, asOf: today)
+    check("asking again for the same library and time does not count again",
+          store.deckCountsComputations == before + 1 && first == again)
+    check("the figures are the library's own",
+          first.language.words == 1 && deck.map { first.decks[$0.id]?.words } == 1)
+
+    _ = store.addEntry(profileID: added.id, deckID: deck?.id, term: "Maus", meaning: "mouse")
+    let changed = store.deckCounts(for: added.id, asOf: today)
+    check("a change to the library counts again", store.deckCountsComputations == before + 2 && changed.language.words == 2)
+
+    _ = store.deckCounts(for: added.id, asOf: today.addingTimeInterval(30))
+    check("so does a later moment", store.deckCountsComputations == before + 3)
+}

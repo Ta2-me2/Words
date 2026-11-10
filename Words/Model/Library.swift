@@ -377,6 +377,39 @@ nonisolated struct Library: Codable, Sendable {
         )
     }
 
+    /// What every deck of a language, and the language itself, has waiting:
+    /// the same figures as `counts(for:deckID:asOf:)` asked deck by deck,
+    /// worked out together.
+    ///
+    /// The sidebar shows all of them at once. Asked one at a time, each count
+    /// walks every word of the language; here the words are sorted into their
+    /// decks once, the language's review allowance is worked out once, and a
+    /// deck is counted over its own words (and its subdecks').
+    func deckCounts(for profileID: UUID, asOf date: Date, calendar: Calendar = .current) -> DeckCounts {
+        guard let profile = profile(id: profileID) else { return DeckCounts() }
+
+        let mine = entries.filter { $0.profileID == profileID }
+        let extra = extra(for: profileID, asOf: date, calendar: calendar)
+        let budget = StudyQueue.reviewAllowance(profile: profile, entries: mine, asOf: date, calendar: calendar)
+        let byDeck = Dictionary(grouping: mine.filter { $0.deckID != nil }, by: { $0.deckID! })
+
+        var result = DeckCounts()
+        result.language = StudyQueue.counts(
+            profile: profile, entries: mine, scope: nil, extra: extra,
+            reviewBudget: budget, asOf: date, calendar: calendar
+        )
+
+        for deck in decks where deck.profileID == profileID {
+            guard let scope = scope(forDeck: deck.id) else { continue }
+            let words = scope.deckIDs.flatMap { byDeck[$0] ?? [] }
+            result.decks[deck.id] = StudyQueue.counts(
+                profile: profile, entries: words, scope: scope, extra: extra,
+                reviewBudget: budget, asOf: date, calendar: calendar
+            )
+        }
+        return result
+    }
+
     func queue(for profileID: UUID, deckID: UUID? = nil, asOf date: Date, calendar: Calendar = .current) -> [QueuedCard] {
         guard let profile = profile(id: profileID) else { return [] }
         return StudyQueue.build(
@@ -763,5 +796,17 @@ nonisolated struct Library: Codable, Sendable {
         )
 
         return after
+    }
+}
+
+/// The counts of a language and each of its decks, worked out together.
+nonisolated struct DeckCounts: Equatable, Sendable {
+    var language = StudyCounts()
+    var decks: [UUID: StudyCounts] = [:]
+
+    /// A deck's counts, or the language's for `nil`.
+    func counts(forDeck deckID: UUID?) -> StudyCounts {
+        guard let deckID else { return language }
+        return decks[deckID] ?? StudyCounts()
     }
 }
