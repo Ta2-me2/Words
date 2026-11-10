@@ -195,7 +195,7 @@ struct LanguageEditor: View {
                     .help("In random order, a day's new words are drawn from anywhere in the language or deck — the same ones all day, different ones tomorrow.")
 
                     LabeledContent("Reviews a day") {
-                        CountField(value: $dailyReviewLimit, in: LanguageProfile.Defaults.newLimitRange9, placeholder: "No limit")
+                        CountField(value: $dailyReviewLimit, in: LanguageProfile.Defaults.reviewLimitRange, placeholder: "No limit")
                     }
                     .help("Leave empty for no limit. A limit does not make reviews go away: whatever it holds back waits until tomorrow.")
 
