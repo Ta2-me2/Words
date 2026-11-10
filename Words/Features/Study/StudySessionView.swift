@@ -13,6 +13,7 @@ struct StudySessionView: View {
     @Environment(LibraryStore.self) private var store
     @Environment(AppClock.self) private var clock
     @Environment(AIHub.self) private var ai
+    @Environment(CompanionInstaller.self) private var installer
     private let speaker = Speaker.shared
     @Environment(\.dismiss) private var dismiss
 
@@ -249,7 +250,12 @@ struct StudySessionView: View {
                         .padding(10)
                         .popover(isPresented: $isAsking, arrowEdge: .leading) {
                             if let assistant {
-                                AssistantPanel(assistant: assistant, readiness: readiness)
+                                AssistantPanel(
+                                    assistant: assistant,
+                                    readiness: readiness,
+                                    alternatives: alternatives(besides: assistant.engine),
+                                    answerWith: { answer(again: assistant, with: $0, for: entry, in: session) }
+                                )
                             }
                         }
                     }
@@ -279,18 +285,53 @@ struct StudySessionView: View {
         // A conversation is with the engine it began with; another choice in
         // Settings starts a fresh one.
         if assistant?.entryID != entry.id || assistant?.engine !== ai.engine {
-            let picture = entry.picture.flatMap { try? Data(contentsOf: store.mediaURL(for: $0.file)) }
-            assistant = CardAssistant(
-                entryID: entry.id,
-                learner: learnerBrief(),
-                card: cardBrief(entry, in: session, hasPicture: picture != nil),
-                picture: picture,
-                library: libraryFacts(),
-                languageCodes: [profile.learningCode, profile.nativeCode],
-                engine: ai.engine
-            )
+            assistant = makeAssistant(for: entry, in: session)
         }
         isAsking.toggle()
+    }
+
+    private func makeAssistant(for entry: Entry, in session: StudySession) -> CardAssistant {
+        let picture = entry.picture.flatMap { try? Data(contentsOf: store.mediaURL(for: $0.file)) }
+        return CardAssistant(
+            entryID: entry.id,
+            learner: learnerBrief(),
+            card: cardBrief(entry, in: session, hasPicture: picture != nil),
+            picture: picture,
+            library: libraryFacts(),
+            languageCodes: [profile.learningCode, profile.nativeCode],
+            engine: ai.engine
+        )
+    }
+
+    /// The AIs, other than the one that failed, that could answer now. The
+    /// API is among them only after its warning was agreed to: choosing it
+    /// here sends words away just as choosing it in Settings does.
+    private func alternatives(besides engine: any AIEngine) -> [AIAlternative] {
+        let connection = APIConnectionStore.live.load()
+        let api = connection.flatMap { connection -> String? in
+            let probe = APIEngine(connection: connection, keys: KeychainKeyStore(), transport: URLSessionTransport())
+            return probe.readiness == .ready && APIAcknowledgement.live.isAcknowledged(connection)
+                ? connection.serviceName : nil
+        }
+        return AIAlternatives.available(
+            besides: engine.choice,
+            appleReady: AppleEngine.currentReadiness == .ready,
+            installedModels: LocalModel.all.filter { installer.isInstalled($0) },
+            apiTitle: api
+        )
+    }
+
+    /// The learner chose another AI under an error: it takes over the
+    /// conversation and is asked the question again.
+    private func answer(again old: CardAssistant, with alternative: AIAlternative, for entry: Entry, in session: StudySession) {
+        let question = old.lastQuestion
+        ai.select(alternative.choice)
+        if alternative.choice == .api { ai.refresh() }
+        assistantReadiness = ai.engine.readiness
+        let fresh = makeAssistant(for: entry, in: session)
+        fresh.update(isRevealed: session.isRevealed)
+        assistant = fresh
+        if let question, assistantReadiness == .ready { fresh.ask(question) }
     }
 
     private func learnerBrief() -> LearnerBrief {

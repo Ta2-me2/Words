@@ -102,6 +102,9 @@ nonisolated struct APIRequestParts: Sendable {
     var history: [APIMessage]
     var tools: [APIToolSpec]
     var options: AIOptions
+    /// Some models refuse a temperature; a request that was refused for it is
+    /// sent again without.
+    var sendsTemperature = true
 }
 
 /// What has been read of one answer so far.

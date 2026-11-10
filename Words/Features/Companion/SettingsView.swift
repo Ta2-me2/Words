@@ -162,6 +162,8 @@ struct CompanionSettings: View {
                 }
             }
 
+            APISettings()
+
             if let size = installer.legacyBytes {
                 Section {
                     legacyRow(size)
@@ -488,7 +490,7 @@ extension LocalModel {
 /// A small mark that says, when the pointer rests on it, what it means. A
 /// popover rather than a system tooltip, which a row that can be clicked
 /// swallows.
-private struct AbilityMark: View {
+struct AbilityMark: View {
     let symbol: String
     let ability: AICapabilities
 
@@ -563,7 +565,7 @@ private struct ShortageGauge: View {
 /// One model to choose: a round selection mark, its logo, its name and marks,
 /// what it is, and on the right whatever it needs — installing, a download,
 /// removing. A model this Mac cannot take is quiet and carries a lock.
-private struct CompanionRow<Icon: View, Badges: View, Detail: View, Status: View>: View {
+struct CompanionRow<Icon: View, Badges: View, Detail: View, Status: View>: View {
     let isSelected: Bool
     let isSelectable: Bool
     let isDimmed: Bool

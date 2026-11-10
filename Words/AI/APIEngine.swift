@@ -68,6 +68,8 @@ final class APISession: AISession {
     private let tools: [AITool]
     private let transport: any APITransport
     private(set) var history: [APIMessage] = []
+    /// Cleared when the service says it refuses a temperature.
+    private var sendsTemperature = true
 
     init(
         connection: APIConnection?, key: String?, capabilities: AICapabilities,
@@ -114,19 +116,16 @@ final class APISession: AISession {
 
         var answered = ""
         for round in 1...Self.maximumRounds {
-            guard let connection,
-                  let request = APIFormat.request(APIRequestParts(
-                      connection: connection, key: key, instructions: instructions, history: history,
-                      tools: tools.map(APIToolSpec.init), options: options))
-            else {
-                throw AIFailure.other(AIText.problem(.needsSetup(connection?.provider.title ?? "API")) ?? "")
+            guard let connection else {
+                throw AIFailure.other(AIText.problem(.needsSetup("API")) ?? "")
             }
+            var parts = APIRequestParts(
+                connection: connection, key: key, instructions: instructions, history: history,
+                tools: tools.map(APIToolSpec.init), options: options, sendsTemperature: sendsTemperature)
 
             let kept = answered
-            let state = try await APIExchange.run(
-                request, provider: connection.provider, model: connection.model,
-                transport: transport
-            ) { yield(Self.join(kept, $0)) }
+            let state = try await APIExchange.run(&parts, transport: transport) { yield(Self.join(kept, $0)) }
+            sendsTemperature = parts.sendsTemperature
             answered = Self.join(answered, state.text)
 
             // On the last round a call would leave the history ending in a

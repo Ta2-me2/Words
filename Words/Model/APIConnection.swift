@@ -83,6 +83,20 @@ nonisolated struct APIConnection: Codable, Equatable, Sendable {
     /// replace OpenAI's.
     var keyAccount: String { "\(provider.rawValue)@\(host)" }
 
+    /// What the learner calls the service: "Groq", "Anthropic", or the host
+    /// of an address that is not on the list.
+    var serviceName: String {
+        // Ollama and LM Studio are both "localhost"; the port tells them apart.
+        let port = baseURL?.port
+        let known = APIPreset.all.first {
+            let url = URL(string: $0.address)
+            return !host.isEmpty && url?.host()?.lowercased() == host && url?.port == port
+        }
+        if let known { return known.name }
+        if provider != .openAICompatible { return provider.title }
+        return host.isEmpty ? "API" : host
+    }
+
     var isComplete: Bool {
         baseURL != nil && !model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }

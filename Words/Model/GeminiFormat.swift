@@ -35,10 +35,8 @@ nonisolated enum GeminiFormat {
             }
         }
 
-        var generation: [String: Any] = [
-            "temperature": parts.options.temperature,
-            "maxOutputTokens": parts.options.maximumTokens,
-        ]
+        var generation: [String: Any] = ["maxOutputTokens": parts.options.maximumTokens]
+        if parts.sendsTemperature { generation["temperature"] = parts.options.temperature }
         // Thinking spends the output budget, and an example asks for very little.
         let lower = model.lowercased()
         if lower.hasPrefix("gemini-2.5-flash") {

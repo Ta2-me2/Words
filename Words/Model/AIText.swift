@@ -96,6 +96,51 @@ nonisolated enum AIText {
         String(format: "%.1f GB", Double(bytes) / 1_000_000_000)
     }
 
+    // MARK: - API
+
+    /// Said once, when an API is first chosen: what leaves this Mac.
+    static func cloudWarning(service: String) -> String {
+        "Cards, card pictures, chats and Wordy’s memory will be sent to \(service)."
+    }
+
+    /// The result of "Check connection" when it worked.
+    static func connectionWorks(_ found: AICapabilities) -> String {
+        var parts = ["Works"]
+        if found.contains(.seesPictures) { parts.append("reads pictures") }
+        if found.contains(.toolCalling) { parts.append("acts") }
+        return parts.joined(separator: " · ")
+    }
+
+    /// Why "Check connection" did not work, said beside the button.
+    static func connectionProblem(_ failure: AIFailure, service: String) -> String {
+        switch failure {
+        case .noNetwork:
+            "Can’t reach \(service). Check the address and the connection."
+        case .badKey:
+            "\(service) didn’t accept the key. Check it and try again."
+        case .rateLimited:
+            "\(service) says there are too many requests, or the quota is used up. Try again in a moment."
+        case .modelMissing(let name):
+            "\(service) has nothing called “\(name)”. Check the address and the model name."
+        case .contextFull, .unsupportedLanguage, .refused:
+            "\(service) wouldn’t take the test question."
+        case .timeout:
+            "\(service) took too long to answer."
+        case .serverError:
+            "\(service) is having trouble on its side. Try again later."
+        case .interrupted:
+            "The answer from \(service) was cut off. Try again."
+        case .other(let text):
+            text
+        }
+    }
+
+    /// The button under an error that offers another AI. The app never does
+    /// this by itself.
+    static func answerWith(_ title: String) -> String {
+        "Answer with \(title)"
+    }
+
     /// What went wrong, said in the chat beside a card.
     static func chatProblem(_ failure: AIFailure, engineName: String, learning: String) -> String {
         switch failure {

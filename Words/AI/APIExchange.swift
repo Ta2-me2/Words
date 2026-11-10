@@ -53,6 +53,30 @@ enum APIExchange {
         return state
     }
 
+    /// Builds the request from `parts` and runs it. A service that refuses the
+    /// temperature (newer models do) gets the same request without it, once;
+    /// `parts` remembers, so the next request does not ask twice.
+    static func run(
+        _ parts: inout APIRequestParts,
+        transport: any APITransport,
+        onText: (String) -> Void
+    ) async throws -> APIStreamState {
+        let connection = parts.connection
+        func attempt(_ parts: APIRequestParts) async throws -> APIStreamState {
+            guard let request = APIFormat.request(parts) else {
+                throw AIFailure.other(AIText.problem(.needsSetup(connection.provider.title)) ?? "")
+            }
+            return try await run(request, provider: connection.provider, model: connection.model,
+                                 transport: transport, onText: onText)
+        }
+        do {
+            return try await attempt(parts)
+        } catch AIFailure.other(let text) where parts.sendsTemperature && text.lowercased().contains("temperature") {
+            parts.sendsTemperature = false
+            return try await attempt(parts)
+        }
+    }
+
     private static func translate(_ error: any Error) -> any Error {
         if error is CancellationError || Task.isCancelled { return CancellationError() }
         if let failure = error as? AIFailure { return failure }

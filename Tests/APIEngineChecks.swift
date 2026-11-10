@@ -251,3 +251,117 @@ private func filesHold(_ needle: Data, under folder: URL) -> Bool {
     }
     return false
 }
+
+func checkAPISettingsPieces() async {
+    section("What Settings says about an API")
+
+    check("the warning names the service and what leaves",
+          AIText.cloudWarning(service: "Groq") == "Cards, card pictures, chats and Wordy’s memory will be sent to Groq.")
+    check("a working connection says what it can do",
+          AIText.connectionWorks([]) == "Works"
+          && AIText.connectionWorks([.seesPictures, .toolCalling]) == "Works · reads pictures · acts"
+          && AIText.connectionWorks([.toolCalling]) == "Works · acts")
+    for failure in AIFailure.examples {
+        check("a failed check has words for \(failure)", !AIText.connectionProblem(failure, service: "Groq").isEmpty)
+    }
+    check("a bad key and a missing model are told apart",
+          AIText.connectionProblem(.badKey, service: "Groq").contains("key")
+          && AIText.connectionProblem(.modelMissing("x1"), service: "Groq").contains("x1"))
+
+    func name(_ address: String, _ provider: APIProvider = .openAICompatible) -> String {
+        APIConnection(provider: provider, address: address, model: "m").serviceName
+    }
+    check("services on the list are named", name("https://api.groq.com/openai/v1") == "Groq"
+          && name("https://api.anthropic.com", .anthropic) == "Anthropic"
+          && name("https://openrouter.ai/api/v1") == "OpenRouter")
+    check("Ollama and LM Studio are told apart by port",
+          name("http://localhost:11434/v1") == "Ollama" && name("http://localhost:1234/v1") == "LM Studio")
+    check("an address not on the list is named by its host", name("https://llm.example.com/v1") == "llm.example.com")
+
+    section("The warning is agreed to once per service")
+
+    let suite = "words-checks-\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let agreed = APIAcknowledgement(defaults: defaults)
+    let groq = APIConnection(provider: .openAICompatible, address: "https://api.groq.com/openai/v1", model: "m")
+    let openAI = APIConnection(provider: .openAICompatible, address: "https://api.openai.com/v1", model: "m")
+    let ollama = APIConnection(provider: .openAICompatible, address: "http://localhost:11434/v1", model: "m")
+    check("a service is not agreed to at first", !agreed.isAcknowledged(groq))
+    check("a server on this Mac needs no warning", agreed.isAcknowledged(ollama))
+    agreed.acknowledge(groq)
+    check("agreeing to one is agreeing to that one", agreed.isAcknowledged(groq) && !agreed.isAcknowledged(openAI))
+    check("and it is remembered", APIAcknowledgement(defaults: defaults).isAcknowledged(groq))
+
+    section("Under an error: the other AIs")
+
+    let models = [LocalModel.all[0], LocalModel.all[2]]
+    let all = AIAlternatives.available(besides: .api, appleReady: true, installedModels: models, apiTitle: "Groq")
+    check("models, then Apple Intelligence, then the API; not the one that failed",
+          all.map(\.title) == [models[0].name, models[1].name, "Apple Intelligence"])
+    let fromApple = AIAlternatives.available(besides: .apple, appleReady: true, installedModels: models, apiTitle: "Groq")
+    check("the API is offered when it is ready and agreed to", fromApple.last?.choice == .api && fromApple.count == 3)
+    check("Apple Intelligence is offered only when it is ready",
+          !AIAlternatives.available(besides: .api, appleReady: false, installedModels: [], apiTitle: nil)
+              .contains { $0.choice == .apple })
+    check("nothing to offer is nothing",
+          AIAlternatives.available(besides: .api, appleReady: false, installedModels: [], apiTitle: nil).isEmpty)
+
+    section("Saving a connection makes a new engine, and only that")
+
+    var made = 0
+    let hub = AIHub(choice: .api, make: { _ in made += 1; return FakeAIEngine("api\(made)") }, remember: { _ in })
+    let first = hub.engine
+    hub.refresh()
+    check("the same choice, a new engine", hub.choice == .api && hub.engine !== first && made == 2)
+    let fake = first as! FakeAIEngine
+    await Task.yield()
+    check("the one it replaces is not unloaded", fake.unloads == 0)
+
+    section("The question can be asked again")
+
+    let learner = LearnerBrief(learning: "German", meanings: "English", words: 1, knownWell: 0, streakDays: 1, isPractice: false)
+    let card = CardBrief(word: "das Haus", gender: nil, meaning: "house", example: "", exampleTranslation: "", note: "",
+                         deck: nil, stage: .review, lapses: 0, isStruggling: false, shows: .word, isRevealed: false, hasPicture: false)
+    let failing = FakeAIEngine()
+    failing.scripts = [FakeScript(chunks: [], failure: .badKey)]
+    let asked = CardAssistant(entryID: UUID(), learner: learner, card: card, picture: nil, library: [], engine: failing)
+    check("nothing asked yet", asked.lastQuestion == nil)
+    asked.ask("What is der Hund?")
+    await waitUntil { !asked.isResponding }
+    check("after a failure the last question is there to ask again",
+          asked.failure == .badKey && asked.lastQuestion == "What is der Hund?")
+
+    let other = FakeAIEngine("other", name: "Other")
+    other.scripts = [FakeScript(chunks: ["Der Hund ist ein Tier."])]
+    let again = CardAssistant(entryID: UUID(), learner: learner, card: card, picture: nil, library: [], engine: other)
+    again.ask(asked.lastQuestion ?? "")
+    await waitUntil { !again.isResponding }
+    check("another AI answers it, and the first is not asked again",
+          again.messages.last?.text == "Der Hund ist ein Tier." && failing.sessions.count == 1)
+}
+
+func checkAPIRefusedTemperature() async {
+    section("A model that refuses a temperature")
+
+    let transport = RecordedTransport([
+        .init(fixture("anthropic-400-temperature.json"), status: 400),
+        .init(fixture("anthropic-text.sse")),
+    ])
+    let s = session(services[1].connection, transport, key: "sk-ant")
+    let first = try? await s.respond(AIPrompt(text: "Haus?"), options: opts)
+    check("the question is answered all the same", first == answer)
+    check("sent once with a temperature, then again without",
+          transport.requests.count == 2 && body(transport.requests[0])["temperature"] != nil
+          && body(transport.requests[1])["temperature"] == nil)
+    _ = try? await s.respond(AIPrompt(text: "Und?"), options: opts)
+    check("the next question does not ask twice",
+          transport.requests.count == 3 && body(transport.requests[2])["temperature"] == nil)
+
+    let probe = RecordedTransport([
+        .init(fixture("anthropic-400-temperature.json"), status: 400),
+        .init(fixture("anthropic-text.sse")),
+    ])
+    let found = await APIProbe.run(connection: services[1].connection, key: "sk-ant", transport: probe)
+    check("a check works the same way", (try? found.get()) != nil && body(probe.requests[1])["temperature"] == nil)
+}

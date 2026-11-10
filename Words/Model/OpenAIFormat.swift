@@ -44,7 +44,7 @@ nonisolated enum OpenAIFormat {
         // OpenAI's reasoning models refuse a temperature.
         let lower = model.lowercased()
         let reasoning = ["gpt-5", "o1", "o3", "o4"].contains(where: lower.hasPrefix)
-        if !(isOpenAI && reasoning) { body["temperature"] = parts.options.temperature }
+        if !(isOpenAI && reasoning), parts.sendsTemperature { body["temperature"] = parts.options.temperature }
         if !parts.tools.isEmpty {
             body["tools"] = parts.tools.map { tool -> [String: Any] in
                 ["type": "function",

@@ -37,8 +37,8 @@ nonisolated enum AnthropicFormat {
         var body: [String: Any] = [
             "model": model, "stream": true, "messages": messages,
             "max_tokens": parts.options.maximumTokens,
-            "temperature": min(1, parts.options.temperature),
         ]
+        if parts.sendsTemperature { body["temperature"] = min(1, parts.options.temperature) }
         if !parts.instructions.isEmpty { body["system"] = parts.instructions }
         if !parts.tools.isEmpty {
             body["tools"] = parts.tools.map { tool -> [String: Any] in

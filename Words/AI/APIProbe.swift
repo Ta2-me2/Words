@@ -14,16 +14,13 @@ enum APIProbe {
         connection: APIConnection, key: String?, transport: any APITransport
     ) async -> Result<AICapabilities, AIFailure> {
 
+        var sendsTemperature = true
         func ask(_ message: APIMessage, tools: [APIToolSpec] = [], tokens: Int) async throws -> APIStreamState {
-            let parts = APIRequestParts(
+            var parts = APIRequestParts(
                 connection: connection, key: key, instructions: "", history: [message], tools: tools,
-                options: AIOptions(temperature: 0, maximumTokens: tokens))
-            guard let request = APIFormat.request(parts) else {
-                throw AIFailure.other(AIText.problem(.needsSetup(connection.provider.title)) ?? "")
-            }
-            return try await APIExchange.run(
-                request, provider: connection.provider, model: connection.model,
-                transport: transport) { _ in }
+                options: AIOptions(temperature: 0, maximumTokens: tokens), sendsTemperature: sendsTemperature)
+            defer { sendsTemperature = parts.sendsTemperature }
+            return try await APIExchange.run(&parts, transport: transport) { _ in }
         }
 
         do {

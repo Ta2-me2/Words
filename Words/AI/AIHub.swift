@@ -30,6 +30,14 @@ final class AIHub {
         self.engine = make(choice)
     }
 
+    /// Makes the engine again, with the same choice: the API's address, model
+    /// or key was changed in Settings, and an engine reads them once. The
+    /// engine it replaces is not unloaded — it is the same kind, and a model
+    /// it shares would only have to be loaded again.
+    func refresh() {
+        engine = make(choice)
+    }
+
     /// The learner's choice in Settings. The engine it replaces lets go of its
     /// memory: a model holds gigabytes while it is loaded.
     func select(_ choice: AIEngineChoice) {

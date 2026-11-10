@@ -89,6 +89,10 @@ struct AssistantButton: View {
 struct AssistantPanel: View {
     let assistant: CardAssistant
     let readiness: AIReadiness
+    /// Other AIs that could answer, offered under an error. The learner picks
+    /// one; the panel never switches by itself (С16).
+    var alternatives: [AIAlternative] = []
+    var answerWith: (AIAlternative) -> Void = { _ in }
 
     @State private var draft = ""
     @FocusState private var isTyping: Bool
@@ -101,6 +105,10 @@ struct AssistantPanel: View {
             switch readiness {
             case .ready:
                 conversation
+                if assistant.failure != nil, !assistant.isResponding, !alternatives.isEmpty {
+                    Divider()
+                    otherAIs
+                }
                 Divider()
                 composer
             case .turnedOff:
@@ -285,6 +293,23 @@ struct AssistantPanel: View {
     private static func formatted(_ text: String) -> AttributedString {
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
         return (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
+    }
+
+    /// Under an error: the AIs that could answer instead, asked about the
+    /// same question.
+    private var otherAIs: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(alternatives, id: \.choice) { alternative in
+                Button(AIText.answerWith(alternative.title), systemImage: "arrow.triangle.2.circlepath") {
+                    answerWith(alternative)
+                }
+                .buttonStyle(.link)
+                .font(.callout)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
     }
 
     // MARK: - Asking

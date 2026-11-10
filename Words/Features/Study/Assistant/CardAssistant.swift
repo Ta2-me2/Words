@@ -24,6 +24,10 @@ final class CardAssistant {
     var messages: [Message] { conversation.messages }
     var isResponding: Bool { conversation.isResponding }
 
+    /// The last thing the learner asked, so that it can be asked again of
+    /// another AI after an error.
+    var lastQuestion: String? { messages.last(where: \.isLearner)?.text }
+
     let engine: any AIEngine
 
     /// The kind of the last failure, for Wordy's "error" state and for
