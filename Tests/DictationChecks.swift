@@ -223,7 +223,7 @@ func checkDictation() {
 
     // Two words in one box are both given up, in order: a box is a field, and
     // a field can be typed into freely.
-    var crowded = DictationSession(queue: DictationQueue(
+    let crowded = DictationSession(queue: DictationQueue(
         items: [DictationItem(key: "written:3", text: "the house is big", meaning: "", source: .written, entryID: nil)],
         records: [:], allowance: 1, now: day, shuffle: false
     ))

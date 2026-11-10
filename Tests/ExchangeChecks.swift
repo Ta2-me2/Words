@@ -198,7 +198,7 @@ func checkExchange() {
     check("the language it belongs in is recognised by its pair",
           PackageImport.suggestedDestination(for: packaged, in: theirs) == .existing(mine.id))
 
-    var imported = PackageImport.plan(
+    let imported = PackageImport.plan(
         manifest, into: theirs,
         destinations: [packaged.id: .existing(mine.id)],
         mediaInPackage: reopened.mediaFiles

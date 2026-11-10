@@ -175,11 +175,12 @@ func checkSentenceRun() async {
     // Four in a row, then a model that is back.
     let streak = SentenceMaker()
     streak.prepare(words(10))
-    var modelIsBack = false
+    final class Flag: @unchecked Sendable { var isOn = false }
+    let modelIsBack = Flag()
     var asked = 0
     let askStreak: SentenceMaker.Writer = { word, _ in
         asked += 1
-        if !modelIsBack && ["w1", "w2", "w3", "w4"].contains(word) { throw Refused() }
+        if !modelIsBack.isOn && ["w1", "w2", "w3", "w4"].contains(word) { throw Refused() }
         return ("Satz \(word).", "sentence")
     }
     streak.run(writer: askStreak, reason: reason)
@@ -188,7 +189,7 @@ func checkSentenceRun() async {
     check("the words after it stay waiting", streak.lines.count { $0.state == .waiting } == 5)
     check("and it can be continued", streak.canContinue)
 
-    modelIsBack = true
+    modelIsBack.isOn = true
     streak.run(writer: askStreak, reason: reason)
     await settle(streak)
     check("Continue takes the rest and forgets the failure", streak.failure == nil && streak.finished == 6)
