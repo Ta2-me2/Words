@@ -615,6 +615,10 @@ empty stand-in, so `saveNow` and the autosave do nothing until a `load` succeeds
 (a file that is only temporarily out of reach is never replaced by it). A save
 that fails leaves `saveState = .failed`; the window shows a bar across the top
 (`SaveFailureBanner`) until a save works, and the next change tries again. A
+file that could not be copied into the library (a recording, a photo, a drawing)
+is not a failed save: `attachAudio`, `attachPicture` and `attachAssociation` set
+`mediaFailure` instead, shown by `MediaFailureNotice` until it is dismissed, and
+leave `saveState` alone. A
 word's recordings and photos are not deleted when the word is: `discard` only
 marks them, and they are removed after the library without them has been written
 (`removeWrittenOff`), so a failed or interrupted write leaves files the disk's
@@ -1010,6 +1014,11 @@ The app target pulls MLX and macro packages; after an Xcode or SDK update, delet
 ```
 Tests/run.sh
 ```
+
+The script builds into a temporary folder of its own (removed on exit), so two
+runs at once do not step on each other, and runs the binary from `Tests/`, where
+the Anki fixtures are. It does not cover the game: `swift test --package-path
+Packages/WordFallSDK` runs the WordFall package's own checks (about 70 seconds).
 
 Compiles the model, the scheduler, the queue, the insights, the import, the
 session, the Anki reader and the store on their own and runs 1480 checks: the scheduling rules, the day's

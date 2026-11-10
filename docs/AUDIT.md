@@ -23,7 +23,7 @@
 |---|---|---|---|---|
 | Model | 1a | 35 | да | 13 |
 | Scheduling | 1a | 7 | да | 2 |
-| Persistence | 1b | 7 | да | 7 |
+| Persistence | 1b | 7 | да | 8 |
 | Exchange | 1b | 6 | да | 6 |
 | Anki | 1b | 5 | да | 4 |
 | Bridge | 1b | 4 | да | 1 |
@@ -63,6 +63,8 @@
 
 **Сводка (1e, 09.11.2026).** Всего 68 находок: 16 высоких, 26 средних, 26 низких. В этапах исправления 2a–2h — 59 (16 / 24 / 19); «не чиним» — 9: 3 дубля (A-009 → A-038, A-047 → A-004, A-054 → A-013), 2 в пакете WordFallSDK (код SDK не правим), 1 войдёт в этап 3 (A-043), 1 заменится этапами 5 и 6b (A-058), 2 низкие, дороже пользы (A-028, A-048). A-066…A-068 заведены в 1e из решений в коде R-003, R-007, R-030 по ответу пользователя. Решений в коде 35: 27 перенесены в DECISIONS (пп. 18–44), 7 не записываются, 1 стало находкой (R-003 → A-066); причина «неизвестно» была у 26, у оставшихся в DECISIONS её назвал пользователь.
 
+**Итог этапа 2 (10.11.2026).** Находок стало 69 (A-069 заведена в 2h). Закрыто 59 (16 высоких, 23 средних, 20 низких): все высокие закрыты. Оставлено 10, каждая с причиной в «Статусе»: 3 дубля (A-009, A-047, A-054 — чинятся в A-038, A-004, A-013), A-028 и A-048 (низкие, дороже пользы), A-043 (войдёт в этап 3, F38), A-058 (заменят этапы 5 и 6b), A-061 и A-062 (код WordFallSDK не правим), A-044 (по коду не подтвердилась, DECISIONS п. 69). Решения — DECISIONS пп. 46–90.
+
 | Этап | Область | Находок | Высоких |
 |---|---|---|---|
 | 2a | Падения на чужих файлах и вводе | 7 | 5 |
@@ -72,7 +74,7 @@
 | 2e | Что считать тем же словом и колодой; Exchange, Anki | 8 | 1 |
 | 2f | Медленные места в видах | 6 | 0 |
 | 2g | Мёртвый код и мелкие дубли | 7 | 0 |
-| 2h | Мелкое: Scripts, Tests, окна языка, Диктант | 8 | 0 |
+| 2h | Мелкое: Scripts, Tests, окна языка, Диктант (и попутная A-069) | 9 | 0 |
 
 ### A-001. Библиотека из более новой версии читается как текущая и теряет поля
 - **Место:** `Words/Model/Library.swift:73-75`, `Words/Model/Library.swift:137`, `Words/Persistence/FileLibraryPersistence.swift:58`
@@ -424,7 +426,7 @@
 - **Подтверждено:** проверкой — файл, записанный `install-bridge.sh --app … --hosts-dir …` для тестовой копии: `BrowserConnection.state(of:bridge:in:)` для того же пути вернул `.outOfDate`.
 - **Чем проверить фикс:** новая проверка в `Tests/BrowserConnectionChecks.swift`: состояние файла сравнивается по разобранному содержимому (путь, имя, origins), а не побайтно; файл с теми же полями и другим форматированием — `.connected`.
 - **Этап:** 2h
-- **Статус:** открыта
+- **Статус:** закрыта `94f2623`
 
 ### A-033. Start Over во время ответа роняет приложение
 - **Место:** `Words/Features/Study/Assistant/CardAssistant.swift:154-165`, `Words/Features/Study/Assistant/CardAssistant.swift:198-200`, `Words/Features/Study/Assistant/CardAssistant.swift:148-151`, `Words/Features/Study/Assistant/AssistantViews.swift:156-160`
@@ -567,7 +569,7 @@
 - **Подтверждено:** чтением — `TextField("Name", text: $name).onSubmit(save)` (138-141) — единственный вызов `save` для имени; «Done» (73) только закрывает лист.
 - **Чем проверить фикс:** `xcodebuild` + вручную: изменить имя, нажать «Done» — имя сохранено (или сохранять при потере фокуса)
 - **Этап:** 2h
-- **Статус:** открыта
+- **Статус:** закрыта `081da51`
 
 ### A-046. Значения нового языка и колоды записаны литералами в окнах
 - **Место:** `Words/Features/Language/LanguageEditor.swift:76-84`, `Words/Features/Library/DeckEditor.swift:58`, `Words/Features/Language/LanguageEditor.swift:186`, `Words/Features/Language/LanguageEditor.swift:198`
@@ -578,7 +580,7 @@
 - **Подтверждено:** чтением — сравнение `LanguageProfile.init` (`LanguageProfile.swift:84-100`) и `LanguageEditor.init` (76-84).
 - **Чем проверить фикс:** новая проверка в `Tests/LanguageChecks.swift`: язык, созданный с значениями по умолчанию, равен `LanguageProfile(name:learningCode:nativeCode:)`; окна берут значения из одной константы
 - **Этап:** 2h
-- **Статус:** открыта
+- **Статус:** закрыта `f35bcb9`
 
 ### A-047. Окна добавления и правки слова снимают артикль у двух слов
 - **Место:** `Words/Features/Words/WordEditor.swift:187`, `Words/Features/Words/WordCardEditor.swift:650`, `Words/Features/Words/WordCardEditor.swift:567-569`
@@ -732,7 +734,7 @@
 - **Подтверждено:** чтением — `Tests/run.sh` собирает только `Words/*` и `Tests/*Checks.swift`; запуск `swift test --package-path Packages/WordFallSDK` в 1d: 28 проверок, 0 ошибок.
 - **Чем проверить фикс:** строка в CLAUDE.md «Команды» и в «Готово, когда» этапов, трогающих игру (`swift test --package-path Packages/WordFallSDK`); либо отдельный `Tests/run-packages.sh`.
 - **Этап:** 2h
-- **Статус:** открыта
+- **Статус:** закрыта `dc4600e`
 
 ### A-061. SDK меняет @Published-свойство во время обновления вида
 - **Место:** `Packages/WordFallSDK/Sources/WortfallKit/GameScene.swift:340`, `Packages/WordFallSDK/Sources/WortfallKit/GateSigns.swift:9`
@@ -765,7 +767,7 @@
 - **Подтверждено:** чтением — `grep -lw` по типам каждого файла в `Tests/*.swift` (`DictationStore`, `ScheduleMigration`, `memory(replaying` — пусто); фикстуры версий 1 и 3 содержат `"reviews": []`.
 - **Чем проверить фикс:** новые проверки: `Tests/DictationChecks.swift` (чтение, запись, `flush`, удаление предложений, A-049) и `Tests/LibraryChecks.swift` (библиотека версии 2 с историей ответов читается, устойчивость и сложность карточек после чтения совпадают с `FSRSScheduler.memory(replaying:)`, срок и стадия не изменились).
 - **Этап:** 2h
-- **Статус:** открыта
+- **Статус:** закрыта `64eafe7`
 
 ### A-064. Предупреждения компилятора в проверках: переменные, которые не меняются
 - **Место:** `Tests/DictationChecks.swift:226`, `Tests/ExchangeChecks.swift:201`
@@ -776,7 +778,7 @@
 - **Подтверждено:** чтением — `build/audit-warnings.txt`: «variable 'crowded' was never mutated» (DictationChecks.swift:226:9), «variable 'imported' was never mutated» (ExchangeChecks.swift:201:9).
 - **Чем проверить фикс:** `Tests/run.sh` собирается без предупреждений после замены `var` на `let`.
 - **Этап:** 2h
-- **Статус:** открыта
+- **Статус:** закрыта `f0a7c0c`
 
 ### A-065. Tests/run.sh пишет бинарник в общий /tmp, а фикстуры читаются от текущей папки
 - **Место:** `Tests/run.sh:23-25`, `Tests/AnkiChecks.swift:7-8`, `Tests/AnkiChecks.swift:30`, `Tests/AnkiChecks.swift:353`
@@ -787,7 +789,7 @@
 - **Подтверждено:** чтением — `Tests/run.sh:23,25`; `grep` по `Tests/*.swift` на `LibraryLocation.`, `LibraryStore(`, `GameStorage.`, `DictationStore`, `BrowserConnection.`: везде свой корень.
 - **Чем проверить фикс:** `Tests/run.sh` собирает в `mktemp -d` и запускает оттуда с `cd` в `Tests`; два одновременных запуска идут независимо.
 - **Этап:** 2h
-- **Статус:** открыта
+- **Статус:** закрыта `abb7d6f`
 
 ### A-066. Слова языка, которого нет в списке, молча стираются при чтении
 - **Место:** `Words/Model/Library.swift:87-93`, `Words/Persistence/FileLibraryPersistence.swift:65-68`
@@ -820,7 +822,18 @@
 - **Подтверждено:** чтением — `started`/`known` (`DictationProgress.swift:169`, `173`) идут по всем `records`; `LibraryStore` о `DictationStore` не знает (`grep Dictation Words/Persistence/LibraryStore.swift` пуст), поэтому удаление слова записи не трогает.
 - **Чем проверить фикс:** новая проверка в `Tests/DictationChecks.swift`: прогресс с записью для слова, которого нет в библиотеке, не учитывает её в `started` и `known` (сама запись может оставаться — если слово вернётся из резервной копии).
 - **Этап:** 2h
-- **Статус:** открыта
+- **Статус:** закрыта `d2b7eb7`
+
+### A-069. Сбой копирования записи или фото показывается красной полосой «Your changes aren’t being saved»
+- **Место:** `Words/Persistence/LibraryStore.swift:769`, `Words/Persistence/LibraryStore.swift:854`, `Words/Persistence/LibraryStore.swift:877`, `Words/App/RootView.swift:45`
+- **Раздел:** Persistence
+- **Вид:** логическая дыра
+- **Важность:** низкая
+- **Что не так:** Попутная находка 2c (DECISIONS п. 63). `attachAudio`, `attachAssociation` и `attachPicture` при сбое копирования файла в `Media` ставили `saveState = .failed`, и полоса сбоя сохранения утверждала, что изменения не пишутся, хотя библиотека записывалась. Полоса держалась до следующей удачной записи библиотеки, то есть не отражала причину.
+- **Подтверждено:** чтением — три `catch` с `saveState = .failed(error.localizedDescription)` после `persistence.importMedia` и `writeMedia`; итог пачки записей (`AudioBatchResult`) этого не делает с 2a.
+- **Чем проверить фикс:** проверка в `Tests/AudioChecks.swift`: запись, которой нет, возвращает `false`, `mediaFailure` заполнен, `saveState` остаётся `.saved`; после `dismissMediaFailure()` пусто.
+- **Этап:** 2h
+- **Статус:** закрыта `dedcfdd`
 
 ## Решения в коде
 
