@@ -111,12 +111,6 @@ nonisolated struct AnkiImportPlan: Hashable, Sendable {
         self.recordings = recordings
         self.pictures = pictures
     }
-
-    /// Notes worth looking at before importing: ones that came out with a hole
-    /// in them.
-    var needingAttention: [AnkiWord] {
-        words.filter { !$0.isUsable || $0.example.isEmpty && $0.exampleAudio != nil }
-    }
 }
 
 nonisolated enum AnkiImport {
