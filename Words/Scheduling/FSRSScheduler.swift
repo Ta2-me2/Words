@@ -146,9 +146,9 @@ nonisolated struct FSRSScheduler: ReviewScheduler {
         let difficulty = fsrs.nextDifficulty(state.difficulty, grade)
 
         switch state.stage {
-        case .new:
-            return (fsrs.initialStability(grade), fsrs.initialDifficulty(grade))
-        case .learning, .relearning:
+        case .new, .learning, .relearning:
+            // `.new` was sent out by the guard above; it is named only so the
+            // switch stays exhaustive.
             return (fsrs.shortTermStability(state.stability, grade), difficulty)
         case .review:
             // Whole days, counted between one morning and another. A card is

@@ -38,8 +38,4 @@ nonisolated enum ReviewGrade: String, Codable, CaseIterable, Identifiable, Senda
         case .easy: "4"
         }
     }
-
-    /// A lapse is a word that was known and is not any more. It is the only
-    /// grade that costs the card its interval.
-    var isLapse: Bool { self == .again }
 }
