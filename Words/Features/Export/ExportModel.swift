@@ -26,10 +26,59 @@ final class ExportModel {
 
     // MARK: - What the selection comes to
 
+    private struct PlanKey: Equatable {
+        var revision: Int
+        var selection: ExportSelection
+    }
+
+    @ObservationIgnored private let planMemo = Memo<PlanKey, ExportPlan>()
+    @ObservationIgnored private let overviewMemo = Memo<Int, Overview>()
+
+    /// How many times the plan, and the word counts beside the rows, had to be
+    /// worked out. The checks use them to show that drawing the screen again
+    /// does not.
+    var planComputations: Int { planMemo.computations }
+    var overviewComputations: Int { overviewMemo.computations }
+
+    /// The plan for what is ticked, kept until the tick or the library
+    /// changes (A-041): the screen asks for it every time it is drawn.
+    func plan(for library: Library, revision: Int, mediaURL: (String) -> URL) -> ExportPlan {
+        planMemo.value(for: PlanKey(revision: revision, selection: selection)) {
+            plan(for: library, mediaURL: mediaURL)
+        }
+    }
+
     func plan(for library: Library, mediaURL: (String) -> URL) -> ExportPlan {
         ExportPlan.make(from: library, selection: selection) { file in
             size(of: file, at: mediaURL(file))
         }
+    }
+
+    /// The words each row of the tree holds, counted in one pass.
+    struct Overview: Equatable {
+        /// Words in each language.
+        var words: [UUID: Int] = [:]
+        /// Words filed directly in each deck, not counting its subdecks.
+        var inDeck: [UUID: Int] = [:]
+        /// Words in no deck, by language.
+        var unfiled: [UUID: Int] = [:]
+    }
+
+    static func overview(of library: Library) -> Overview {
+        var overview = Overview()
+        for entry in library.entries {
+            overview.words[entry.profileID, default: 0] += 1
+            if let deckID = entry.deckID {
+                overview.inDeck[deckID, default: 0] += 1
+            } else {
+                overview.unfiled[entry.profileID, default: 0] += 1
+            }
+        }
+        return overview
+    }
+
+    func overview(of library: Library, revision: Int) -> Overview {
+        overviewMemo.value(for: revision) { Self.overview(of: library) }
     }
 
     private func size(of file: String, at url: URL) -> Int64 {
@@ -50,7 +99,7 @@ final class ExportModel {
             nodes.append(.deck(deck.id))
             nodes.append(contentsOf: library.subdecks(of: deck.id).map { .deck($0.id) })
         }
-        if library.entries(in: profileID).contains(where: { $0.deckID == nil }) {
+        if library.entries.contains(where: { $0.profileID == profileID && $0.deckID == nil }) {
             nodes.append(.unfiled(profileID))
         }
         return nodes

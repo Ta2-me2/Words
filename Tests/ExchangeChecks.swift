@@ -813,3 +813,101 @@ func checkExportReplacing() {
     check("too many files are turned away", refused)
     check("the previous backup is as it was", (try? Data(contentsOf: url)) == Data("previous backup".utf8))
 }
+
+/// What the Export screen offers to tick, what a tick does, what the file is
+/// called, and that drawing the screen again does not plan again (A-041).
+func checkExportModel() {
+    section("The Export screen's choices")
+
+    var library = Library()
+    let german = LanguageProfile(name: "German", learningCode: "de", nativeCode: "en")
+    let french = LanguageProfile(name: "French", learningCode: "fr", nativeCode: "en")
+    library.upsert(german)
+    library.upsert(french)
+    let germany = Deck(profileID: german.id, name: "Germany", createdAt: moment(2026, 1, 1))
+    let a1 = Deck(profileID: german.id, name: "A1", parentID: germany.id, createdAt: moment(2026, 1, 2))
+    let a2 = Deck(profileID: german.id, name: "A2", parentID: germany.id, createdAt: moment(2026, 1, 3))
+    let travel = Deck(profileID: german.id, name: "Travel", createdAt: moment(2026, 1, 4))
+    let paris = Deck(profileID: french.id, name: "Paris", createdAt: moment(2026, 1, 5))
+    for deck in [travel, a2, germany, a1, paris] { library.upsert(deck) }
+
+    func add(_ term: String, _ profile: LanguageProfile, _ deck: Deck?) {
+        library.upsert(Entry(profileID: profile.id, deckID: deck?.id, term: term, meaning: term, createdAt: moment(2026, 2, 1)))
+    }
+    add("Haus", german, germany); add("Baum", german, a1); add("Buch", german, a1); add("Zug", german, a2)
+    add("Koffer", german, travel); add("lose", german, nil); add("auch lose", german, nil)
+    add("rue", french, paris)
+
+    // The tree, in the order the sidebar shows it.
+    check("a language lists its decks, each followed by the decks inside it",
+          ExportModel.nodes(for: german.id, in: library) == [.deck(germany.id), .deck(a1.id), .deck(a2.id), .deck(travel.id), .unfiled(german.id)])
+    check("words in no deck are offered only when there are some",
+          ExportModel.nodes(for: french.id, in: library) == [.deck(paris.id)])
+    check("a language with nothing in it offers nothing",
+          ExportModel.nodes(for: UUID(), in: library).isEmpty)
+
+    let model = ExportModel()
+    let nodes = ExportModel.nodes(for: german.id, in: library)
+    check("nothing ticked reads as none", model.tick(of: nodes) == .none)
+    check("and a language with nothing to tick reads as none too", model.tick(of: []) == .none)
+
+    model.set(.deck(travel.id), to: true, in: library)
+    check("one deck ticked reads as some", model.tick(of: nodes) == .some)
+    model.set(.deck(germany.id), to: true, in: library)
+    check("ticking a deck ticks the decks inside it",
+          model.selection.contains(.deck(a1.id)) && model.selection.contains(.deck(a2.id)))
+    check("a subdeck's tick does not tick its neighbour",
+          { let other = ExportModel(); other.set(.deck(a1.id), to: true, in: library)
+            return other.selection.contains(.deck(a1.id)) && !other.selection.contains(.deck(a2.id)) && !other.selection.contains(.deck(germany.id)) }())
+    model.set(.unfiled(german.id), to: true, in: library)
+    check("every node ticked reads as all", model.tick(of: nodes) == .all)
+    model.set(.deck(germany.id), to: false, in: library)
+    check("unticking a deck lets the decks inside it go",
+          !model.selection.contains(.deck(a1.id)) && !model.selection.contains(.deck(a2.id)) && model.selection.contains(.deck(travel.id)))
+    check("and leaves the language ticked in part", model.tick(of: nodes) == .some)
+
+    // What the file is called.
+    func name(_ build: (ExportModel) -> Void) -> String {
+        let model = ExportModel()
+        build(model)
+        return model.suggestedName(for: model.plan(for: library) { _ in URL(fileURLWithPath: "/nonexistent") }, in: library)
+    }
+    check("one deck alone arrives under its own name", name { $0.set(.deck(travel.id), to: true, in: library) } == "Travel")
+    check("a deck with the decks inside it is still that deck", name { $0.set(.deck(germany.id), to: true, in: library) } == "Germany")
+    check("a deck and the odd words in no deck is the language",
+          name { $0.set(.deck(travel.id), to: true, in: library); $0.set(.unfiled(german.id), to: true, in: library) } == "German")
+    check("two decks at the top are the language",
+          name { $0.set(.deck(travel.id), to: true, in: library); $0.set(.deck(germany.id), to: true, in: library) } == "German")
+    check("a subdeck on its own is named for itself", name { $0.set(.deck(a1.id), to: true, in: library) } == "A1")
+    check("two languages are the library",
+          name { $0.set(.deck(travel.id), to: true, in: library); $0.set(.deck(paris.id), to: true, in: library) } == "Words Library")
+    check("nothing chosen is the library too", name { _ in } == "Words Library")
+
+    // The numbers beside the rows.
+    let overview = ExportModel.overview(of: library)
+    check("a language's words are all of its words", overview.words[german.id] == 7 && overview.words[french.id] == 1)
+    check("a deck's words are its own, not its subdecks'",
+          overview.inDeck[germany.id] == 1 && overview.inDeck[a1.id] == 2 && overview.inDeck[a2.id] == 1 && overview.inDeck[travel.id] == 1)
+    check("the words in no deck are counted by language", overview.unfiled[german.id] == 2 && overview.unfiled[french.id] == nil)
+    check("they are the counts the screen used to make row by row",
+          library.decks.allSatisfy { deck in overview.inDeck[deck.id, default: 0] == library.entries.count { $0.deckID == deck.id } }
+            && [german, french].allSatisfy { overview.words[$0.id, default: 0] == library.entries(in: $0.id).count })
+
+    // Drawing the screen again.
+    let drawn = ExportModel()
+    drawn.set(.deck(travel.id), to: true, in: library)
+    var asked = 0
+    let media: (String) -> URL = { _ in asked += 1; return URL(fileURLWithPath: "/nonexistent") }
+    let first = drawn.plan(for: library, revision: 4, mediaURL: media)
+    _ = drawn.plan(for: library, revision: 4, mediaURL: media)
+    _ = drawn.overview(of: library, revision: 4)
+    _ = drawn.overview(of: library, revision: 4)
+    check("drawing the screen again plans nothing again", drawn.planComputations == 1 && drawn.overviewComputations == 1)
+    check("and the plan is the one made directly", first.wordCount == 1 && first.wordCount == drawn.plan(for: library, mediaURL: media).wordCount)
+    drawn.set(.deck(paris.id), to: true, in: library)
+    _ = drawn.plan(for: library, revision: 4, mediaURL: media)
+    check("a tick plans again", drawn.planComputations == 2)
+    _ = drawn.plan(for: library, revision: 5, mediaURL: media)
+    _ = drawn.overview(of: library, revision: 5)
+    check("so does a change to the library", drawn.planComputations == 3 && drawn.overviewComputations == 2)
+}

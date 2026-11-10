@@ -13,7 +13,7 @@ struct ExportView: View {
     @State private var model = ExportModel()
 
     var body: some View {
-        let plan = model.plan(for: store.library, mediaURL: { store.mediaURL(for: $0) })
+        let plan = model.plan(for: store.library, revision: store.revision, mediaURL: { store.mediaURL(for: $0) })
 
         VStack(spacing: 0) {
             Form {
@@ -64,7 +64,8 @@ struct ExportView: View {
     @ViewBuilder
     private func language(_ profile: LanguageProfile) -> some View {
         let nodes = ExportModel.nodes(for: profile.id, in: store.library)
-        let words = store.library.entries(in: profile.id).count
+        let overview = model.overview(of: store.library, revision: store.revision)
+        let words = overview.words[profile.id] ?? 0
 
         TickRow(
             tick: model.tick(of: nodes),
@@ -86,7 +87,7 @@ struct ExportView: View {
         }
 
         if nodes.contains(.unfiled(profile.id)) {
-            let loose = store.library.entries(in: profile.id).count { $0.deckID == nil }
+            let loose = overview.unfiled[profile.id] ?? 0
             TickRow(
                 tick: model.selection.contains(.unfiled(profile.id)) ? .all : .none,
                 indent: 1,
@@ -101,7 +102,7 @@ struct ExportView: View {
     }
 
     private func deckRow(_ deck: Deck, indent: Int) -> some View {
-        let own = store.library.entries.count { $0.deckID == deck.id }
+        let own = model.overview(of: store.library, revision: store.revision).inDeck[deck.id] ?? 0
         return TickRow(
             tick: model.selection.contains(.deck(deck.id)) ? .all : .none,
             indent: indent,
@@ -204,7 +205,7 @@ struct ExportView: View {
     // MARK: - Writing it
 
     private func save() {
-        let plan = model.plan(for: store.library, mediaURL: { store.mediaURL(for: $0) })
+        let plan = model.plan(for: store.library, revision: store.revision, mediaURL: { store.mediaURL(for: $0) })
         guard !plan.isEmpty else { return }
 
         let panel = NSSavePanel()
