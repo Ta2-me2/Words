@@ -384,7 +384,17 @@ held in memory whole. Text is deflated and media is not: a JPEG deflates to
 slightly more than it started as. A package holds at most 65,534 files and
 4 GB (there is no zip64; `ZipArchive` would not read it): `ZipWriter` and
 `WordsPackage.write` refuse beyond that with `ZipWriter.Failure` before the
-file at the destination is touched.
+file at the destination is touched. The package is written beside the chosen
+file under a `.partial` name and put in its place only once whole
+(`replaceItemAt`), so a failed export leaves the previous file as it was.
+`ZipArchive` checks the CRC32 of every entry it reads and refuses an entry
+that claims more than 2 GiB, or more than deflate can expand its bytes to.
+
+What counts as the same word or deck is `Sameness` in `Model` — one rule for
+the text import, the package import, `.wordsremove`, matching recordings and
+the Anki import: case, width and Unicode composition are ignored; accents are
+not ("schon" is not "schön"). Deck names, and the deck path in `.wordsremove`,
+are compared the same way.
 
 - **What goes.** `ExportPlan` turns a set of ticks into a package. A deck keeps
   the deck above it only when that one is coming too, so exporting "A1" hands
@@ -628,7 +638,7 @@ shows the guess as a real card, and lets the learner correct it.
   Anki", and it is ignored. The newest format compresses everything with zstd,
   which macOS has no decoder for: it is refused with the one sentence that fixes
   it — export again with "Support older Anki versions".
-- `AnkiText` takes an Anki field apart: markup off, entities decoded, tables kept
+- `AnkiText` takes an Anki field apart: markup off, entities decoded (all of HTML Latin-1 and the usual punctuation), tables kept
   as lines, `[sound:]` and `<img>` pulled out as files, `N/A` recognised as empty.
 - `AnkiMapping` holds which field goes where, **per note type** — a note type is
   what gives its notes one shape, so a card that comes out right means a deck
@@ -1107,8 +1117,8 @@ A `.wordsremove` is a list of words the extension added and the learner then
 took back. It is taken in the same pass and in the same order as the packages —
 by name, so "added, then taken back" arrives as it happened, whatever dates the
 files carry — and `BrowserRemoval` carries it out: profile by language codes,
-deck by its full path ("Show › S01E03"), word by the same folded spelling the
-duplicate check uses. It removes a word only if that word is not a phrase, every
+deck by its full path ("Show › S01E03"), word by the same spelling rule the
+duplicate check uses (`Sameness`). It removes a word only if that word is not a phrase, every
 card is still New and the review history has no answer for it; anything else,
 and anything it cannot find, is left alone, so asking twice is harmless. Decks
 are never removed. The file goes after the save, or straight away when nothing
