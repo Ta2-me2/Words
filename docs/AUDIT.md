@@ -182,7 +182,7 @@
 - **Подтверждено:** чтением — `grep '^import' Words/Model/*.swift`: `import Synchronization` в `Gender.swift` и `LanguageCatalog.swift`.
 - **Чем проверить фикс:** править не код, а формулировку правила в CLAUDE.md и ARCHITECTURE.md («Foundation и стандартная библиотека Swift»); если пользователь решит иначе — `Tests/run.sh` и `xcodebuild` собираются после замены `Mutex` на другой способ.
 - **Этап:** 2g
-- **Статус:** закрыта ДОК — решение с пользователем: «Foundation и стандартная библиотека Swift»; DECISIONS п. 82; код не менялся
+- **Статус:** закрыта `8c097d6` — решение с пользователем: «Foundation и стандартная библиотека Swift»; DECISIONS п. 82; код не менялся
 
 ### A-011. Мёртвый код в Model
 - **Место:** `Words/Model/DictationProgress.swift:122`, `Words/Model/EndlessDeck.swift:75`, `Words/Model/LanguageCatalog.swift:88`, `Words/Model/LanguageCatalog.swift:107`, `Words/Model/Library.swift:598`, `Words/Model/MediaKind.swift:19-20`, `Words/Model/Library.swift:313`, `Words/Model/Library.swift:521`
