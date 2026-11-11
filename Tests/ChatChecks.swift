@@ -638,3 +638,123 @@ func checkChatContinuation() async {
     check("stopped: no summary, nothing running, no empty answer left",
           stopped.compaction == nil && !stopped.isCompacting && stopped.messages.last?.text != "")
 }
+
+// MARK: - The Chats section
+
+func checkChatsSection() async {
+    section("Chats: how a row reads")
+
+    var about = sampleChat(.practice)
+    about.messages = [ChatMessage(role: .learner, text: "Why das?"), ChatMessage(role: .wordy, text: "Haus is neuter.\nIt always was.")]
+    check("a chat about a word is titled by the word", about.title == "das Haus")
+    check("and previews the last thing said", about.preview == "Haus is neuter. It always was.")
+    var free = Chat(origin: .free)
+    check("an empty free chat has a title", free.title == "New chat")
+    free.messages = [ChatMessage(role: .learner, text: String(repeating: "a", count: 80))]
+    check("a free chat is titled by how it began, cut short", free.title.count == 49 && free.title.hasSuffix("…"))
+    check("every origin has a name", ChatOrigin.allCases.allSatisfy { !$0.title.isEmpty && !$0.symbol.isEmpty })
+
+    section("Chats: search")
+
+    let other = Chat(origin: .free, messages: [ChatMessage(role: .learner, text: "Café or cafe?")])
+    check("an empty query finds everything", ChatSearch.filter([about, other], query: "  ").count == 2)
+    check("a word said in a message", ChatSearch.filter([about, other], query: "neuter").map(\.id) == [about.id])
+    check("case and accents do not matter", ChatSearch.filter([about, other], query: "CAFE").map(\.id) == [other.id])
+    check("the word the chat is about, and its meaning",
+          ChatSearch.matches(about, query: "haus") && ChatSearch.matches(about, query: "house"))
+    check("every word of the query must be there",
+          ChatSearch.matches(about, query: "neuter always") && !ChatSearch.matches(about, query: "neuter cafe"))
+    check("nothing found, nothing listed", ChatSearch.filter([about, other], query: "zzz").isEmpty)
+
+    section("Chats: an answer onto the card")
+
+    var library = Library()
+    library.upsert(germanProfile)
+    let entry = Entry(profileID: germanProfile.id, term: "Haus", meaning: "house")
+    library.upsert(entry)
+    check("an answer into an empty note is the note, marked",
+          library.put(answer: "  Neuter.  ", as: .note, on: entry.id)
+          && library.entry(id: entry.id)?.note == "Neuter." && library.entry(id: entry.id)?.aiWritten == [.note])
+    check("a second one is added below it, and the note is no longer Wordy's alone",
+          library.put(answer: "Plural: Häuser.", as: .note, on: entry.id)
+          && library.entry(id: entry.id)?.note == "Neuter.\n\nPlural: Häuser."
+          && library.entry(id: entry.id)?.aiWritten.isEmpty == true)
+    var withExample = Entry(profileID: germanProfile.id, term: "Garten", meaning: "garden")
+    withExample.example = "Old."
+    withExample.exampleTranslation = "Old translation."
+    library.upsert(withExample)
+    check("an answer as the example replaces it and its translation, and is marked",
+          library.put(answer: "Der Garten ist groß.", as: .example, on: withExample.id)
+          && library.entry(id: withExample.id)?.example == "Der Garten ist groß."
+          && library.entry(id: withExample.id)?.exampleTranslation == ""
+          && library.entry(id: withExample.id)?.aiWritten == [.example])
+    library.editEntry(id: withExample.id, term: "Garten", meaning: "garden", gender: nil, transcription: "",
+                      example: "Mein Garten.", exampleTranslation: "", note: "")
+    check("editing the example takes the mark away", library.entry(id: withExample.id)?.aiWritten.isEmpty == true)
+    check("an empty answer, or a word that is gone, changes nothing",
+          !library.put(answer: " ", as: .note, on: entry.id) && !library.put(answer: "x", as: .note, on: UUID()))
+
+    let home = tempRoot("answerstore")
+    defer { try? FileManager.default.removeItem(at: home) }
+    let store = LibraryStore(persistence: FileLibraryPersistence(fileURL: home.appending(path: "Library.json")))
+    await store.load()
+    store.save(germanProfile)
+    let added = store.addEntry(profileID: germanProfile.id, term: "Haus", meaning: "house")
+    check("through the store", store.put(answer: "A note.", as: .note, on: added?.id ?? UUID())
+          && store.library.entry(id: added?.id ?? UUID())?.note == "A note.")
+
+    section("Chats: the card as a chat knows it")
+
+    let current = library.entry(id: entry.id) ?? entry
+    let brief = CardBrief(entry: current, profile: germanProfile, library: library)
+    check("from the library: the word, its meaning, its note, the answer showing",
+          brief.word == current.displayTerm(in: germanProfile) && brief.meaning == "house"
+          && brief.note == current.note && !current.note.isEmpty && brief.isRevealed)
+    let remembered = CardBrief(remembered: ChatCard(entryID: UUID(), word: "das Haus", meaning: "house"))
+    check("from a deleted word: what the chat remembers", remembered.word == "das Haus" && remembered.meaning == "house")
+    let facts = library.wordFacts(in: germanProfile)
+    check("the library's words for the search", facts.count == 2 && facts.contains { $0.term == "Haus" })
+    let learner = LearnerBrief(profile: germanProfile, library: library, streakAsOf: .now, isPractice: false)
+    check("the learner: the languages and the number of words",
+          learner.learning == "German" && learner.meanings == "English" && learner.words == 2 && !learner.isPractice)
+
+    section("Chats: deleting a chat")
+
+    let root = tempRoot("deletechat")
+    defer { try? FileManager.default.removeItem(at: root) }
+    let chatStore = ChatStore(root: root)
+    var doomed = sampleChat()
+    doomed.messages = [ChatMessage(role: .learner, text: "Hi")]
+    var kept = sampleChat()
+    kept.messages = [ChatMessage(role: .learner, text: "Stay")]
+    chatStore.save(doomed)
+    chatStore.save(kept)
+    let gone = await chatStore.delete(id: doomed.id)
+    let left = await ChatStore(root: root).loadAll()
+    check("the file is gone, the other stays, and the write queued before does not bring it back",
+          gone && left.chats.map(\.id) == [kept.id])
+    check("deleting what is not there is fine", await chatStore.delete(id: UUID()))
+
+    section("A chat with no card")
+
+    let freeEngine = FakeAIEngine(name: "Free")
+    freeEngine.scripts = [FakeScript(chunks: ["Hallo!"]), FakeScript(chunks: ["Again."])]
+    let freeRoot = tempRoot("freechat")
+    defer { try? FileManager.default.removeItem(at: freeRoot) }
+    let freeStore = ChatStore(root: freeRoot)
+    let freeChat = Chat(origin: .free, profileID: germanProfile.id, learningCode: "de", nativeCode: "en")
+    let talker = CardAssistant(
+        entryID: nil, learner: continuationLearner, card: nil, picture: nil, library: [],
+        engine: freeEngine, chat: freeChat, chats: freeStore)
+    check("it offers no card questions", talker.suggestions.isEmpty)
+    await ask(talker, "How do I say hello?")
+    await ask(talker, "And goodbye?")
+    let session = freeEngine.sessions.first
+    check("the tutor is not told of a card",
+          session?.instructions.contains("flashcard in front") == false
+          && session?.prompts.first?.text.contains("The card") != true)
+    check("and both questions are answered, in one session", talker.messages.count == 4 && freeEngine.sessions.count == 1)
+    await freeStore.flush()
+    let freeSaved = (await ChatStore(root: freeRoot).loadAll()).chats.first
+    check("it is kept with no card", freeSaved?.card == nil && freeSaved?.origin == .free && freeSaved?.messages.count == 4)
+}

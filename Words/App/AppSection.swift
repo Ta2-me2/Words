@@ -16,6 +16,9 @@ nonisolated enum AppSection: String, CaseIterable, Identifiable, Sendable {
     /// Every word in the language, and the decks it is divided into.
     case library
 
+    /// Every conversation with Wordy.
+    case chats
+
     /// The long view: charts, forecast, accuracy.
     case statistics
 
@@ -33,6 +36,7 @@ nonisolated enum AppSection: String, CaseIterable, Identifiable, Sendable {
         case .home: "Home"
         case .add: "Add Words"
         case .library: "Library"
+        case .chats: "Chats"
         case .statistics: "Statistics"
         case .games: "Games"
         case .export: "Export"
@@ -44,6 +48,7 @@ nonisolated enum AppSection: String, CaseIterable, Identifiable, Sendable {
         case .home: "house"
         case .add: "square.and.pencil"
         case .library: "books.vertical"
+        case .chats: "bubble.left.and.bubble.right"
         case .statistics: "chart.bar"
         case .games: "gamecontroller"
         case .export: "square.and.arrow.up"

@@ -180,6 +180,11 @@ struct RootView: View {
         case .library:
             LibraryView(profile: profile, deck: store.library.deck(id: router.deckID))
 
+        case .chats:
+            ChatsView(profile: profile)
+                // A chat belongs to one language.
+                .id(profile.id)
+
         case .statistics:
             StatisticsView(profile: profile)
 

@@ -462,6 +462,15 @@ final class LibraryStore {
         }
     }
 
+    /// Wordy's answer, put on the card it was about (F30). False when the word
+    /// is gone.
+    @discardableResult
+    func put(answer: String, as target: AnswerTarget, on entryID: UUID) -> Bool {
+        var done = false
+        update { done = $0.put(answer: answer, as: target, on: entryID) }
+        return done
+    }
+
     /// Starts words over. Their history is kept; their schedules are not.
     func forgetSchedule(ids: Set<UUID>) {
         guard !ids.isEmpty else { return }

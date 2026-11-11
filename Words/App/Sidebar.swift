@@ -28,6 +28,7 @@ struct Sidebar: View {
                 row(.home, badge: todayCount)
                 row(.add)
                 library
+                row(.chats)
                 row(.statistics)
                 row(.games)
                 row(.export)

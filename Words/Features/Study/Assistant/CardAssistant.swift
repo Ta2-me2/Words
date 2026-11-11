@@ -18,8 +18,9 @@ final class CardAssistant {
 
     typealias Message = AssistantConversation.Message
 
-    let entryID: UUID
-    private(set) var card: CardBrief
+    /// Nil for a free chat, which is about no card.
+    let entryID: UUID?
+    private(set) var card: CardBrief?
     private(set) var conversation: AssistantConversation
     var messages: [Message] { conversation.messages }
     var isResponding: Bool { conversation.isResponding }
@@ -64,6 +65,9 @@ final class CardAssistant {
     @ObservationIgnored private var task: Task<Void, Never>?
     /// Whether the model has been shown the card, and which way up.
     @ObservationIgnored private var toldCard: CardBrief?
+    /// For a chat with no card: whether the session has had its first prompt.
+    @ObservationIgnored private var toldFree = false
+    private var isFirstPrompt: Bool { card == nil ? !toldFree : toldCard == nil }
     /// The language the learner last wrote in, for a question too short to tell.
     @ObservationIgnored private var lastLanguage: String?
 
@@ -72,9 +76,9 @@ final class CardAssistant {
     @ObservationIgnored private let expectedLanguages: Set<String>
 
     init(
-        entryID: UUID,
+        entryID: UUID?,
         learner: LearnerBrief,
-        card: CardBrief,
+        card: CardBrief?,
         picture: Data?,
         library: [WordFact],
         languageCodes: [String] = [],
@@ -95,7 +99,7 @@ final class CardAssistant {
         // library's facts itself.
         let searches = engine.isCloud && engine.capabilities.contains(.toolCalling)
         self.searches = searches
-        self.instructions = AssistantText.instructions(for: learner, canSearchLibrary: searches)
+        self.instructions = AssistantText.instructions(for: learner, canSearchLibrary: searches, hasCard: card != nil)
         self.entryID = entryID
         let preferred = Locale.preferredLanguages.compactMap { Locale(identifier: $0).language.languageCode?.identifier }
         self.expectedLanguages = Set(preferred + languageCodes + ["en"])
@@ -107,7 +111,8 @@ final class CardAssistant {
         let sees = engine.capabilities.contains(.seesPictures)
         self.picture = sees ? picture : nil
         var card = card
-        card.hasPicture = card.hasPicture && sees && picture != nil
+        let showsPicture = (card?.hasPicture ?? false) && sees && picture != nil
+        card?.hasPicture = showsPicture
         self.card = card
     }
 
@@ -126,12 +131,12 @@ final class CardAssistant {
     var sourceLabel: String { "\(engine.name) · \(engine.place)" }
 
     var suggestions: [String] {
-        AssistantText.suggestions(for: card)
+        card.map(AssistantText.suggestions(for:)) ?? []
     }
 
     /// Keeps the conversation's picture of the card in step with the screen.
     func update(isRevealed: Bool) {
-        card.isRevealed = isRevealed
+        card?.isRevealed = isRevealed
     }
 
     /// Starts loading the model before the first question, so the first answer
@@ -154,7 +159,7 @@ final class CardAssistant {
     /// the summary and everything said since it.
     var gauge: ContextGauge {
         let used = ChatContext.used(ContextRequest(
-            instructions: instructions, card: AssistantText.card(card), summary: compaction?.summary,
+            instructions: instructions, card: card.map(AssistantText.card), summary: compaction?.summary,
             history: ChatContext.pending(messages: finishedMessages, compaction: compaction),
             question: "", hasPicture: picture != nil))
         return ChatContext.gauge(usedTokens: used, window: window)
@@ -180,6 +185,7 @@ final class CardAssistant {
                 // The next question starts a session from the summary.
                 session = nil
                 toldCard = nil
+                toldFree = false
             } else if let kind = lastCompactionFailure {
                 compactionProblem = AIText.chatProblem(kind, engineName: engine.name, learning: learner.learning)
             }
@@ -220,6 +226,7 @@ final class CardAssistant {
         conversation.startOver()
         session = nil
         toldCard = nil
+        toldFree = false
         failure = nil
         // The conversation so far stays in its file; the next question opens
         // another.
@@ -248,8 +255,8 @@ final class CardAssistant {
 
     private func request(question: String, history: [ChatMessage]) -> ContextRequest {
         ContextRequest(
-            instructions: instructions, card: AssistantText.card(card), summary: compaction?.summary,
-            history: history, question: question, hasPicture: picture != nil && toldCard == nil)
+            instructions: instructions, card: card.map(AssistantText.card), summary: compaction?.summary,
+            history: history, question: question, hasPicture: picture != nil && isFirstPrompt)
     }
 
     // MARK: - Answering
@@ -261,6 +268,7 @@ final class CardAssistant {
         if minimal {
             session = makeSession(history: [])
             toldCard = nil
+            toldFree = false
             nextSummary = nil
             nextLeftOut = 0
             return
@@ -274,6 +282,7 @@ final class CardAssistant {
             // The session that was there holds the overfull context.
             session = nil
             toldCard = nil
+            toldFree = false
         }
         if session == nil {
             let slice = ChatContext.slice(request, window: window)
@@ -320,8 +329,9 @@ final class CardAssistant {
             return
         }
         guard conversation.isCurrent(turn), let session else { return }
-        let prompt = AIPrompt(text: composePrompt(for: question), image: toldCard == nil ? picture : nil)
+        let prompt = AIPrompt(text: composePrompt(for: question), image: isFirstPrompt ? picture : nil)
         toldCard = card
+        toldFree = true
 
         // Low, because an explanation of grammar is not the place for variety.
         let options = AIOptions(temperature: 0.3, maximumTokens: 500)
@@ -357,16 +367,16 @@ final class CardAssistant {
 
     private func composePrompt(for question: String) -> String {
         var parts: [String] = []
-        if let told = toldCard {
-            if told.isRevealed != card.isRevealed { parts.append(AssistantText.revealState(card)) }
+        if !isFirstPrompt {
+            if let told = toldCard, let card, told.isRevealed != card.isRevealed { parts.append(AssistantText.revealState(card)) }
         } else {
-            parts.append(AssistantText.card(card))
+            if let card { parts.append(AssistantText.card(card)) }
             if let nextSummary { parts.append(AssistantText.summary(nextSummary)) }
             if nextLeftOut > 0 { parts.append(AssistantText.leftOut(nextLeftOut)) }
             nextSummary = nil
             nextLeftOut = 0
         }
-        if let withheld = AssistantText.withheld(card) { parts.append(withheld) }
+        if let card, let withheld = AssistantText.withheld(card) { parts.append(withheld) }
         if let facts = AssistantText.libraryFacts(AssistantText.mentionedWords(in: question, library: library)) {
             parts.append(facts)
         }
@@ -404,7 +414,7 @@ final class CardAssistant {
     private func makeSession(history: [ChatMessage]) -> any AISession {
         let made = engine.makeSession(
             instructions: instructions,
-            tools: searches ? [Self.librarySearch(in: library, current: card.word)] : [],
+            tools: searches ? [Self.librarySearch(in: library, current: card?.word ?? "")] : [],
             history: AIHistoryEntry.from(history)
         )
         session = made

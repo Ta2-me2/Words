@@ -163,6 +163,7 @@ checkChatContext()
 checkChatHistory()
 await checkChatContinuation()
 await checkAPIHistory()
+await checkChatsSection()
 
 print("")
 if failures == 0 {

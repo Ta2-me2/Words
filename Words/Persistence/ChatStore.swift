@@ -78,6 +78,20 @@ final class ChatStore {
         }
     }
 
+    /// Removes the chat's file, after what is queued has been written, so that
+    /// a late write cannot bring it back. True when the file is gone.
+    @discardableResult
+    func delete(id: UUID) async -> Bool {
+        await writing?.value
+        failed[id] = nil
+        let url = Self.url(for: id, root: root)
+        return await Task.detached(priority: .utility) { () -> Bool in
+            let fileManager = FileManager.default
+            guard fileManager.fileExists(atPath: url.path(percentEncoded: false)) else { return true }
+            return (try? fileManager.removeItem(at: url)) != nil
+        }.value
+    }
+
     /// Waits for what is queued, tries once more what failed, and says whether
     /// everything is on disk. Called when the app quits.
     @discardableResult

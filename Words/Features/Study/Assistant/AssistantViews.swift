@@ -88,6 +88,12 @@ struct AssistantPanel: View {
     var maxHeight: CGFloat = 480
     /// Esc in the field: the keyboard goes back to the card, the chat stays.
     var returnKeys: () -> Void = {}
+    /// Offered under each answer of Wordy's, in the Chats section: puts the
+    /// answer on the card the chat is about; false when it could not.
+    var saveAnswer: ((String, AnswerTarget) -> Bool)?
+
+    /// Where each answer has been put, so that the button says so.
+    @State private var saved: [UUID: AnswerTarget] = [:]
 
     @State private var draft = ""
     @FocusState private var isTyping: Bool
@@ -266,12 +272,40 @@ struct AssistantPanel: View {
                 .foregroundStyle(Palette.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
         } else {
-            Text(Self.formatted(message.text))
-                .font(.callout)
-                .textSelection(.enabled)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(Self.formatted(message.text))
+                    .font(.callout)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if saveAnswer != nil, !(assistant.isResponding && message.id == assistant.messages.last?.id) {
+                    saveButtons(for: message)
+                }
+            }
         }
+    }
+
+    private func saveButtons(for message: CardAssistant.Message) -> some View {
+        HStack(spacing: 12) {
+            if let target = saved[message.id] {
+                Label(target == .note ? "Added to the note" : "Set as the example", systemImage: "checkmark")
+                    .font(.caption)
+                    .foregroundStyle(Palette.secondaryText)
+            } else {
+                Button("To Note", systemImage: "note.text") { save(message, as: .note) }
+                    .help("Add this answer to the card’s note")
+                Button("To Example", systemImage: "text.quote") { save(message, as: .example) }
+                    .help("Make this answer the card’s example")
+            }
+        }
+        .buttonStyle(.borderless)
+        .labelStyle(.titleAndIcon)
+        .font(.caption)
+        .foregroundStyle(Palette.secondaryText)
+    }
+
+    private func save(_ message: CardAssistant.Message, as target: AnswerTarget) {
+        if saveAnswer?(message.text, target) == true { saved[message.id] = target }
     }
 
     /// The model writes Markdown — bold words, italic sentences, lists. The
