@@ -40,6 +40,14 @@ nonisolated enum WordyState: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// How Wordy looks beside a row of the chat it wrote: a problem is an
+    /// error, an answer not yet begun is thinking, anything else is rest.
+    /// Rows of a chat are drawn still, so this is a pose, not an animation.
+    static func forAnswerRow(text: String, isProblem: Bool) -> WordyState {
+        if isProblem { return .error }
+        return text.isEmpty ? .thinking : .rest
+    }
+
     /// A reaction that plays once and goes back to whatever Wordy was.
     var isOneShot: Bool {
         switch self {
@@ -281,6 +289,11 @@ nonisolated enum WordyLayer: Equatable, Sendable {
     case idle, thinking, talking, failed, noModel
 
     var isBusy: Bool { self == .thinking || self == .talking }
+
+    /// Before any conversation: only whether an engine can answer at all.
+    init(readiness: AIReadiness) {
+        self.init(readiness: readiness, isResponding: false, answerSoFar: "", failure: nil)
+    }
 
     init(readiness: AIReadiness, isResponding: Bool, answerSoFar: String, failure: AIFailure?) {
         if readiness != .ready {

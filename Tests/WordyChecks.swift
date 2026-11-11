@@ -130,6 +130,20 @@ func checkWordyLayer() {
           WordyLayer(readiness: .ready, isResponding: false, answerSoFar: "Das", failure: nil) == .idle)
 }
 
+func checkWordyBesideTheChat() {
+    section("Wordy: beside the card and in the chat")
+
+    check("before any conversation a ready engine is idle", WordyLayer(readiness: .ready) == .idle)
+    for readiness in [AIReadiness.turnedOff, .preparing, .unsupported, .notInstalled("X"), .retired("X"), .needsSetup("API")] {
+        check("before any conversation, \(readiness) is no model", WordyLayer(readiness: readiness) == .noModel)
+    }
+    check("an answer under way is thinking", WordyState.forAnswerRow(text: "", isProblem: false) == .thinking)
+    check("an answer is at rest", WordyState.forAnswerRow(text: "Das Haus", isProblem: false) == .rest)
+    check("a problem is an error, empty or not",
+          WordyState.forAnswerRow(text: "No network.", isProblem: true) == .error
+          && WordyState.forAnswerRow(text: "", isProblem: true) == .error)
+}
+
 func checkWordyFromAssistant() async {
     section("Wordy: the card assistant's layer")
 

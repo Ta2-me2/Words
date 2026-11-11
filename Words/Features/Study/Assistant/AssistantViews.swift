@@ -1,85 +1,28 @@
 import AppKit
 import SwiftUI
 
-/// The mark of the assistant: a small sphere of moving colour, in the family
-/// of Siri's, with sparkles on it.
-///
-/// Not the Apple Intelligence symbol itself, which stands for Apple's own
-/// features rather than for an app's use of them.
-struct AssistantOrb: View {
-    var size: CGFloat = 26
-
-    /// Brighter while the pointer is on it or an answer is being written.
-    var isLively = false
-
-    static let colors: [Color] = [
-        Color(red: 0.25, green: 0.78, blue: 1.0),
-        Color(red: 0.36, green: 0.42, blue: 1.0),
-        Color(red: 0.72, green: 0.36, blue: 0.96),
-        Color(red: 1.0, green: 0.33, blue: 0.56),
-        Color(red: 1.0, green: 0.62, blue: 0.24),
-        Color(red: 0.25, green: 0.78, blue: 1.0),
-    ]
-
-    var body: some View {
-        // The colours turn only while it is lively. Turning all the time, it
-        // kept a sitting at seven per cent of a processor doing nothing else.
-        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !isLively)) { context in
-            let turn = context.date.timeIntervalSinceReferenceDate
-                .truncatingRemainder(dividingBy: 6) / 6 * 360
-            ZStack {
-                Circle()
-                    .fill(AngularGradient(colors: Self.colors, center: .center))
-                    .rotationEffect(.degrees(turn))
-                    .blur(radius: size * 0.3)
-                    .opacity(isLively ? 0.95 : 0.55)
-
-                Circle()
-                    .fill(AngularGradient(colors: Self.colors, center: .center))
-                    .rotationEffect(.degrees(-turn))
-                    .overlay {
-                        Circle().fill(
-                            RadialGradient(
-                                colors: [.white.opacity(0.55), .white.opacity(0)],
-                                center: UnitPoint(x: 0.35, y: 0.28),
-                                startRadius: 0,
-                                endRadius: size * 0.62
-                            )
-                        )
-                    }
-                    .overlay {
-                        Circle().strokeBorder(.white.opacity(0.35), lineWidth: 0.5)
-                    }
-
-                Image(systemName: "sparkles")
-                    .font(.system(size: size * 0.42, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.3), radius: 1, y: 0.5)
-            }
-        }
-        .frame(width: size, height: size)
-        .animation(.easeOut(duration: 0.25), value: isLively)
-        .accessibilityHidden(true)
-    }
-}
-
 /// The button beside the card that opens the assistant.
+///
+/// Wordy itself, small. What it shows comes from the conversation when there
+/// is one, and from the engine alone before it (`WordyLayer(readiness:)`).
 struct AssistantButton: View {
-    var isResponding = false
+    var layer: WordyLayer = .idle
     let action: () -> Void
 
     @State private var isHovering = false
+    @State private var wordy = WordyDriver()
 
     var body: some View {
         Button(action: action) {
-            AssistantOrb(size: 28, isLively: isHovering || isResponding)
-                .padding(4)
-                .contentShape(.circle)
+            WordyView(state: wordy.state, size: 24)
+                .padding(3)
+                .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .scaleEffect(isHovering ? 1.1 : 1)
         .animation(.spring(duration: 0.3, bounce: 0.4), value: isHovering)
         .onHover { isHovering = $0 }
+        .onChange(of: layer, initial: true) { _, new in wordy.update(layer: new) }
         .help("Ask about this card")
         .accessibilityLabel("Ask about this card")
     }
@@ -95,6 +38,7 @@ struct AssistantPanel: View {
     var answerWith: (AIAlternative) -> Void = { _ in }
 
     @State private var draft = ""
+    @State private var wordy = WordyDriver()
     @FocusState private var isTyping: Bool
 
     var body: some View {
@@ -153,6 +97,7 @@ struct AssistantPanel: View {
             }
         }
         .frame(width: 380, height: 470)
+        .onChange(of: assistant.wordyLayer, initial: true) { _, new in wordy.update(layer: new) }
         .onAppear {
             assistant.prewarm()
             isTyping = true
@@ -163,7 +108,7 @@ struct AssistantPanel: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            AssistantOrb(size: 22, isLively: assistant.isResponding)
+            WordyView(state: wordy.state, size: 22)
 
             VStack(alignment: .leading, spacing: 1) {
                 Text("Ask about this card")
@@ -267,25 +212,36 @@ struct AssistantPanel: View {
                 }
             }
         } else if message.text.isEmpty {
-            HStack(spacing: 8) {
-                ProgressView()
-                    .controlSize(.small)
+            HStack(spacing: 6) {
+                avatar(.forAnswerRow(text: message.text, isProblem: false))
                 Text("Thinking…")
                     .font(.callout)
                     .foregroundStyle(Palette.secondaryText)
             }
         } else if message.isProblem {
-            Label(message.text, systemImage: "exclamationmark.bubble")
-                .font(.callout)
-                .foregroundStyle(Palette.secondaryText)
-                .fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .top, spacing: 6) {
+                avatar(.forAnswerRow(text: message.text, isProblem: true))
+                Text(message.text)
+                    .font(.callout)
+                    .foregroundStyle(Palette.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         } else {
-            Text(Self.formatted(message.text))
-                .font(.callout)
-                .textSelection(.enabled)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(alignment: .top, spacing: 6) {
+                avatar(.forAnswerRow(text: message.text, isProblem: false))
+                Text(Self.formatted(message.text))
+                    .font(.callout)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
+    }
+
+    /// Wordy beside a row it wrote. Drawn still: a chat has many rows, and the
+    /// one that moves is in the header.
+    private func avatar(_ state: WordyState) -> some View {
+        WordyView(state: state, size: 18, still: true)
     }
 
     /// The model writes Markdown — bold words, italic sentences, lists. The
@@ -373,9 +329,7 @@ struct AssistantPanel: View {
     ) -> some View {
         VStack(spacing: 10) {
             Spacer()
-            AssistantOrb(size: 40)
-                .saturation(0)
-                .opacity(0.6)
+            WordyView(state: .noModel, size: 48)
             Text(title)
                 .font(.headline)
             Text(message)

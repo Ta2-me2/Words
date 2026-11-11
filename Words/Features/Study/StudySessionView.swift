@@ -244,7 +244,7 @@ struct StudySessionView: View {
                 // the assistant is for.
                 .overlay(alignment: .topTrailing) {
                     if let readiness = assistantReadiness, readiness != .unsupported {
-                        AssistantButton(isResponding: assistant?.isResponding == true) {
+                        AssistantButton(layer: assistant?.wordyLayer ?? WordyLayer(readiness: readiness)) {
                             openAssistant(for: entry, in: session)
                         }
                         .padding(10)

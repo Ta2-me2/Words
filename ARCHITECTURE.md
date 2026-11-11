@@ -766,7 +766,7 @@ both are a Foundation Models `LanguageModel`.
 
 ### The card assistant
 
-Beside every card in a sitting is a small sphere of moving colour that opens a
+Beside every card in a sitting is a small Wordy (`WordyView`) that opens a
 conversation about that card, through the AI layer.
 `CardAssistant` holds one conversation for one card and goes when the card does;
 `AssistantText` writes everything the model is told, and the checks read it
@@ -809,8 +809,17 @@ model.
   question, whatever the answer says.
 - **Keys.** While the assistant is open the card's own shortcuts are off: a
   "3" typed into a question must never grade the card.
-- **Cost.** The sphere turns only under the pointer or while an answer is
-  written; turning all the time it held an idle sitting at 7% of a processor.
+- **Cost.** Wordy is drawn only while its window can be seen (`WindowVisibility`)
+  and not at all under Reduce Motion. In the panel only the header's Wordy
+  moves; the one beside each row of the chat is a still pose, so a long chat
+  costs no more than a short one. (The sphere this replaced turned only under
+  the pointer or while an answer was written: turning all the time it held an
+  idle sitting at 7% of a processor.)
+- **What Wordy shows.** The button takes `WordyLayer` from the conversation
+  (`CardAssistant.wordyLayer`), or from the engine's readiness alone before
+  there is one; an engine that cannot answer is "no model", also in the panel's
+  unavailable view. Rows: a problem is an error, an answer not yet begun is
+  thinking, anything else rest (`WordyState.forAnswerRow`).
 - Russian is not among the languages Apple's models support (neither the one
   on the Mac nor the cloud one, in 27.0); it answers, but with more mistakes
   and without the guardrails a supported language gets. An error for an
