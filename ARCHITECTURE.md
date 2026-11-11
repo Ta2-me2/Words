@@ -807,19 +807,38 @@ model.
   to an engine in the cloud that can call tools, words a question names are looked up by the app and
   stated as facts, and the app itself shows "In your library: …" under the
   question, whatever the answer says.
-- **Keys.** While the assistant is open the card's own shortcuts are off: a
-  "3" typed into a question must never grade the card.
+- **Where it sits.** The chat is a window of its own beside the sitting's
+  sheet (`WordyChatWindow`: a borderless, clear child window of the sheet, so
+  it moves with it), never inside it. Opening it, Wordy leaves the card's
+  corner and flies past the sheet's edge — the window covers that corner for
+  the flight and lets clicks through — and lands level with the sheet's top, at
+  the same size — it only moves; one pane of Liquid Glass opens under it and grows with the
+  conversation down to the sheet's bottom edge. `ChatWindowPlacement`
+  (DesignSystem, checked without a window) puts it to the right, or mirrored
+  to the left at the screen's edge.
+  Wordy moves between two points only — 0 in the card's corner, 1 beside the
+  sheet — on one curve with no overshoot, and the window's frame is set once
+  for the whole time the chat is open. macOS does not pass clicks through
+  clear pixels, so the window takes the mouse only while the pointer is over
+  Wordy or the glass (polled while open) and never while Wordy is moving.
+- **Hiding Wordy.** Right click → Hide Wordy shrinks it into a chat button in
+  the sheet's header (a matched geometry effect within the sheet); that
+  button's menu asks about the card or brings Wordy back. The choice is
+  `AppSettings.showsWordyInSittings`, also a toggle in Settings → AI Companion.
+- **Keys.** While the chat's window has the keyboard, the sheet's shortcuts
+  (Space, 1–4, P, ⇧P, Esc) do not reach the card (`StudyKeys.active`). Esc
+  anywhere in the chat hands the keyboard back to the sheet and leaves the
+  chat open; a click on the sheet does the same.
 - **Cost.** Wordy is drawn only while its window can be seen (`WindowVisibility`)
-  and not at all under Reduce Motion. In the panel only the header's Wordy
-  moves; the one beside each row of the chat is a still pose, so a long chat
-  costs no more than a short one. (The sphere this replaced turned only under
+  and not at all under Reduce Motion. One Wordy moves at a time: beside the
+  card, or above the chat once it has flown there; the chat's rows carry none,
+  so a long chat costs no more than a short one. (The sphere this replaced turned only under
   the pointer or while an answer was written: turning all the time it held an
   idle sitting at 7% of a processor.)
 - **What Wordy shows.** The button takes `WordyLayer` from the conversation
   (`CardAssistant.wordyLayer`), or from the engine's readiness alone before
-  there is one; an engine that cannot answer is "no model", also in the panel's
-  unavailable view. Rows: a problem is an error, an answer not yet begun is
-  thinking, anything else rest (`WordyState.forAnswerRow`).
+  there is one; an engine that cannot answer is "no model". Above the chat
+  (`ChatWordy`) it follows the conversation live: thinking, talking, error.
 - Russian is not among the languages Apple's models support (neither the one
   on the Mac nor the cloud one, in 27.0); it answers, but with more mistakes
   and without the guardrails a supported language gets. An error for an

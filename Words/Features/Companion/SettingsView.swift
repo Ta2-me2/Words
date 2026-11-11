@@ -138,6 +138,7 @@ private struct BrowserSettings: View {
 /// this Mac: Apple Intelligence, then the local models by class of power.
 struct CompanionSettings: View {
     @Environment(AIHub.self) private var ai
+    @Environment(AppSettings.self) private var settings
     @Environment(CompanionInstaller.self) private var installer
 
     /// The model waiting for the learner to agree to its licence.
@@ -146,7 +147,15 @@ struct CompanionSettings: View {
     @State private var removingLegacy = false
 
     var body: some View {
+        @Bindable var settings = settings
+
         Form {
+            Section {
+                Toggle("Show Wordy beside the card", isOn: $settings.showsWordyInSittings)
+            } footer: {
+                Text("When it is hidden, the chat opens from the button in the sitting’s header.")
+            }
+
             Section {
                 appleRow
             } footer: {

@@ -31,6 +31,10 @@ struct CardFace<BeforeAnswer: View, AfterAnswer: View>: View {
     var listen: () -> Void = {}
     var listenExample: () -> Void = {}
 
+    /// Whether P and ⇧P are the card's. Off while the learner types in the
+    /// chat beside it.
+    var listensToKeys = true
+
     @ViewBuilder var beforeAnswer: () -> BeforeAnswer
     @ViewBuilder var afterAnswer: () -> AfterAnswer
 
@@ -241,7 +245,7 @@ struct CardFace<BeforeAnswer: View, AfterAnswer: View>: View {
         }
         .buttonStyle(.borderless)
         .foregroundStyle(Palette.secondaryText)
-        .keyboardShortcut("p", modifiers: [])
+        .keyboardShortcut(listensToKeys ? KeyboardShortcut("p", modifiers: []) : nil)
         .help(entry.audio == nil ? "Hear it in the system voice (P)" : "Play the recording (P)")
         .padding(.top, 2)
     }
@@ -254,7 +258,7 @@ struct CardFace<BeforeAnswer: View, AfterAnswer: View>: View {
         }
         .buttonStyle(.borderless)
         .foregroundStyle(Palette.tertiaryText)
-        .keyboardShortcut("p", modifiers: .shift)
+        .keyboardShortcut(listensToKeys ? KeyboardShortcut("p", modifiers: .shift) : nil)
         .help(entry.exampleAudio == nil ? "Hear the example (⇧P)" : "Play the example’s recording (⇧P)")
     }
 }

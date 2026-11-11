@@ -14,6 +14,7 @@ struct StudySessionView: View {
     @Environment(AppClock.self) private var clock
     @Environment(AIHub.self) private var ai
     @Environment(CompanionInstaller.self) private var installer
+    @Environment(AppSettings.self) private var settings
     private let speaker = Speaker.shared
     @Environment(\.dismiss) private var dismiss
 
@@ -35,6 +36,40 @@ struct StudySessionView: View {
     @State private var isAsking = false
     @State private var assistantReadiness: AIReadiness?
 
+    /// The chat's own window beside the sheet, and Wordy's flight to it.
+    @State private var chatWindow = WordyChatWindow()
+
+    /// Wordy has left the card's corner for the chat's window; the button
+    /// there is hidden until it is back.
+    @State private var isWordyOut = false
+
+    /// The chat's window has the keyboard: the card has no keys (`StudyKeys`).
+    @State private var isTypingInChat = false
+
+    /// The button at the card's corner, as AppKit sees it: where Wordy's
+    /// flight starts.
+    @State private var wordyAnchor = ViewAnchor()
+
+    /// The chat button in the header, shown while Wordy is hidden; the chat
+    /// then opens from it.
+    @State private var headerAnchor = ViewAnchor()
+    @State private var isShowingWordyMenu = false
+    @State private var isShowingCardMenu = false
+
+    /// Hiding Wordy while the chat is open: it flies back first, then turns
+    /// into the header's button.
+    @State private var hidesAfterClosing = false
+
+    /// Wordy and the header's chat button are one thing in two places: it
+    /// shrinks into the button when hidden, and grows out of it when shown.
+    @Namespace private var wordyNamespace
+
+    private var showsWordy: Bool { settings.showsWordyInSittings }
+
+    private func keys(_ session: StudySession) -> Set<StudyKey> {
+        StudyKeys.active(isTypingInChat: isTypingInChat, isRevealed: session.isRevealed)
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             if let session {
@@ -51,6 +86,9 @@ struct StudySessionView: View {
         .frame(width: Metrics.sessionWidth, height: Metrics.sessionHeight)
         // Selecting a word to copy it must not cost the sitting its keys.
         .background(KeyboardReclaimer())
+        .onChange(of: isAsking) { showChat(isAsking) }
+        .onChange(of: assistant.map(ObjectIdentifier.init)) { refreshChat() }
+        .onChange(of: assistantReadiness) { refreshChat() }
         .task {
             if session == nil {
                 session = StudySession(profile: profile, deck: deck, mode: mode, store: store)
@@ -61,6 +99,7 @@ struct StudySessionView: View {
             // library has just changed.
             speaker.stop()
             clock.refresh()
+            chatWindow.close(animated: false)
             // An installed model holds gigabytes while it is loaded; the
             // sitting is over, so it can be let go of until the next question.
             let engine = ai.engine
@@ -93,6 +132,76 @@ struct StudySessionView: View {
                 }
             }
         }
+    }
+
+    // MARK: - The chat
+
+    /// Opens the chat's window — Wordy flies out to it — or closes it.
+    private func showChat(_ show: Bool) {
+        guard show else {
+            chatWindow.close(animated: true)
+            return
+        }
+        let flies = showsWordy
+        guard !chatWindow.isOpen,
+              let anchor = (flies ? wordyAnchor : headerAnchor).view,
+              let content = chatContent()
+        else { return }
+        chatWindow.keyChanged = { isTypingInChat = $0 }
+        chatWindow.departed = { if flies { isWordyOut = true } }
+        chatWindow.closed = {
+            isWordyOut = false
+            // Closed from the window's side: the conversation may stay, the
+            // chat is shut.
+            isAsking = false
+            if hidesAfterClosing {
+                hidesAfterClosing = false
+                setWordyShown(false)
+            }
+        }
+        chatWindow.open(from: anchor, flies: flies, wordy: content.wordy, chat: content.chat)
+    }
+
+    /// Right click → Hide Wordy. With the chat open, Wordy flies home first.
+    private func hideWordy() {
+        if chatWindow.isOpen {
+            hidesAfterClosing = true
+            isAsking = false
+        } else {
+            setWordyShown(false)
+        }
+    }
+
+    private func setWordyShown(_ shown: Bool) {
+        withAnimation(.smooth(duration: 0.45)) {
+            settings.showsWordyInSittings = shown
+        }
+    }
+
+    /// Another AI took over, or the engine got ready: the window shows the
+    /// conversation that is now the card's.
+    private func refreshChat() {
+        guard chatWindow.isOpen, let content = chatContent() else { return }
+        chatWindow.update(wordy: content.wordy, chat: content.chat)
+    }
+
+    private func chatContent() -> (wordy: AnyView, chat: AnyView)? {
+        guard let session, let entry = session.currentEntry,
+              let assistant, let readiness = assistantReadiness
+        else { return nil }
+        let window = chatWindow
+        let wordy = ChatWordy(assistant: assistant, hide: showsWordy ? { hideWordy() } : nil) { isAsking = false }
+        let chat = AssistantPanel(
+            assistant: assistant,
+            readiness: readiness,
+            alternatives: alternatives(besides: assistant.engine),
+            answerWith: { answer(again: assistant, with: $0, for: entry, in: session) },
+            // Down to the sheet's bottom edge: the sheet's height less Wordy
+            // and the gap under it (`ChatWindowPlacement.maxChatHeight`).
+            maxHeight: Metrics.sessionHeight - ChatWindowPlacement.wordySize - ChatWindowPlacement.wordyToChat,
+            returnKeys: { window.returnKeys() }
+        )
+        return (AnyView(wordy), AnyView(chat))
     }
 
     // MARK: - Header
@@ -134,20 +243,39 @@ struct StudySessionView: View {
                 // sitting: a word that turns out to have a typo, or one that
                 // wants a picture before the app has thought to offer one.
                 if let entry = session.currentEntry {
-                    Menu {
-                        Button("Edit Word…") { isEditingWord = true }
-                        if entry.picture == nil {
-                            Button(entry.hasAssociation ? "Edit Association…" : "Draw an Association…") {
-                                isDrawing = true
-                            }
-                        }
+                    // A popover like the chat button's, so that both open the
+                    // same way.
+                    Button {
+                        isShowingCardMenu.toggle()
                     } label: {
                         Image(systemName: "ellipsis.circle")
                     }
-                    .menuStyle(.borderlessButton)
-                    .menuIndicator(.hidden)
-                    .fixedSize()
+                    .buttonStyle(QuietIconButtonStyle())
                     .help("This card")
+                    .popover(isPresented: $isShowingCardMenu, arrowEdge: .bottom) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            menuRow("Edit Word…", systemImage: "pencil") {
+                                isShowingCardMenu = false
+                                isEditingWord = true
+                            }
+                            if entry.picture == nil {
+                                menuRow(
+                                    entry.hasAssociation ? "Edit Association…" : "Draw an Association…",
+                                    systemImage: "scribble"
+                                ) {
+                                    isShowingCardMenu = false
+                                    isDrawing = true
+                                }
+                            }
+                        }
+                        .padding(6)
+                    }
+                }
+
+                // Wordy, hidden: the chat is a button away.
+                if !showsWordy, let entry = session.currentEntry,
+                   let readiness = assistantReadiness, readiness != .unsupported {
+                    hiddenWordyButton(for: entry, in: session)
                 }
 
                 // "Stop for Now" rather than "End Session", because that is
@@ -156,7 +284,7 @@ struct StudySessionView: View {
                 Button(session.isFinished ? "Done" : (mode.isResumable ? "Stop for Now" : "End Session")) {
                     dismiss()
                 }
-                .keyboardShortcut(.cancelAction)
+                .keyboardShortcut(keys(session).contains(.stop) ? KeyboardShortcut.cancelAction : nil)
             }
 
             if let progress = session.progress {
@@ -167,6 +295,46 @@ struct StudySessionView: View {
         }
         .padding(.horizontal, Metrics.cardPadding)
         .padding(.vertical, 12)
+    }
+
+    /// The header's chat button while Wordy is hidden — Wordy shrunk into it.
+    /// It opens a small menu: ask about the card, or bring Wordy back.
+    private func hiddenWordyButton(for entry: Entry, in session: StudySession) -> some View {
+        Button {
+            isShowingWordyMenu.toggle()
+        } label: {
+            Image(systemName: "bubble.left.and.bubble.right")
+        }
+        .buttonStyle(QuietIconButtonStyle())
+        .help("Wordy")
+        .background(ViewAnchor.Reader(anchor: headerAnchor))
+        .matchedGeometryEffect(id: "wordy", in: wordyNamespace, properties: .position)
+        .transition(.scale(scale: 2.4).combined(with: .opacity))
+        .popover(isPresented: $isShowingWordyMenu, arrowEdge: .bottom) {
+            VStack(alignment: .leading, spacing: 2) {
+                menuRow("Ask About This Card", systemImage: "bubble.left") {
+                    isShowingWordyMenu = false
+                    openAssistant(for: entry, in: session)
+                }
+                menuRow("Show Wordy", systemImage: "eye") {
+                    isShowingWordyMenu = false
+                    isAsking = false
+                    setWordyShown(true)
+                }
+            }
+            .padding(6)
+        }
+    }
+
+    private func menuRow(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: systemImage)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 5)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 
     private func chip(_ text: String) -> some View {
@@ -194,7 +362,8 @@ struct StudySessionView: View {
                     canHearWord: entry.audio != nil || Speaker.voice(for: profile) != nil,
                     canHearExample: entry.exampleAudio != nil || Speaker.voice(for: profile) != nil,
                     listen: { speaker.speak(entry, in: profile, store: store) },
-                    listenExample: { speaker.speakExample(entry, in: profile, store: store) }
+                    listenExample: { speaker.speakExample(entry, in: profile, store: store) },
+                    listensToKeys: keys(session).contains(.hearWord)
                 ) {
                     // Before the answer, and only for a word that is being
                     // lost: the picture the learner drew for it, on request.
@@ -243,21 +412,26 @@ struct StudySessionView: View {
                 // word or a sentence nobody can make sense of is exactly what
                 // the assistant is for.
                 .overlay(alignment: .topTrailing) {
-                    if let readiness = assistantReadiness, readiness != .unsupported {
-                        AssistantButton(layer: assistant?.wordyLayer ?? WordyLayer(readiness: readiness)) {
+                    if showsWordy, let readiness = assistantReadiness, readiness != .unsupported {
+                        AssistantButton(
+                            layer: assistant?.wordyLayer ?? WordyLayer(readiness: readiness),
+                            hide: hideWordy
+                        ) {
                             openAssistant(for: entry, in: session)
                         }
+                        .background(ViewAnchor.Reader(anchor: wordyAnchor))
+                        // In the chat's window while the chat is open; the
+                        // flight starts and ends exactly here.
+                        // It does not grow under the pointer while hidden, so
+                        // that it is the size Wordy lands at; it then grows
+                        // smoothly once it is back.
+                        .environment(\.wordyHovers, !isWordyOut)
+                        .opacity(isWordyOut ? 0 : 1)
+                        .allowsHitTesting(!isWordyOut)
+                        // Hidden, it shrinks away into the header's button.
+                        .matchedGeometryEffect(id: "wordy", in: wordyNamespace, properties: .position)
+                        .transition(.scale(scale: 0.3).combined(with: .opacity))
                         .padding(10)
-                        .popover(isPresented: $isAsking, arrowEdge: .leading) {
-                            if let assistant {
-                                AssistantPanel(
-                                    assistant: assistant,
-                                    readiness: readiness,
-                                    alternatives: alternatives(besides: assistant.engine),
-                                    answerWith: { answer(again: assistant, with: $0, for: entry, in: session) }
-                                )
-                            }
-                        }
                     }
                 }
                 .task { assistantReadiness = ai.engine.readiness }
@@ -274,10 +448,12 @@ struct StudySessionView: View {
         }
     }
 
-    /// None while the assistant is open: a question typed there is typed, and
-    /// a "3" in it must never be an answer to the card.
-    private func gradeShortcut(_ grade: ReviewGrade) -> KeyboardShortcut? {
-        isAsking ? nil : KeyboardShortcut(KeyEquivalent(grade.shortcut), modifiers: [])
+    /// None while the learner types in the chat: a "3" in a question must
+    /// never be an answer to the card.
+    private func gradeShortcut(_ grade: ReviewGrade, session: StudySession) -> KeyboardShortcut? {
+        keys(session).contains(.grade(grade))
+            ? KeyboardShortcut(KeyEquivalent(grade.shortcut), modifiers: [])
+            : nil
     }
 
     private func openAssistant(for entry: Entry, in session: StudySession) {
@@ -436,7 +612,7 @@ struct StudySessionView: View {
                 Button(session.currentPrompt == .meaning ? "Show Word" : "Show Meaning") { session.reveal() }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
-                    .keyboardShortcut(isAsking ? nil : KeyboardShortcut(.space, modifiers: []))
+                    .keyboardShortcut(keys(session).contains(.reveal) ? KeyboardShortcut(.space, modifiers: []) : nil)
             }
 
             Text(hint(session))
@@ -451,6 +627,7 @@ struct StudySessionView: View {
     }
 
     private func hint(_ session: StudySession) -> String {
+        if isTypingInChat { return "Esc to answer with the keyboard" }
         guard session.isRevealed else {
             return session.currentPrompt == .meaning ? "Space to show the word" : "Space to show the meaning"
         }
@@ -489,12 +666,12 @@ struct StudySessionView: View {
             Button { session.answer(grade) } label: { label }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
-                .keyboardShortcut(gradeShortcut(grade))
+                .keyboardShortcut(gradeShortcut(grade, session: session))
         } else {
             Button { session.answer(grade) } label: { label }
                 .buttonStyle(.bordered)
                 .controlSize(.large)
-                .keyboardShortcut(gradeShortcut(grade))
+                .keyboardShortcut(gradeShortcut(grade, session: session))
                 .help(grade == .easy && session.isFirstSight
                       ? "You knew this word before you added it. It is counted as known, and comes back in about a month."
                       : "")

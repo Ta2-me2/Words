@@ -47,9 +47,20 @@ final class AppSettings {
         }
     }
 
+    /// Whether Wordy stands beside the card in a sitting. Off, the chat is
+    /// still a button away, in the sitting's header.
+    private static let showsWordyKey = "showsWordyInSittings"
+    var showsWordyInSittings: Bool {
+        didSet {
+            guard oldValue != showsWordyInSittings else { return }
+            UserDefaults.standard.set(showsWordyInSittings, forKey: Self.showsWordyKey)
+        }
+    }
+
     init() {
         appearance = UserDefaults.standard.string(forKey: Self.appearanceKey)
             .flatMap(Appearance.init(rawValue:)) ?? .system
+        showsWordyInSittings = UserDefaults.standard.object(forKey: Self.showsWordyKey) as? Bool ?? true
     }
 
     func apply() {
