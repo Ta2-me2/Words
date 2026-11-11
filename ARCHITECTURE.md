@@ -738,6 +738,39 @@ Settings › Wordy (`Features/Wordy/WordySettings.swift`) lists every fact by se
 removes, adds or forgets them all through `MemoryStore`; "forget everything" clears
 `Memory.json`'s facts only.
 
+### Wordy's actions
+
+What Wordy may change (F29) is plain `Model` code, checked without a window.
+`WordyTools.action(from:profileID:in:)` turns a tool call (`WordyToolCall`: a name
+and string arguments) into a `WordyAction` — add words to a deck, change fields of
+words, change study settings — or a `WordyRefusal`. A tool named like a deletion,
+a reset or the history, and any argument named like a schedule or the history
+(`due`, `stability`, `cards`, `reviews`…), is refused with `forbidden(...)` and a
+sentence that says how to do it by hand. `WordyChanges.propose` then works out a
+`WordyProposal` — the new deck, the new words, the examples a word already here is
+given, the fields as they are and as they will be, the settings before and after —
+and writes nothing. `apply` writes it on a copy of the library and gives the copy
+back only if a comparison with the original finds no word or deck gone, no card
+changed, no new word that is not new, no answer or session touched and no profile
+changed beyond its six study settings (`StudySettings`); otherwise it returns
+`forbidden` and the library is as it was. A field changed by the learner between
+the proposal and Apply is skipped. Every field written is marked as Wordy's
+(`aiWritten`, F30).
+
+A word that is already in the language is never replaced or moved: it may be given
+an example when it has none. That rule is `DuplicateFill`, shared with
+`PackageImport` (DECISIONS п. 9). `apply` returns a `WordyReceipt` (`Codable`,
+format 1: the deck and words created, each field before and after, the settings
+before and after) and `undo(receipt, in:)` takes it back — a field only if it still
+says what Apply wrote, a created word only if it has not been answered or edited
+since, a created deck only if it is empty, a setting only if it is unchanged —
+and names what stayed (`WordyUndoResult`). The receipt is meant to be stored by
+the app (stage 16b, in the chat file), so Undo works after a restart.
+
+A profile also has `weekdayNewLimit` and `weekendNewLimit` (both optional, library
+format 6); `LanguageProfile.newLimit(on:)` picks the limit of a day, and the queue
+and tomorrow's plan use it. A deck's own limit still wins.
+
 ### Anki
 
 Anki decks have no fixed shape: each author decides what the fields are and how

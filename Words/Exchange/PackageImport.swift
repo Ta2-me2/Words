@@ -284,15 +284,14 @@ nonisolated enum PackageImport {
         var update = EntryUpdate(id: mine.id)
 
         let offered = packaged.example.trimmingCharacters(in: .whitespacesAndNewlines)
-        let own = mine.example.trimmingCharacters(in: .whitespacesAndNewlines)
 
         // Both or neither. A word whose example is already written keeps its
         // translation too, even where that translation is missing: half of one
         // sentence under half of another is worse than a gap.
-        if own.isEmpty, !offered.isEmpty {
-            update.example = packaged.example
-            update.exampleTranslation = packaged.exampleTranslation
-            update.aiWritten = packaged.aiWritten.intersection([.example, .exampleTranslation])
+        if let fill = DuplicateFill.example(for: mine, offered: packaged) {
+            update.example = fill.example
+            update.exampleTranslation = fill.exampleTranslation
+            update.aiWritten = fill.aiWritten
         }
 
         // The voice has to be saying the sentence the card shows — the one it

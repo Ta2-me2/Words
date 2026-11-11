@@ -185,7 +185,7 @@ nonisolated enum Insights {
         // A day's review limit holds tomorrow to it too: promising three hundred
         // reviews to someone who has said fifty is enough would be untrue.
         let asked = profile.dailyReviewLimit.map { min(reviews, $0) } ?? reviews
-        return DailyPlan(reviews: asked, newWords: min(left, profile.dailyNewLimit))
+        return DailyPlan(reviews: asked, newWords: min(left, profile.newLimit(on: tomorrow, calendar: calendar)))
     }
 
     // MARK: - Difficult words

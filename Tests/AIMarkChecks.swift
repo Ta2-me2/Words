@@ -27,11 +27,11 @@ func checkAIMarks() async {
 
     let old = try? decoder.decode(Library.self, from: libraryFile(version: 4, entry: ""))
     check("a library of format 4 reads", old?.entries.count == 1)
-    check("and comes out as format 5", old?.formatVersion == 5 && Library.currentFormatVersion == 5)
+    check("and comes out as the current format", old?.formatVersion == Library.currentFormatVersion)
     check("with no marks", old?.entries.first?.aiWritten.isEmpty == true)
     let rewritten = old.flatMap { try? encoder.encode($0) }.flatMap { String(data: $0, encoding: .utf8) } ?? ""
     check("and writes no aiFields key", !rewritten.contains("aiFields"))
-    check("but stamps format 5", rewritten.contains("\"formatVersion\":5"))
+    check("but stamps the current format", rewritten.contains("\"formatVersion\":\(Library.currentFormatVersion)"))
 
     func entry(_ json: String) -> Entry? {
         (try? decoder.decode(Library.self, from: libraryFile(version: 5, entry: json)))?.entries.first
@@ -179,7 +179,7 @@ func checkAIMarksInStore() async {
     check("a file of format 4 opens", store.loadState == .ready && store.library.entries.count == 1)
     await store.saveNow()
     let saved = (try? JSONSerialization.jsonObject(with: Data(contentsOf: fileURL))) as? [String: Any]
-    check("and is saved as format 5", saved?["formatVersion"] as? Int == 5)
+    check("and is saved as the current format", saved?["formatVersion"] as? Int == Library.currentFormatVersion)
     check("with the word still in it", (saved?["entries"] as? [[String: Any]])?.count == 1)
 
     let id = store.library.entries[0].id

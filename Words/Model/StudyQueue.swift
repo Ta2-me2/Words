@@ -255,7 +255,7 @@ nonisolated enum StudyQueue {
         calendar: Calendar = .current
     ) -> Int {
         let extra = todays(extra, for: profile, asOf: date, calendar: calendar)
-        let limit = (scope?.dailyNewLimit ?? profile.dailyNewLimit) + (extra?.newWords ?? 0)
+        let limit = (scope?.dailyNewLimit ?? profile.newLimit(on: date, calendar: calendar)) + (extra?.newWords ?? 0)
         guard limit > 0 else { return 0 }
 
         let introduced = entries

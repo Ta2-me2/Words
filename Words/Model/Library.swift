@@ -27,7 +27,10 @@ nonisolated struct Library: Codable, Sendable {
     ///
     /// 5 — `aiFields`: the fields Wordy wrote. Nothing to convert: a file
     /// without the key has no marks.
-    static let currentFormatVersion = 5
+    ///
+    /// 6 — `weekdayNewLimit` / `weekendNewLimit` on a profile. Nothing to
+    /// convert: a file without them follows `dailyNewLimit`.
+    static let currentFormatVersion = 6
 
     var formatVersion: Int
     var libraryID: UUID

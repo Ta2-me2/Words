@@ -38,6 +38,12 @@ nonisolated struct LanguageProfile: Identifiable, Codable, Hashable, Sendable {
     /// appetite differs per language.
     var dailyNewLimit: Int
 
+    /// New words on Monday–Friday, or `nil` to follow `dailyNewLimit`.
+    var weekdayNewLimit: Int?
+
+    /// New words on Saturday and Sunday, or `nil` to follow `dailyNewLimit`.
+    var weekendNewLimit: Int?
+
     /// How many words from earlier days this profile will take on in a day, or
     /// `nil` for as many as are due.
     ///
@@ -97,6 +103,8 @@ nonisolated struct LanguageProfile: Identifiable, Codable, Hashable, Sendable {
         nativeCode: String,
         flag: String? = nil,
         dailyNewLimit: Int = Defaults.dailyNewLimit,
+        weekdayNewLimit: Int? = nil,
+        weekendNewLimit: Int? = nil,
         dailyReviewLimit: Int? = nil,
         desiredRetention: Double = Retention.standard,
         voiceIdentifier: String? = nil,
@@ -114,6 +122,8 @@ nonisolated struct LanguageProfile: Identifiable, Codable, Hashable, Sendable {
         self.nativeCode = nativeCode
         self.flag = flag ?? LanguageCatalog.defaultFlag(for: learningCode)
         self.dailyNewLimit = max(0, dailyNewLimit)
+        self.weekdayNewLimit = weekdayNewLimit.map { max(0, $0) }
+        self.weekendNewLimit = weekendNewLimit.map { max(0, $0) }
         self.dailyReviewLimit = dailyReviewLimit.map { max(0, $0) }
         self.desiredRetention = Retention.clamped(desiredRetention)
         self.voiceIdentifier = voiceIdentifier
@@ -137,6 +147,8 @@ nonisolated struct LanguageProfile: Identifiable, Codable, Hashable, Sendable {
         flag = try container.decodeIfPresent(String.self, forKey: .flag)
             ?? LanguageCatalog.defaultFlag(for: learningCode)
         dailyNewLimit = try container.decodeIfPresent(Int.self, forKey: .dailyNewLimit) ?? Defaults.dailyNewLimit
+        weekdayNewLimit = try container.decodeIfPresent(Int.self, forKey: .weekdayNewLimit).map { max(0, $0) }
+        weekendNewLimit = try container.decodeIfPresent(Int.self, forKey: .weekendNewLimit).map { max(0, $0) }
         dailyReviewLimit = try container.decodeIfPresent(Int.self, forKey: .dailyReviewLimit).map { max(0, $0) }
         desiredRetention = Retention.clamped(
             try container.decodeIfPresent(Double.self, forKey: .desiredRetention) ?? Retention.standard
@@ -151,6 +163,12 @@ nonisolated struct LanguageProfile: Identifiable, Codable, Hashable, Sendable {
         createdAt = try container.decodeIfPresent(Date.self, forKey: .createdAt) ?? .now
     }
 
+    /// The new-word limit for the day `date` falls on.
+    func newLimit(on date: Date, calendar: Calendar = .current) -> Int {
+        let override = calendar.isDateInWeekend(date) ? weekendNewLimit : weekdayNewLimit
+        return override ?? dailyNewLimit
+    }
+
     /// "German → English", for the line under the title.
     var languagePair: String {
         "\(LanguageCatalog.name(for: learningCode)) → \(LanguageCatalog.name(for: nativeCode))"
@@ -159,5 +177,39 @@ nonisolated struct LanguageProfile: Identifiable, Codable, Hashable, Sendable {
     var displayName: String {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? LanguageCatalog.name(for: learningCode) : trimmed
+    }
+}
+
+/// The settings of a language that decide how much a day holds. The part of a
+/// profile Wordy may change (F29), and so the part Undo puts back.
+nonisolated struct StudySettings: Codable, Hashable, Sendable {
+    var dailyNewLimit: Int
+    var weekdayNewLimit: Int?
+    var weekendNewLimit: Int?
+    var dailyReviewLimit: Int?
+    var studyDirection: StudyDirection
+    var desiredRetention: Double
+}
+
+nonisolated extension LanguageProfile {
+    var studySettings: StudySettings {
+        get {
+            StudySettings(
+                dailyNewLimit: dailyNewLimit,
+                weekdayNewLimit: weekdayNewLimit,
+                weekendNewLimit: weekendNewLimit,
+                dailyReviewLimit: dailyReviewLimit,
+                studyDirection: studyDirection,
+                desiredRetention: desiredRetention
+            )
+        }
+        set {
+            dailyNewLimit = newValue.dailyNewLimit
+            weekdayNewLimit = newValue.weekdayNewLimit
+            weekendNewLimit = newValue.weekendNewLimit
+            dailyReviewLimit = newValue.dailyReviewLimit
+            studyDirection = newValue.studyDirection
+            desiredRetention = newValue.desiredRetention
+        }
     }
 }
