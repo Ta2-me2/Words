@@ -75,6 +75,12 @@ final class CardAssistant {
 
     var readiness: AIReadiness { engine.readiness }
 
+    /// What Wordy shows for this conversation.
+    var wordyLayer: WordyLayer {
+        let answer = messages.last.flatMap { $0.isLearner ? nil : $0.text } ?? ""
+        return WordyLayer(readiness: readiness, isResponding: isResponding, answerSoFar: answer, failure: failure)
+    }
+
     /// The name the panel gives the engine: "Gemma 3 4B", "Apple Intelligence".
     var modelName: String { engine.name }
 

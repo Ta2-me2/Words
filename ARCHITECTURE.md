@@ -1106,7 +1106,22 @@ tools, none of them in the app target: `render-reference.sh` renders the intro
 companion from the app's sources (the reference the master frame came from),
 `make-body.sh` cuts the body out of its flat green background and measures the
 eyes off the master frame, and `preview.sh` opens a window with every state at
-four sizes in both themes. Stage 9a moves the states and poses into `Model`.
+four sizes in both themes.
+
+In the app (stage 9a) the numbers are in `Model/Wordy.swift`, Foundation only:
+`WordyState` (nine states; `noModel` shares `error`'s look) with its table of
+allowed changes, `Pose`, `Motion`, `WordyTransition` (the pose eased over 0.6 s
+while the old state's motion is mixed into the new one's — never the rhythms
+themselves, which is what made it shake), `WordyLayer` (what the AI layer says:
+idle, thinking, talking, failed, no model; `CardAssistant.wordyLayer`) and
+`WordyMind`, which picks the state: thinking or talking, then a running
+reaction, then error or no model, then sleep, then rest. A reaction that ends
+falls back to the base state under it. `Features/Wordy` holds `WordyDriver`
+(a `WordyMind` plus a timer for the end of a reaction), `WordyView` (the body
+picture from `Resources/wordy-body.png` plus code; `WindowVisibility` pauses its
+`TimelineView` while the window cannot be seen, and Reduce Motion freezes it)
+and, in Debug builds only, `WordyGallery` (Window › Wordy Gallery). The checks
+are `Tests/WordyChecks.swift`.
 
 ## Checks
 

@@ -48,6 +48,11 @@ struct WordsApp: App {
                 .environment(installer)
                 .environment(ai)
         }
+
+        #if DEBUG
+        Window("Wordy Gallery", id: "wordy-gallery") { WordyGallery() }
+            .defaultSize(width: 1100, height: 640)
+        #endif
     }
 }
 
