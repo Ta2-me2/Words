@@ -51,7 +51,7 @@
   - [x] 11. Пометка ИИ
   - [x] 12. Чаты: хранилище
   - [~] 13a. Чаты: продолжение, компакт и кольцо контекста — авто готово; ждёт ручной проверки
-  - [ ] 13b. Раздел «Chats»
+  - [~] 13b. Раздел «Chats» — авто готово; ждёт ручной проверки
   - [ ] 14a. Память Wordy: данные и запись из чата
   - [ ] 14b. Память Wordy: Settings → Wordy
   - [ ] 15. Действия Wordy: ядро
@@ -696,6 +696,10 @@
 **Готово, когда:** проверки: «в пример» пишет в нужную запись и ставит пометку; поиск находит по тексту сообщения. Вручную: С10 целиком.
 
 **Проверка:** авто + вручную.
+
+**Сделано (11.11.2026, авто).** По просьбе пользователя — без отдельного наброска. Файлы: `Words/Features/Chats/ChatsView.swift`, `WordyBadge.swift`; `Words/Model/ChatListing.swift` (`ChatOrigin.title`, `Chat.title/preview`, `ChatSearch`, `CardBrief(entry:)`, `CardBrief(remembered:)`, `LearnerBrief(profile:…)`, `Library.wordFacts`, `AnswerTarget`, `Library.put(answer:as:on:)`); `ChatStore.delete`, `LibraryStore.put`; `AppSection.chats`, `Sidebar`, `RootView`; `CardAssistant` (карточка и `entryID` необязательны), `AssistantText.instructions(hasCard:)`; `AssistantPanel.saveAnswer`; `Words/AI/AIAlternatives+Live.swift` (общая логика «Answer with …»). Проверки — `checkChatsSection` в `Tests/ChatChecks.swift`: `Tests/run.sh` зелёный, `xcodebuild` Debug — `BUILD SUCCEEDED`. Окно приложения агент не запускал. Решение — DECISIONS п. 139.
+
+**Ручная проверка (ждёт).** С10 целиком: строка «Chats» в панели; после вопроса у карточки чат появляется в списке; открыть его — прежние сообщения на месте, продолжить вопросом; «New Chat» — свободный разговор; поиск по слову из сообщения; удаление правым щелчком с подтверждением; «To Note» и «To Example» у ответа — в окне «Word» значок Wordy у поля; чат об удалённом слове открывается, кнопок сохранения нет; пустой раздел — большой Wordy.
 
 ### Этап 14a. Память Wordy: данные и запись из чата
 *Спека: F28, С12, §8.4 «Память Wordy».*

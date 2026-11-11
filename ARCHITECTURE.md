@@ -697,6 +697,15 @@ prompt. The ring in the chat's field shows `CardAssistant.gauge`; its popover
 offers Compact. Changing the AI, in Settings or by "answer with", builds a new
 `CardAssistant` on the same `Chat`, so the new engine is given what was said.
 
+The Chats section (`Features/Chats`) lists the chats of the current language
+(`ChatStore.loadAll`, filtered by `profileID`, searched by `ChatSearch`) and opens
+one in the same `AssistantPanel` as beside a card, on a `CardAssistant` built from
+the chat: the card is rebuilt from the library (`CardBrief(entry:)`) or, for a
+deleted word, from what the chat remembers. A chat with no card is a free chat
+(`entryID` and `card` are optional; the instructions do not mention a card).
+`Library.put(answer:as:on:)` puts an answer on the card's note or example and keeps
+the AI mark honest.
+
 ### Anki
 
 Anki decks have no fixed shape: each author decides what the fields are and how
