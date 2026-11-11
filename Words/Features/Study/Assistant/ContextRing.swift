@@ -7,11 +7,11 @@ struct ContextRing: View {
     let gauge: ContextGauge
     let canCompact: Bool
     let isCompacting: Bool
-    let compacted: ChatCompaction?
     let problem: String?
     let compact: () -> Void
 
     @State private var showsDetails = false
+    @State private var showsTooltip = false
 
     private var percent: Int { Int((gauge.fraction * 100).rounded()) }
     private var tint: Color { Color.blue.mix(with: .red, by: gauge.redness) }
@@ -23,7 +23,13 @@ struct ContextRing: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .help("Context: \(percent)% full")
+        .onHover { showsTooltip = $0 }
+        .overlay(alignment: .topTrailing) {
+            if showsTooltip, !showsDetails {
+                tooltip.alignmentGuide(.top) { $0[.bottom] + 10 }
+            }
+        }
+        .animation(.easeOut(duration: 0.12), value: showsTooltip)
         .accessibilityLabel("Context \(percent)% full")
         .popover(isPresented: $showsDetails, arrowEdge: .top) { details }
     }
@@ -46,20 +52,10 @@ struct ContextRing: View {
 
     private var details: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Context").font(.headline)
-            Text("About \(gauge.usedTokens.formatted()) of \(gauge.window.tokens.formatted()) tokens used")
-                .font(.callout)
-            Text(gauge.isPastAdvice
-                 ? "Past the mark, answers get slower. Compact summarises earlier messages so the chat can go on."
-                 : "Past the mark on the ring, answers get slower. Compact before then to keep them quick.")
+            Text("Compact summarises the earlier messages so the chat can go on, and the context empties.")
                 .font(.callout)
                 .foregroundStyle(Palette.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
-            if let compacted {
-                Text("Earlier messages were summarised \(compacted.date, style: .relative) ago.")
-                    .font(.caption)
-                    .foregroundStyle(Palette.secondaryText)
-            }
             if let problem {
                 Text(problem)
                     .font(.caption)
@@ -72,11 +68,42 @@ struct ContextRing: View {
                     ProgressView().controlSize(.small)
                     Text("Summarising…").font(.callout)
                 } else {
-                    Button("Compact", action: compact).disabled(!canCompact)
+                    Button("Compact") {
+                        showsDetails = false
+                        compact()
+                    }
+                    .disabled(!canCompact)
                 }
             }
         }
         .padding(14)
-        .frame(width: 260)
+        .frame(width: 240)
+    }
+
+    /// Hovering the ring: how much of the window is used, as a small dark card.
+    private var tooltip: some View {
+        VStack(spacing: 6) {
+            Text("Context window:")
+                .foregroundStyle(.white.opacity(0.6))
+            Text("\(percent)% used (\(100 - percent)% left)")
+            Text("\(Self.short(gauge.usedTokens)) / \(Self.short(gauge.window.tokens)) tokens used")
+        }
+        .font(.callout)
+        .foregroundStyle(.white)
+        .multilineTextAlignment(.center)
+        .fixedSize()
+        .padding(.horizontal, 22)
+        .padding(.vertical, 14)
+        .background(Color(white: 0.16), in: .rect(cornerRadius: 18, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(.white.opacity(0.08))
+        }
+        .shadow(color: .black.opacity(0.3), radius: 10, y: 4)
+        .allowsHitTesting(false)
+    }
+
+    /// 36 000 → "36k", 258 000 → "258k"; under a thousand as it is.
+    static func short(_ tokens: Int) -> String {
+        tokens < 1_000 ? "\(tokens)" : "\(Int((Double(tokens) / 1_000).rounded()))k"
     }
 }

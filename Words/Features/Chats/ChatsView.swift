@@ -94,7 +94,7 @@ struct ChatsView: View {
     @ViewBuilder
     private var detail: some View {
         if let chat = selected {
-            ChatConversation(chat: chat, profile: profile) { await reload() }
+            ChatConversation(chat: chat, profile: profile, close: { selection = nil }) { await reload() }
                 .id(chat.id)
         } else {
             VStack(spacing: 14) {
@@ -169,6 +169,8 @@ private struct ChatRow: View {
 private struct ChatConversation: View {
     let chat: Chat
     let profile: LanguageProfile
+    /// Esc: back to no chat chosen.
+    let close: () -> Void
     let didWrite: () async -> Void
 
     @Environment(LibraryStore.self) private var store
@@ -183,20 +185,18 @@ private struct ChatConversation: View {
         VStack(spacing: 0) {
             if let assistant {
                 header(assistant)
-                GeometryReader { geometry in
-                    AssistantPanel(
-                        assistant: assistant,
-                        readiness: ai.engine.readiness,
-                        alternatives: AIAlternatives.live(besides: assistant.engine, installer: installer),
-                        answerWith: { answer(again: assistant, with: $0) },
-                        maxHeight: max(200, geometry.size.height - 8),
-                        saveAnswer: saver
-                    )
-                    .frame(maxHeight: .infinity, alignment: .top)
-                }
-                .padding([.horizontal, .bottom], 16)
+                AssistantPanel(
+                    assistant: assistant,
+                    readiness: ai.engine.readiness,
+                    alternatives: AIAlternatives.live(besides: assistant.engine, installer: installer),
+                    answerWith: { answer(again: assistant, with: $0) },
+                    returnKeys: close,
+                    saveAnswer: saver,
+                    fullPage: true
+                )
             }
         }
+        .onExitCommand(perform: close)
         .task { assistant = make(chat: chat) }
         .onChange(of: ai.choice) {
             guard let old = assistant else { return }

@@ -91,6 +91,10 @@ struct AssistantPanel: View {
     /// Offered under each answer of Wordy's, in the Chats section: puts the
     /// answer on the card the chat is about; false when it could not.
     var saveAnswer: ((String, AnswerTarget) -> Bool)?
+    /// The chat as a page of its own, the whole height of what holds it: no
+    /// glass, the conversation fills it from the top and keeps scrolling to
+    /// the newest line, the field at the bottom (Chats section).
+    var fullPage = false
 
     /// Where each answer has been put, so that the button says so.
     @State private var saved: [UUID: AnswerTarget] = [:]
@@ -155,8 +159,8 @@ struct AssistantPanel: View {
                 )
             }
         }
-        .frame(maxWidth: .infinity)
-        .glassEffect(.regular, in: .rect(cornerRadius: 22, style: .continuous))
+        .frame(maxWidth: .infinity, maxHeight: fullPage ? .infinity : nil)
+        .modifier(PanelSurface(fullPage: fullPage))
         .animation(.smooth(duration: 0.3), value: conversationHeight)
         .onAppear {
             assistant.prewarm()
@@ -169,7 +173,7 @@ struct AssistantPanel: View {
     private var conversation: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: fullPage ? 18 : 12) {
                     if assistant.messages.isEmpty {
                         introduction
                     }
@@ -177,28 +181,50 @@ struct AssistantPanel: View {
                     ForEach(assistant.messages) { message in
                         bubble(message)
                             .id(message.id)
-                        if message.id == assistant.compaction?.throughMessageID {
-                            compactedDivider
-                        }
                     }
+
+                    if assistant.isCompacting {
+                        compactingRow
+                    }
+
+                    Color.clear.frame(height: 1).id(Self.endID)
                 }
-                .padding(.horizontal, 14)
-                .padding(.top, 14)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, fullPage ? 24 : 14)
+                .padding(.top, fullPage ? 20 : 14)
+                .padding(.bottom, fullPage ? 12 : 0)
+                .frame(maxWidth: fullPage ? 760 : .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity)
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { conversationHeight = $0 }
             }
-            .frame(height: min(conversationHeight, scrollLimit))
+            .frame(height: fullPage ? nil : min(conversationHeight, scrollLimit))
+            .frame(maxHeight: fullPage ? .infinity : nil)
             // While everything fits, the glass grows downward and the top
             // stays put: new rows appear at the bottom as it lengthens.
             .defaultScrollAnchor(.top)
             .scrollBounceBehavior(.basedOnSize)
-            .onChange(of: assistant.messages.last?.text) {
-                // Only once the conversation no longer fits. Scrolling to the
-                // bottom while the glass is still growing towards the new row
-                // pushed everything up for a moment, then back down.
-                guard conversationHeight > scrollLimit, let last = assistant.messages.last else { return }
-                proxy.scrollTo(last.id, anchor: .bottom)
-            }
+            .onChange(of: assistant.messages.last?.text) { scrollToEnd(proxy) }
+            .onChange(of: assistant.messages.count) { scrollToEnd(proxy) }
+            .onChange(of: assistant.isCompacting) { scrollToEnd(proxy) }
+        }
+    }
+
+    private static let endID = "end-of-conversation"
+
+    /// Follows the newest line once the conversation no longer fits. Beside a
+    /// card, only then: scrolling while the glass was still growing towards a
+    /// new row pushed everything up for a moment, then back down.
+    private func scrollToEnd(_ proxy: ScrollViewProxy) {
+        guard fullPage || conversationHeight > scrollLimit else { return }
+        proxy.scrollTo(Self.endID, anchor: .bottom)
+    }
+
+    /// While the model summarises the earlier part, as a line of the chat.
+    private var compactingRow: some View {
+        HStack(spacing: 8) {
+            ProgressView().controlSize(.small)
+            Text("Summarising context…")
+                .font(.callout)
+                .foregroundStyle(Palette.secondaryText)
         }
     }
 
@@ -219,18 +245,6 @@ struct AssistantPanel: View {
                 }
                 .buttonStyle(.plain)
             }
-        }
-    }
-
-    /// Where the summary takes over from the messages above it.
-    private var compactedDivider: some View {
-        HStack(spacing: 8) {
-            Rectangle().fill(Palette.subtleFill).frame(height: 1)
-            Text(AssistantText.compactedNote)
-                .font(.caption)
-                .foregroundStyle(Palette.secondaryText)
-                .fixedSize()
-            Rectangle().fill(Palette.subtleFill).frame(height: 1)
         }
     }
 
@@ -263,9 +277,11 @@ struct AssistantPanel: View {
             }
         } else if message.text.isEmpty {
             // Wordy itself, above the glass, is the one that shows it thinking.
-            Text(assistant.isCompacting ? AssistantText.compacting : "Thinking…")
-                .font(.callout)
-                .foregroundStyle(Palette.secondaryText)
+            if !assistant.isCompacting {
+                Text("Thinking…")
+                    .font(.callout)
+                    .foregroundStyle(Palette.secondaryText)
+            }
         } else if message.isProblem {
             Text(message.text)
                 .font(.callout)
@@ -349,7 +365,6 @@ struct AssistantPanel: View {
                     gauge: assistant.gauge,
                     canCompact: assistant.canCompact,
                     isCompacting: assistant.isCompacting,
-                    compacted: assistant.compaction,
                     problem: assistant.compactionProblem
                 ) { assistant.compact() }
             }
@@ -393,6 +408,9 @@ struct AssistantPanel: View {
         }
         // Concentric with the glass round it: 22 − 8 = 14.
         .padding(8)
+        .frame(maxWidth: fullPage ? 784 : .infinity)
+        .frame(maxWidth: .infinity)
+        .padding(.bottom, fullPage ? 8 : 0)
     }
 
     private func send() {
@@ -434,4 +452,17 @@ struct AssistantPanel: View {
 extension EnvironmentValues {
     /// Whether Wordy's button grows under the pointer. Off while it flies.
     @Entry var wordyHovers = true
+}
+
+/// The glass beside a card; nothing at all when the chat is a page.
+private struct PanelSurface: ViewModifier {
+    let fullPage: Bool
+
+    func body(content: Content) -> some View {
+        if fullPage {
+            content
+        } else {
+            content.glassEffect(.regular, in: .rect(cornerRadius: 22, style: .continuous))
+        }
+    }
 }
