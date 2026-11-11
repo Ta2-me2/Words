@@ -38,8 +38,8 @@ final class FakeAIEngine: AIEngine {
         self.capabilities = capabilities
     }
 
-    func makeSession(instructions: String, tools: [AITool]) -> any AISession {
-        let session = FakeAISession(engine: self, instructions: instructions, tools: tools)
+    func makeSession(instructions: String, tools: [AITool], history: [AIHistoryEntry]) -> any AISession {
+        let session = FakeAISession(engine: self, instructions: instructions, tools: tools, history: history)
         sessions.append(session)
         return session
     }
@@ -59,13 +59,15 @@ final class FakeAISession: AISession {
     unowned let engine: FakeAIEngine
     let instructions: String
     let tools: [AITool]
+    let history: [AIHistoryEntry]
     private(set) var prompts: [AIPrompt] = []
     private(set) var options: [AIOptions] = []
     private(set) var prewarmed = false
     private(set) var wasCancelled = false
     private(set) var sent = 0
 
-    init(engine: FakeAIEngine, instructions: String, tools: [AITool]) {
+    init(engine: FakeAIEngine, instructions: String, tools: [AITool], history: [AIHistoryEntry] = []) {
+        self.history = history
         self.engine = engine
         self.instructions = instructions
         self.tools = tools

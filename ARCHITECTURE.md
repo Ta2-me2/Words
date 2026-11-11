@@ -682,8 +682,20 @@ another, while "answer with another AI" goes on in the same one.
 `ChatContext` is the arithmetic of a conversation's context without a model: the
 window of each engine and the Mac-dependent advice mark, a generous token
 estimate, `slice` (the card and the question always stay, of the history the
-latest whole turns), the plan to compact and the ring's fill and colour. The
-engines will use it from stage 13a.
+latest whole turns), the plan to compact and the ring's fill and colour.
+
+A conversation goes on from its file (stage 13a). `AIEngine.makeSession` takes a
+`history` of `AIHistoryEntry` (only answered turns, never the errors shown in the
+chat): Apple Intelligence and the MLX models start a `LanguageModelSession` from a
+`Transcript` (`TranscriptHistory`), `APISession` starts with it as its own
+history. The summary of a compaction and the card go in the session's first
+prompt, not in its instructions. Before each question `CardAssistant.prepare`
+checks `ChatContext.needsCompaction`; if the request would not fit, the model
+summarises the older turns (`Chat.compaction`, written with the chat), and when it
+cannot, `ChatContext.slice` cuts the history without a model and says so in the
+prompt. The ring in the chat's field shows `CardAssistant.gauge`; its popover
+offers Compact. Changing the AI, in Settings or by "answer with", builds a new
+`CardAssistant` on the same `Chat`, so the new engine is given what was said.
 
 ### Anki
 

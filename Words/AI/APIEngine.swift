@@ -43,10 +43,10 @@ final class APIEngine: AIEngine {
         return .ready
     }
 
-    func makeSession(instructions: String, tools: [AITool]) -> any AISession {
+    func makeSession(instructions: String, tools: [AITool], history: [AIHistoryEntry]) -> any AISession {
         APISession(
             connection: connection, key: key, capabilities: capabilities,
-            instructions: instructions, tools: tools, transport: transport
+            instructions: instructions, tools: tools, transport: transport, history: history
         )
     }
 
@@ -73,8 +73,12 @@ final class APISession: AISession {
 
     init(
         connection: APIConnection?, key: String?, capabilities: AICapabilities,
-        instructions: String, tools: [AITool], transport: any APITransport
+        instructions: String, tools: [AITool], transport: any APITransport,
+        history: [AIHistoryEntry] = []
     ) {
+        self.history = history.map {
+            $0.role == .user ? .user(text: $0.text, image: nil) : .assistant(text: $0.text, calls: [])
+        }
         self.connection = connection
         self.key = key
         self.capabilities = capabilities

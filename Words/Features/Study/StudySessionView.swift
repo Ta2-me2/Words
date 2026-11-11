@@ -459,10 +459,14 @@ struct StudySessionView: View {
 
     private func openAssistant(for entry: Entry, in session: StudySession) {
         assistantReadiness = ai.engine.readiness
-        // A conversation is with the engine it began with; another choice in
-        // Settings starts a fresh one.
-        if assistant?.entryID != entry.id || assistant?.engine !== ai.engine {
+        // Another card starts a conversation of its own. Another AI chosen in
+        // Settings goes on with the same one: the new engine is given what
+        // was said (DECISIONS п. 138).
+        if assistant?.entryID != entry.id {
             assistant = makeAssistant(for: entry, in: session)
+        } else if assistant?.engine !== ai.engine {
+            assistant = makeAssistant(for: entry, in: session, chat: assistant?.chatRecord)
+            assistant?.update(isRevealed: session.isRevealed)
         }
         isAsking.toggle()
     }

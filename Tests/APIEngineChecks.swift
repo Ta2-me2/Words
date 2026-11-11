@@ -365,3 +365,20 @@ func checkAPIRefusedTemperature() async {
     let found = await APIProbe.run(connection: services[1].connection, key: "sk-ant", transport: probe)
     check("a check works the same way", (try? found.get()) != nil && body(probe.requests[1])["temperature"] == nil)
 }
+
+func checkAPIHistory() async {
+    section("An API session that goes on from a conversation")
+
+    let earlier = [AIHistoryEntry(role: .user, text: "Was ist das?"), AIHistoryEntry(role: .assistant, text: "Ein Haus.")]
+    for service in services {
+        let transport = RecordedTransport([.init(fixture("\(service.name)-text.sse"))])
+        let keys = MemoryKeyStore()
+        try? keys.setKey(service.key, for: service.connection.keyAccount)
+        let engine = APIEngine(connection: service.connection, keys: keys, transport: transport)
+        let s = engine.makeSession(instructions: "", tools: [], history: earlier) as! APISession
+        _ = try? await s.respond(AIPrompt(text: "Und?"), options: opts)
+        let sent = String(decoding: transport.requests.first?.httpBody ?? Data(), as: UTF8.self)
+        check("\(service.name): the earlier turn goes in the request, before the new question",
+              s.history.count == 4 && sent.contains("Was ist das?") && sent.contains("Ein Haus.") && sent.contains("Und?"))
+    }
+}

@@ -147,6 +147,9 @@ nonisolated enum AssistantText {
         return text
     }
 
+    static let compactedNote = "Earlier messages summarised"
+    static let compacting = "Summarising earlier messages…"
+
     static func summary(_ text: String) -> String {
         "Earlier in this conversation (summarised):\n" + text
     }

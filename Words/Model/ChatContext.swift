@@ -119,6 +119,28 @@ nonisolated enum ChatContext {
         messages.filter { !$0.isProblem }
     }
 
+    /// The messages after the one a compaction summarised through; all of them
+    /// when there is no compaction or its message is not in the list.
+    static func since(_ compaction: ChatCompaction?, in messages: [ChatMessage]) -> [ChatMessage] {
+        guard let compaction, let index = messages.firstIndex(where: { $0.id == compaction.throughMessageID }) else {
+            return messages
+        }
+        return Array(messages[(index + 1)...])
+    }
+
+    /// What can go to a model as history: no errors, and of the turns only
+    /// those that have an answer, so the history alternates question and answer.
+    static func answered(_ messages: [ChatMessage]) -> [ChatMessage] {
+        turns(modelBound(messages)).filter { turn in
+            turn.first?.role != .learner || turn.count > 1
+        }.flatMap { $0 }
+    }
+
+    /// What a conversation sends as history before its next question.
+    static func pending(messages: [ChatMessage], compaction: ChatCompaction?) -> [ChatMessage] {
+        answered(since(compaction, in: messages))
+    }
+
     /// A turn starts with each question of the learner.
     static func turns(_ messages: [ChatMessage]) -> [[ChatMessage]] {
         var result: [[ChatMessage]] = []

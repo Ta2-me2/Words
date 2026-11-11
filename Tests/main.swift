@@ -160,6 +160,9 @@ checkChats()
 await checkChatStore()
 await checkCardChatRecording()
 checkChatContext()
+checkChatHistory()
+await checkChatContinuation()
+await checkAPIHistory()
 
 print("")
 if failures == 0 {

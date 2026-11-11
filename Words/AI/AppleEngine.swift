@@ -40,10 +40,17 @@ final class AppleEngine: AIEngine {
         return result
     }
 
-    func makeSession(instructions: String, tools: [AITool]) -> any AISession {
+    func makeSession(instructions: String, tools: [AITool], history: [AIHistoryEntry]) -> any AISession {
         let wrapped = tools.compactMap(FoundationTool.init)
         let isCloud = isCloud
         return FoundationModelsSession(engineName: name) {
+            if !history.isEmpty {
+                let transcript = TranscriptHistory.transcript(instructions: instructions, tools: wrapped, history: history)
+                if isCloud, #available(macOS 27, *) {
+                    return LanguageModelSession(model: PrivateCloudComputeLanguageModel(), tools: wrapped, transcript: transcript)
+                }
+                return LanguageModelSession(tools: wrapped, transcript: transcript)
+            }
             if isCloud, #available(macOS 27, *) {
                 return LanguageModelSession(
                     model: PrivateCloudComputeLanguageModel(),

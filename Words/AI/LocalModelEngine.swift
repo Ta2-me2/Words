@@ -54,7 +54,7 @@ final class LocalModelEngine: AIEngine {
         }
     }
 
-    func makeSession(instructions: String, tools: [AITool]) -> any AISession {
+    func makeSession(instructions: String, tools: [AITool], history: [AIHistoryEntry]) -> any AISession {
         let wrapped = tools.compactMap(FoundationTool.init)
         let model = model
         let name = name
@@ -64,15 +64,17 @@ final class LocalModelEngine: AIEngine {
             guard #available(macOS 27, *) else {
                 throw AIFailure.other(AIText.problem(.unsupported) ?? "")
             }
-            return LanguageModelSession(
-                model: CompanionStore.languageModel(
-                    model.weights,
-                    cacheDirectory: folder,
-                    folder: { ModelFolder.installedSnapshot(of: model, in: folder) }
-                ),
-                tools: wrapped,
-                instructions: instructions
+            let mlx = CompanionStore.languageModel(
+                model.weights,
+                cacheDirectory: folder,
+                folder: { ModelFolder.installedSnapshot(of: model, in: folder) }
             )
+            if !history.isEmpty {
+                return LanguageModelSession(
+                    model: mlx, tools: wrapped,
+                    transcript: TranscriptHistory.transcript(instructions: instructions, tools: wrapped, history: history))
+            }
+            return LanguageModelSession(model: mlx, tools: wrapped, instructions: instructions)
         }
     }
 

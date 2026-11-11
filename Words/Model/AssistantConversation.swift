@@ -9,15 +9,40 @@ import Foundation
 nonisolated struct AssistantConversation: Equatable, Sendable {
 
     nonisolated struct Message: Identifiable, Equatable, Sendable {
-        let id = UUID()
+        let id: UUID
         let isLearner: Bool
         var text: String
         var isProblem = false
-        let date = Date.now
+        let date: Date
         /// Words of the learner's library a question names, found by the app
         /// and shown by it: the model on the Mac, even told, still answered
         /// "do I know Wasser?" with "no".
         var libraryWords: [WordFact] = []
+        /// The AI that answered, for a message read back from a file.
+        var model: String?
+
+        init(
+            id: UUID = UUID(), isLearner: Bool, text: String, isProblem: Bool = false,
+            date: Date = .now, libraryWords: [WordFact] = [], model: String? = nil
+        ) {
+            self.id = id
+            self.isLearner = isLearner
+            self.text = text
+            self.isProblem = isProblem
+            self.date = date
+            self.libraryWords = libraryWords
+            self.model = model
+        }
+    }
+
+    init() {}
+
+    /// A conversation that goes on from messages kept earlier.
+    init(history: [ChatMessage]) {
+        messages = history.map {
+            Message(id: $0.id, isLearner: $0.role == .learner, text: $0.text,
+                    isProblem: $0.isProblem, date: $0.date, model: $0.model)
+        }
     }
 
     private(set) var messages: [Message] = []

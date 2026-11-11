@@ -96,6 +96,21 @@ nonisolated enum AIFailure: Error, Equatable, Sendable {
     }
 }
 
+/// One earlier message of a conversation, as an engine is given it when a
+/// session starts (DECISIONS п. 135).
+nonisolated struct AIHistoryEntry: Equatable, Sendable {
+    nonisolated enum Role: Equatable, Sendable { case user, assistant }
+    var role: Role
+    var text: String
+
+    /// Learner → user, Wordy → assistant; errors shown in the chat are skipped.
+    static func from(_ messages: [ChatMessage]) -> [AIHistoryEntry] {
+        ChatContext.modelBound(messages).map {
+            AIHistoryEntry(role: $0.role == .learner ? .user : .assistant, text: $0.text)
+        }
+    }
+}
+
 /// One request: the text, and a picture when there is one to send.
 nonisolated struct AIPrompt: Equatable, Sendable {
     var text: String
@@ -166,7 +181,14 @@ protocol AIEngine: AnyObject {
     /// a model can be installed, while the app runs.
     var readiness: AIReadiness { get }
 
-    func makeSession(instructions: String, tools: [AITool]) -> any AISession
+    /// `history` is what was said before, in order; empty for a new conversation.
+    func makeSession(instructions: String, tools: [AITool], history: [AIHistoryEntry]) -> any AISession
     /// Lets go of the model's memory until it is asked again.
     func unload() async
+}
+
+extension AIEngine {
+    func makeSession(instructions: String, tools: [AITool]) -> any AISession {
+        makeSession(instructions: instructions, tools: tools, history: [])
+    }
 }

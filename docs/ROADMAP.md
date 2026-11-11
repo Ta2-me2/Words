@@ -50,7 +50,7 @@
   - [x] 10. Чат рядом с карточкой
   - [x] 11. Пометка ИИ
   - [x] 12. Чаты: хранилище
-  - [ ] 13a. Чаты: продолжение, компакт и кольцо контекста
+  - [~] 13a. Чаты: продолжение, компакт и кольцо контекста — авто готово; ждёт ручной проверки
   - [ ] 13b. Раздел «Chats»
   - [ ] 14a. Память Wordy: данные и запись из чата
   - [ ] 14b. Память Wordy: Settings → Wordy
@@ -683,6 +683,10 @@
 **Готово, когда:** проверки: сессия с историей на поддельном движке получает обрезанную историю и карточку; компакт пишет сводку и `throughMessageID`; ошибка компакта даёт `slice`. Вручную: кольцо и Compact на длинном чате с быстрой моделью.
 
 **Проверка:** авто + вручную. Набросок кольца — до кода.
+
+**Сделано (11.11.2026, авто).** Набросок кольца принят пользователем (в строке ввода, с первого вопроса, тихая строка после компакта, весь разговор в стекле после смены ИИ). Файлы: `Words/Model/AIEngine.swift` (`AIHistoryEntry`, `makeSession(…history:)`), `ChatContext` (`since`, `answered`, `pending`), `AssistantConversation` (`init(history:)`, сообщение с `id`/`model`), `AssistantText` (`compactedNote`, `compacting`); `Words/AI/TranscriptHistory.swift` (новый, туда же перенесён `FoundationTool`), `AppleEngine`, `LocalModelEngine`, `APIEngine`; `CardAssistant` (`prepare`, `runCompaction`, `compact`, `gauge`, `canCompact`), `ContextRing.swift` (новый), `AssistantViews`, `StudySessionView`. Проверки — `Tests/ChatChecks.swift` (`checkChatHistory`, `checkChatContinuation`), `APIEngineChecks.swift` (`checkAPIHistory`): `Tests/run.sh` зелёный, `xcodebuild` Debug — `BUILD SUCCEEDED`. Решения — DECISIONS пп. 135–138. Окно приложения и настоящие модели агент не запускал.
+
+**Ручная проверка (ждёт).** Лучше с Apple Intelligence (окно 4 096): длинный чат у карточки — кольцо синеет → краснеет, штрих на месте; поповер — числа, совет, Compact → строка «Earlier messages summarised», кольцо опустело, Wordy отвечает с учётом сводки; до автокомпакта — «Summarising earlier messages…», затем ответ; ошибка → «Answer with …» → прежние сообщения видны, новый ИИ помнит разговор; смена модели в Settings при открытом чате карточки — тот же чат; в `Chats/<id>.json` есть `compaction`. Локальная MLX-модель: продолжение с историей через `Transcript` (в тестах не покрыто).
 
 ### Этап 13b. Раздел «Chats»
 *Спека: F27, С10.*

@@ -102,7 +102,7 @@ struct AssistantPanel: View {
             case .ready:
                 conversation
                 VStack(spacing: 0) {
-                    if assistant.failure != nil, !assistant.isResponding, !alternatives.isEmpty {
+                    if assistant.failure != nil, !assistant.isBusy, !alternatives.isEmpty {
                         otherAIs
                     }
                     composer
@@ -171,6 +171,9 @@ struct AssistantPanel: View {
                     ForEach(assistant.messages) { message in
                         bubble(message)
                             .id(message.id)
+                        if message.id == assistant.compaction?.throughMessageID {
+                            compactedDivider
+                        }
                     }
                 }
                 .padding(.horizontal, 14)
@@ -213,6 +216,18 @@ struct AssistantPanel: View {
         }
     }
 
+    /// Where the summary takes over from the messages above it.
+    private var compactedDivider: some View {
+        HStack(spacing: 8) {
+            Rectangle().fill(Palette.subtleFill).frame(height: 1)
+            Text(AssistantText.compactedNote)
+                .font(.caption)
+                .foregroundStyle(Palette.secondaryText)
+                .fixedSize()
+            Rectangle().fill(Palette.subtleFill).frame(height: 1)
+        }
+    }
+
     @ViewBuilder
     private func bubble(_ message: CardAssistant.Message) -> some View {
         if message.isLearner {
@@ -242,7 +257,7 @@ struct AssistantPanel: View {
             }
         } else if message.text.isEmpty {
             // Wordy itself, above the glass, is the one that shows it thinking.
-            Text("Thinking…")
+            Text(assistant.isCompacting ? AssistantText.compacting : "Thinking…")
                 .font(.callout)
                 .foregroundStyle(Palette.secondaryText)
         } else if message.isProblem {
@@ -295,8 +310,18 @@ struct AssistantPanel: View {
                 .onSubmit(send)
                 .onExitCommand(perform: returnKeys)
 
+            if assistant.hasQuestion {
+                ContextRing(
+                    gauge: assistant.gauge,
+                    canCompact: assistant.canCompact,
+                    isCompacting: assistant.isCompacting,
+                    compacted: assistant.compaction,
+                    problem: assistant.compactionProblem
+                ) { assistant.compact() }
+            }
+
             // Only when there is something to do: stop an answer, or send.
-            if assistant.isResponding {
+            if assistant.isBusy {
                 Button("Stop", systemImage: "stop.circle.fill") { assistant.stop() }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
@@ -338,7 +363,7 @@ struct AssistantPanel: View {
 
     private func send() {
         let question = draft
-        guard !question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !assistant.isResponding else { return }
+        guard !question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !assistant.isBusy else { return }
         draft = ""
         assistant.ask(question)
     }

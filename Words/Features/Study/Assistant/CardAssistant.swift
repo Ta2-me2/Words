@@ -20,9 +20,18 @@ final class CardAssistant {
 
     let entryID: UUID
     private(set) var card: CardBrief
-    private(set) var conversation = AssistantConversation()
+    private(set) var conversation: AssistantConversation
     var messages: [Message] { conversation.messages }
     var isResponding: Bool { conversation.isResponding }
+    /// An answer is coming, or the model is summarising the earlier part.
+    var isBusy: Bool { isResponding || isCompacting }
+    var hasQuestion: Bool { messages.contains(where: \.isLearner) }
+
+    /// What the model summarised of the earlier conversation, if it did.
+    private(set) var compaction: ChatCompaction?
+    private(set) var isCompacting = false
+    /// Why the last Compact the learner asked for failed.
+    private(set) var compactionProblem: String?
 
     /// The last thing the learner asked, so that it can be asked again of
     /// another AI after an error.
@@ -38,9 +47,14 @@ final class CardAssistant {
     /// A new one takes its place when the learner starts over.
     private(set) var chatRecord: Chat?
     @ObservationIgnored private let chats: ChatStore?
-    /// Messages of the file that this object's own conversation does not hold:
-    /// the ones an earlier AI answered, before "answer with another AI".
-    @ObservationIgnored private var earlier: [ChatMessage]
+    @ObservationIgnored private let window: ContextWindow
+    @ObservationIgnored private let instructions: String
+    @ObservationIgnored private let searches: Bool
+    /// What the next new session's first prompt says about what was left out.
+    @ObservationIgnored private var nextSummary: String?
+    @ObservationIgnored private var nextLeftOut = 0
+    @ObservationIgnored private var compactTask: Task<Void, Never>?
+    @ObservationIgnored private var lastCompactionFailure: AIFailure?
 
     @ObservationIgnored private let learner: LearnerBrief
     /// The card's picture, only if the engine can look at it.
@@ -66,11 +80,22 @@ final class CardAssistant {
         languageCodes: [String] = [],
         engine: any AIEngine,
         chat: Chat? = nil,
-        chats: ChatStore? = nil
+        chats: ChatStore? = nil,
+        contextWindow: ContextWindow? = nil
     ) {
         self.chatRecord = chat
-        self.earlier = chat?.messages ?? []
+        self.conversation = AssistantConversation(history: chat?.messages ?? [])
+        self.compaction = chat?.compaction
         self.chats = chats
+        self.window = contextWindow
+            ?? ChatContext.window(for: engine.choice, memoryBytes: ProcessInfo.processInfo.physicalMemory)
+        // Only an engine in the cloud that can call tools is given the
+        // library: the model on the Mac did not call the search for Russian
+        // questions and invented the library's contents, so the app states the
+        // library's facts itself.
+        let searches = engine.isCloud && engine.capabilities.contains(.toolCalling)
+        self.searches = searches
+        self.instructions = AssistantText.instructions(for: learner, canSearchLibrary: searches)
         self.entryID = entryID
         let preferred = Locale.preferredLanguages.compactMap { Locale(identifier: $0).language.languageCode?.identifier }
         self.expectedLanguages = Set(preferred + languageCodes + ["en"])
@@ -91,7 +116,7 @@ final class CardAssistant {
     /// What Wordy shows for this conversation.
     var wordyLayer: WordyLayer {
         let answer = messages.last.flatMap { $0.isLearner ? nil : $0.text } ?? ""
-        return WordyLayer(readiness: readiness, isResponding: isResponding, answerSoFar: answer, failure: failure)
+        return WordyLayer(readiness: readiness, isResponding: isBusy, answerSoFar: answer, failure: failure)
     }
 
     /// The name the panel gives the engine: "Gemma 3 4B", "Apple Intelligence".
@@ -113,16 +138,62 @@ final class CardAssistant {
     /// does not also pay for that.
     func prewarm() {
         guard engine.readiness == .ready else { return }
-        currentSession().prewarm()
+        if session == nil {
+            let request = request(question: "", history: finishedMessages)
+            let slice = ChatContext.slice(request, window: window)
+            nextSummary = slice.summary
+            nextLeftOut = slice.leftOut
+            session = makeSession(history: slice.history)
+        }
+        session?.prewarm()
+    }
+
+    // MARK: - The ring
+
+    /// How full the context is: an estimate of the instructions, the card,
+    /// the summary and everything said since it.
+    var gauge: ContextGauge {
+        let used = ChatContext.used(ContextRequest(
+            instructions: instructions, card: AssistantText.card(card), summary: compaction?.summary,
+            history: ChatContext.pending(messages: finishedMessages, compaction: compaction),
+            question: "", hasPicture: picture != nil))
+        return ChatContext.gauge(usedTokens: used, window: window)
+    }
+
+    /// More turns than compaction keeps, and nothing running.
+    var canCompact: Bool {
+        guard !isBusy else { return false }
+        let pending = ChatContext.pending(messages: finishedMessages, compaction: compaction)
+        return ChatContext.turns(pending).count > ChatContext.keptTurns
+    }
+
+    /// The learner asks for the earlier part to be summarised.
+    func compact() {
+        guard canCompact else { return }
+        compactionProblem = nil
+        isCompacting = true
+        compactTask = Task { [weak self] in
+            guard let self else { return }
+            let ok = (try? await runCompaction(of: finishedMessages)) ?? false
+            isCompacting = false
+            if ok {
+                // The next question starts a session from the summary.
+                session = nil
+                toldCard = nil
+            } else if let kind = lastCompactionFailure {
+                compactionProblem = AIText.chatProblem(kind, engineName: engine.name, learning: learner.learning)
+            }
+        }
     }
 
     func ask(_ question: String) {
         let text = question.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty,
+        guard !text.isEmpty, !isCompacting,
               let turn = conversation.begin(text, libraryWords: AssistantText.mentionedWords(in: text, library: library))
         else { return }
 
         failure = nil
+        compactionProblem = nil
         // The question is on disk before the answer arrives.
         record()
         task = Task { [weak self] in
@@ -134,11 +205,18 @@ final class CardAssistant {
 
     func stop() {
         task?.cancel()
+        compactTask?.cancel()
     }
 
     /// Forgets the conversation; the card stays.
     func startOver() {
         task?.cancel()
+        compactTask?.cancel()
+        compaction = nil
+        compactionProblem = nil
+        isCompacting = false
+        nextSummary = nil
+        nextLeftOut = 0
         conversation.startOver()
         session = nil
         toldCard = nil
@@ -146,27 +224,102 @@ final class CardAssistant {
         // The conversation so far stays in its file; the next question opens
         // another.
         chatRecord = chatRecord?.restarted()
-        earlier = []
     }
 
     /// Writes the conversation down. A conversation with no question in it is
     /// not worth a file.
     private func record() {
         guard let chats, var chat = chatRecord else { return }
-        let current = conversation.messages.compactMap { ChatMessage($0, model: $0.isLearner ? nil : engine.name) }
-        let all = earlier + current
+        let all = finishedMessages
         guard all.contains(where: { $0.role == .learner }) else { return }
         chat.messages = all
+        chat.compaction = compaction
         chat.updatedAt = .now
         chat.model = ChatModel(choice: engine.choice.stored, name: engine.name)
         chatRecord = chat
         chats.save(chat)
     }
 
+    /// Every message so far, as kept on disk. An answer that has not started is
+    /// left out; one an earlier AI gave keeps that AI's name.
+    private var finishedMessages: [ChatMessage] {
+        conversation.messages.compactMap { ChatMessage($0, model: $0.isLearner ? nil : ($0.model ?? engine.name)) }
+    }
+
+    private func request(question: String, history: [ChatMessage]) -> ContextRequest {
+        ContextRequest(
+            instructions: instructions, card: AssistantText.card(card), summary: compaction?.summary,
+            history: history, question: question, hasPicture: picture != nil && toldCard == nil)
+    }
+
     // MARK: - Answering
 
+    /// Makes sure the session the question goes to holds what fits: the
+    /// earlier part summarised by the model when the request would not fit,
+    /// cut without a model when that fails (DECISIONS п. 136).
+    private func prepare(question: String, before: [ChatMessage], minimal: Bool) async throws {
+        if minimal {
+            session = makeSession(history: [])
+            toldCard = nil
+            nextSummary = nil
+            nextLeftOut = 0
+            return
+        }
+        var request = request(question: question, history: ChatContext.pending(messages: before, compaction: compaction))
+        if ChatContext.needsCompaction(request, window: window) {
+            if try await runCompaction(of: before) {
+                request.summary = compaction?.summary
+                request.history = ChatContext.pending(messages: before, compaction: compaction)
+            }
+            // The session that was there holds the overfull context.
+            session = nil
+            toldCard = nil
+        }
+        if session == nil {
+            let slice = ChatContext.slice(request, window: window)
+            nextSummary = slice.summary
+            nextLeftOut = slice.leftOut
+            session = makeSession(history: slice.history)
+        }
+    }
+
+    /// Asks the model to summarise what the plan says. False when there is
+    /// nothing to summarise or the model could not; the conversation then
+    /// goes on cut instead.
+    private func runCompaction(of before: [ChatMessage]) async throws -> Bool {
+        let pending = ChatContext.pending(messages: before, compaction: compaction)
+        let plan = ChatContext.compactionPlan(messages: pending, previousSummary: compaction?.summary, window: window)
+        guard !plan.summarize.isEmpty, let through = plan.throughMessageID else { return false }
+        isCompacting = true
+        defer { isCompacting = false }
+        lastCompactionFailure = nil
+        let worker = engine.makeSession(instructions: AssistantText.compactionInstructions, tools: [], history: [])
+        do {
+            let text = try await worker.respond(
+                AIPrompt(text: AssistantText.compactionRequest(previousSummary: compaction?.summary, messages: plan.summarize)),
+                options: AIOptions(temperature: 0.2, maximumTokens: ChatContext.summaryReserve))
+            let summary = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !summary.isEmpty else { return false }
+            compaction = ChatCompaction(summary: summary, throughMessageID: through, date: .now)
+            record()
+            return true
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            lastCompactionFailure = error as? AIFailure ?? .other(error.localizedDescription)
+            return false
+        }
+    }
+
     private func answer(_ question: String, turn: Int, retrying: Bool) async {
-        let session = currentSession()
+        do {
+            // The last message kept is this question: its answer has not begun.
+            try await prepare(question: question, before: Array(finishedMessages.dropLast()), minimal: !retrying)
+        } catch {
+            conversation.cancel(turn: turn)
+            return
+        }
+        guard conversation.isCurrent(turn), let session else { return }
         let prompt = AIPrompt(text: composePrompt(for: question), image: toldCard == nil ? picture : nil)
         toldCard = card
 
@@ -189,8 +342,6 @@ final class CardAssistant {
             guard conversation.isCurrent(turn) else { return }
             // The conversation outgrew what the model can hold. The card and
             // the question are what matter; the rest is let go.
-            self.session = nil
-            toldCard = nil
             conversation.write("", turn: turn)
             await answer(question, turn: turn, retrying: false)
         } catch {
@@ -210,6 +361,10 @@ final class CardAssistant {
             if told.isRevealed != card.isRevealed { parts.append(AssistantText.revealState(card)) }
         } else {
             parts.append(AssistantText.card(card))
+            if let nextSummary { parts.append(AssistantText.summary(nextSummary)) }
+            if nextLeftOut > 0 { parts.append(AssistantText.leftOut(nextLeftOut)) }
+            nextSummary = nil
+            nextLeftOut = 0
         }
         if let withheld = AssistantText.withheld(card) { parts.append(withheld) }
         if let facts = AssistantText.libraryFacts(AssistantText.mentionedWords(in: question, library: library)) {
@@ -246,16 +401,11 @@ final class CardAssistant {
         return LanguageCatalog.englishName(for: system)
     }
 
-    private func currentSession() -> any AISession {
-        if let session { return session }
-        // Only an engine in the cloud that can call tools is given the
-        // library: the model on the Mac did not call the search for Russian
-        // questions and invented the library's contents, so the app states the
-        // library's facts itself.
-        let searches = engine.isCloud && engine.capabilities.contains(.toolCalling)
+    private func makeSession(history: [ChatMessage]) -> any AISession {
         let made = engine.makeSession(
-            instructions: AssistantText.instructions(for: learner, canSearchLibrary: searches),
-            tools: searches ? [Self.librarySearch(in: library, current: card.word)] : []
+            instructions: instructions,
+            tools: searches ? [Self.librarySearch(in: library, current: card.word)] : [],
+            history: AIHistoryEntry.from(history)
         )
         session = made
         return made

@@ -1,4 +1,5 @@
 import Foundation
+import FoundationModels
 
 private func tempRoot(_ name: String) -> URL {
     let root = URL(fileURLWithPath: NSTemporaryDirectory())
@@ -270,7 +271,10 @@ func checkCardChatRecording() async {
     let up = FakeAIEngine(name: "Up")
     up.scripts = [FakeScript(chunks: ["Fine."])]
     let next = assistant(on: up, chat: old.chatRecord, store: againStore)
+    check("the earlier messages are in the window", next.messages.count == 2)
     await ask(next, "First")
+    check("a question without an answer and an error are not given to the new AI",
+          (up.sessions.first?.history ?? [AIHistoryEntry(role: .user, text: "x")]).isEmpty)
     await againStore.flush()
     let one = (await ChatStore(root: again).loadAll()).chats
     check("one file", one.count == 1 && one.first?.id == old.chatRecord?.id)
@@ -278,6 +282,7 @@ func checkCardChatRecording() async {
           one.first?.messages.map(\.text) == ["First", "No network.", "First", "Fine."]
           || one.first?.messages.count == 4)
     check("the last answer is the new AI's", one.first?.messages.last?.model == "Up" && one.first?.model?.name == "Up")
+    check("and the old message keeps the AI that wrote it", one.first?.messages[1].model == "Down")
 
     section("Without a store nothing is written")
 
@@ -412,4 +417,224 @@ func checkChatContext() {
     check("over full is a full ring", ChatContext.gauge(usedTokens: 1500, window: ring).fraction == 1)
     check("the advice mark is where the window says",
           !ChatContext.gauge(usedTokens: 749, window: ring).isPastAdvice && ChatContext.gauge(usedTokens: 750, window: ring).isPastAdvice)
+}
+
+// MARK: - Going on with a history
+
+private let continuationLearner = LearnerBrief(learning: "German", meanings: "English", words: 2, knownWell: 0, streakDays: 1, isPractice: false)
+private let continuationCard = CardBrief(
+    word: "das Haus", gender: nil, meaning: "house", example: "", exampleTranslation: "", note: "",
+    deck: nil, stage: .review, lapses: 0, isStruggling: false, shows: .word, isRevealed: false, hasPicture: false
+)
+private let continuationEntry = UUID()
+
+/// A conversation of `count` answered turns, with an error turn when asked.
+private func spoken(turns count: Int, words: Int = 12, withError: Bool = false) -> Chat {
+    var chat = sampleChat(.review, entryID: continuationEntry)
+    for index in 0..<count {
+        chat.messages.append(ChatMessage(role: .learner, text: "Question \(index): how do I use this word in a sentence about my house?"))
+        chat.messages.append(ChatMessage(role: .wordy, text: String(repeating: "An answer with some words in it. ", count: words), model: "Old"))
+    }
+    if withError {
+        chat.messages.append(ChatMessage(role: .learner, text: "A question that failed"))
+        chat.messages.append(ChatMessage(role: .wordy, text: "No network.", isProblem: true, model: "Old"))
+    }
+    return chat
+}
+
+private func continuing(
+    _ chat: Chat?, on engine: FakeAIEngine, window: ContextWindow, store: ChatStore? = nil
+) -> CardAssistant {
+    CardAssistant(entryID: continuationEntry, learner: continuationLearner, card: continuationCard, picture: nil,
+                  library: [], engine: engine, chat: chat, chats: store, contextWindow: window)
+}
+
+private func ask(_ assistant: CardAssistant, _ question: String) async {
+    assistant.ask(question)
+    await waitUntil { !assistant.isBusy }
+    await Task.yield()
+    await Task.yield()
+}
+
+func checkChatHistory() {
+    section("History: what goes on after a compaction")
+
+    let chat = spoken(turns: 4)
+    let ids = chat.messages.map(\.id)
+    check("no compaction, all of it", ChatContext.since(nil, in: chat.messages).map(\.id) == ids)
+    let through = ChatCompaction(summary: "S", throughMessageID: ids[2], date: .now)
+    check("after a compaction, what follows its message", ChatContext.since(through, in: chat.messages).map(\.id) == Array(ids[3...]))
+    let stray = ChatCompaction(summary: "S", throughMessageID: UUID(), date: .now)
+    check("a message not in the list: all of it", ChatContext.since(stray, in: chat.messages).map(\.id) == ids)
+
+    section("History: only what was answered")
+
+    let q1 = ChatMessage(role: .learner, text: "q1"), a1 = ChatMessage(role: .wordy, text: "a1")
+    let q2 = ChatMessage(role: .learner, text: "q2")
+    let q3 = ChatMessage(role: .learner, text: "q3"), bad = ChatMessage(role: .wordy, text: "x", isProblem: true)
+    let q4 = ChatMessage(role: .learner, text: "q4"), a4 = ChatMessage(role: .wordy, text: "a4")
+    check("a question without an answer, and an error, are left out",
+          ChatContext.answered([q1, a1, q2, q3, bad, q4, a4]).map(\.text) == ["q1", "a1", "q4", "a4"])
+    check("pending is the answered turns after the compaction",
+          ChatContext.pending(messages: [q1, a1, q4, a4], compaction: ChatCompaction(summary: "S", throughMessageID: a1.id, date: .now)).map(\.text) == ["q4", "a4"])
+    let entries = AIHistoryEntry.from([q1, a1, bad])
+    check("for an engine: the learner is the user, Wordy the assistant, errors are gone",
+          entries == [AIHistoryEntry(role: .user, text: "q1"), AIHistoryEntry(role: .assistant, text: "a1")])
+
+    section("History: the conversation picks up the messages")
+
+    var conversation = AssistantConversation(history: [q1, a1, bad])
+    check("they are all there, as they were",
+          conversation.messages.map(\.id) == [q1.id, a1.id, bad.id] && conversation.messages[2].isProblem
+          && !conversation.isResponding)
+    check("and a new question can be asked", conversation.begin("q5", libraryWords: []) != nil && conversation.messages.count == 5)
+
+    section("History: a transcript for Apple's and MLX's sessions")
+
+    let transcript = TranscriptHistory.transcript(
+        instructions: "I", tools: [], history: [AIHistoryEntry(role: .user, text: "u"), AIHistoryEntry(role: .assistant, text: "a")])
+    func text(_ segments: [Transcript.Segment]) -> String {
+        segments.compactMap { if case .text(let part) = $0 { part.content } else { nil } }.joined()
+    }
+    var shape = ""
+    for entry in transcript {
+        switch entry {
+        case .instructions(let value): shape += "I:" + text(value.segments) + " "
+        case .prompt(let value): shape += "P:" + text(value.segments) + " "
+        case .response(let value): shape += "R:" + text(value.segments) + " "
+        default: shape += "? "
+        }
+    }
+    check("instructions, then the question and the answer", shape == "I:I P:u R:a ")
+}
+
+func checkChatContinuation() async {
+    let big = ContextWindow(tokens: 32_768, advisedTokens: 24_576)
+    let small = ContextWindow(tokens: 4_096, advisedTokens: 3_072)
+    let instructions = AssistantText.instructions(for: continuationLearner, canSearchLibrary: false)
+    let cardText = AssistantText.card(continuationCard)
+
+    section("Going on: a session starts with the history")
+
+    let chat = spoken(turns: 3, withError: true)
+    let engine = FakeAIEngine(name: "Next")
+    engine.scripts = [FakeScript(chunks: ["Fine."])]
+    let talker = continuing(chat, on: engine, window: big)
+    check("the earlier messages are on screen", talker.messages.count == chat.messages.count)
+    await ask(talker, "Next?")
+    check("one session, with the answered turns as its history",
+          engine.sessions.count == 1 && engine.sessions[0].history == AIHistoryEntry.from(ChatContext.answered(chat.messages))
+          && engine.sessions[0].history.count == 6)
+    check("the card and the question are in its first prompt",
+          engine.sessions[0].prompts[0].text.contains(cardText) && engine.sessions[0].prompts[0].text.contains("Next?"))
+    check("the new turn follows the old ones", talker.messages.count == chat.messages.count + 2)
+
+    section("Going on: too long, the model cannot summarise, the history is cut")
+
+    let long = spoken(turns: 60)
+    let cut = FakeAIEngine(name: "Cut")
+    cut.scripts = [FakeScript(chunks: [], failure: .serverError), FakeScript(chunks: ["Answer."])]
+    let cutter = continuing(long, on: cut, window: small)
+    await ask(cutter, "Next?")
+    let expected = ChatContext.slice(
+        ContextRequest(instructions: instructions, card: cardText, summary: nil,
+                       history: ChatContext.pending(messages: long.messages, compaction: nil), question: "Next?"),
+        window: small)
+    check("no summary was made", cutter.compaction == nil)
+    check("the first session was asked to summarise", cut.sessions.first?.instructions == AssistantText.compactionInstructions)
+    let history = cut.sessions.count > 1 ? cut.sessions[1].history : []
+    check("the second got the cut history, shorter than the whole",
+          !history.isEmpty && history == AIHistoryEntry.from(expected.history) && history.count < long.messages.count)
+    check("which ends where the conversation did",
+          history.last?.text == long.messages.last?.text)
+    check("and was told how much was left out",
+          cut.sessions.count > 1 && cut.sessions[1].prompts.first?.text.contains(AssistantText.leftOut(expected.leftOut)) == true
+          && cut.sessions[1].prompts.first?.text.contains(cardText) == true)
+    check("the answer came, with no error shown",
+          cutter.messages.last?.text == "Answer." && cutter.failure == nil && !cutter.messages.contains(where: \.isProblem))
+
+    section("Going on: too long, the model summarises")
+
+    let root = FileManager.default.temporaryDirectory.appending(path: "words-compact-\(UUID().uuidString)", directoryHint: .isDirectory)
+    try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let store = ChatStore(root: root)
+    let pending = ChatContext.pending(messages: long.messages, compaction: nil)
+    let plan = ChatContext.compactionPlan(messages: pending, previousSummary: nil, window: small)
+    let sum = FakeAIEngine(name: "Sum")
+    sum.scripts = [FakeScript(chunks: ["SUMMARY"]), FakeScript(chunks: ["Answer."])]
+    let summariser = continuing(long, on: sum, window: small, store: store)
+    await ask(summariser, "Next?")
+    check("the summary and the message it goes through are kept",
+          summariser.compaction?.summary == "SUMMARY" && summariser.compaction?.throughMessageID == plan.throughMessageID
+          && plan.throughMessageID != nil)
+    check("the model was asked with the plan's messages",
+          sum.sessions.first?.history.isEmpty == true
+          && sum.sessions.first?.prompts.first?.text == AssistantText.compactionRequest(previousSummary: nil, messages: plan.summarize))
+    check("the session that answers got the last two turns",
+          sum.sessions.count == 2 && sum.sessions[1].history == AIHistoryEntry.from(plan.keep))
+    check("and the summary and the card in its first prompt",
+          sum.sessions.count > 1 && sum.sessions[1].prompts.first?.text.contains(AssistantText.summary("SUMMARY")) == true
+          && sum.sessions[1].prompts.first?.text.contains(cardText) == true)
+    await ask(summariser, "And again?")
+    check("the next question needs no new summary and no new session", sum.sessions.count == 2 && summariser.compaction?.summary == "SUMMARY")
+    await store.flush()
+    let onDisk = (await ChatStore(root: root).loadAll()).chats.first
+    check("on disk: the summary, its message, and every message still there",
+          onDisk?.compaction?.summary == "SUMMARY" && onDisk?.compaction?.throughMessageID == plan.throughMessageID
+          && onDisk?.messages.count == long.messages.count + 4)
+
+    section("Going on: Compact, asked for")
+
+    let manual = FakeAIEngine(name: "Manual")
+    manual.scripts = [FakeScript(chunks: ["SUM"]), FakeScript(chunks: ["Ok."])]
+    let compacter = continuing(spoken(turns: 4, words: 40), on: manual, window: big)
+    let before = compacter.gauge.usedTokens
+    check("four turns can be compacted", compacter.canCompact && compacter.hasQuestion)
+    compacter.compact()
+    check("it is busy at once", compacter.isCompacting && compacter.isBusy)
+    await waitUntil { !compacter.isCompacting }
+    check("the summary is made and the ring has emptied", compacter.compaction?.summary == "SUM" && compacter.gauge.usedTokens < before)
+    check("two turns are too few to do it again", !compacter.canCompact)
+    await ask(compacter, "Then?")
+    check("the next question starts a session from the summary",
+          manual.sessions.count == 2 && manual.sessions[1].history.count == 4
+          && manual.sessions[1].prompts.first?.text.contains(AssistantText.summary("SUM")) == true)
+
+    let few = FakeAIEngine(name: "Few")
+    let fewer = continuing(spoken(turns: 2), on: few, window: big)
+    check("two turns cannot be compacted", !fewer.canCompact)
+    fewer.compact()
+    check("and asking does nothing", few.sessions.isEmpty && !fewer.isCompacting)
+
+    let broken = FakeAIEngine(name: "Broken")
+    broken.scripts = [FakeScript(chunks: [], failure: .noNetwork)]
+    let failing = continuing(spoken(turns: 4), on: broken, window: big)
+    failing.compact()
+    await waitUntil { !failing.isCompacting }
+    check("a failed Compact says why and changes nothing", failing.compactionProblem != nil && failing.compaction == nil)
+
+    section("Going on: the ring")
+
+    let empty = continuing(sampleChat(.review, entryID: continuationEntry), on: FakeAIEngine(), window: big)
+    check("no question, no ring", !empty.hasQuestion)
+    let before2 = empty.gauge.usedTokens
+    await ask(empty, "What does it mean?")
+    check("a question fills it, in the window it was given",
+          empty.hasQuestion && empty.gauge.usedTokens > before2 && empty.gauge.window == big)
+    empty.startOver()
+    check("starting over empties the chat and the summary", empty.messages.isEmpty && empty.compaction == nil)
+
+    section("Going on: stopped while summarising")
+
+    let hang = FakeAIEngine(name: "Hang")
+    hang.scripts = [FakeScript(chunks: [], hangsAfterChunks: true)]
+    let stopped = continuing(spoken(turns: 60), on: hang, window: small)
+    stopped.ask("Next?")
+    await waitUntil { stopped.isCompacting }
+    check("it is summarising", stopped.isCompacting)
+    stopped.stop()
+    await waitUntil { !stopped.isBusy }
+    check("stopped: no summary, nothing running, no empty answer left",
+          stopped.compaction == nil && !stopped.isCompacting && stopped.messages.last?.text != "")
 }
