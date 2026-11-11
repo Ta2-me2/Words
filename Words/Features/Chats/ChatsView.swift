@@ -16,6 +16,9 @@ struct ChatsView: View {
     /// A new chat that has had no question yet, so that it is not on disk.
     @State private var draft: Chat?
     @State private var pendingDeletion: Chat?
+    /// What Wordy is doing in the open chat, for the one Wordy that moves
+    /// between the middle of the page and the chat's header.
+    @State private var wordyLayer: WordyLayer = .idle
 
     private var visible: [Chat] {
         ChatSearch.filter(shelf, query: query)
@@ -31,15 +34,14 @@ struct ChatsView: View {
             list
                 .frame(width: 290)
             Divider()
-            detail
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            detailArea
         }
         .navigationTitle("Chats")
         .searchable(text: $query, placement: .toolbar, prompt: "Search chats")
         .toolbar {
             ToolbarItem {
                 Button("New Chat", systemImage: "square.and.pencil", action: newChat)
-                    .help("Start a new conversation with Wordy")
+                    .help("New Chat")
             }
         }
         .task { await reload() }
@@ -69,16 +71,22 @@ struct ChatsView: View {
                 }
                 .frame(maxWidth: .infinity)
             } else {
-                List(selection: $selection) {
-                    ForEach(visible) { chat in
-                        ChatRow(chat: chat, deleted: chat.cardStatus(in: store.library) == .deleted)
-                            .tag(chat.id)
+                ScrollView {
+                    LazyVStack(spacing: 8) {
+                        ForEach(visible) { chat in
+                            ChatRow(
+                                chat: chat,
+                                isSelected: selection == chat.id,
+                                deleted: chat.cardStatus(in: store.library) == .deleted
+                            )
+                            .onTapGesture { selection = chat.id }
                             .contextMenu {
                                 Button("Delete…", role: .destructive) { pendingDeletion = chat }
                             }
+                        }
                     }
+                    .padding(10)
                 }
-                .listStyle(.sidebar)
             }
             if unreadable > 0 {
                 Text("\(unreadable) \(unreadable == 1 ? "chat" : "chats") couldn’t be read and \(unreadable == 1 ? "was" : "were") left as \(unreadable == 1 ? "it was" : "they were").")
@@ -91,14 +99,44 @@ struct ChatsView: View {
 
     // MARK: - The open chat
 
+    /// Wordy's size in the middle of the page, and the box the open chat's
+    /// header keeps for him.
+    private static let bigWordy: CGFloat = 150
+    private static let smallBox: CGFloat = 50
+
+    /// The page, and the one Wordy on it: in the middle while no chat is
+    /// open, and in the header's corner once one is, scaled down on the way.
+    private var detailArea: some View {
+        GeometryReader { geometry in
+            let open = selected != nil
+            let scale = Self.smallBox / (Self.bigWordy * 1.25)
+            ZStack(alignment: .topLeading) {
+                detail
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                WordyBadge(layer: open ? wordyLayer : .idle, size: Self.bigWordy)
+                    .scaleEffect(open ? scale : 1)
+                    .position(
+                        x: open ? 16 + Self.smallBox / 2 : geometry.size.width / 2,
+                        y: open ? 8 + Self.smallBox / 2 : geometry.size.height / 2 - 71
+                    )
+                    .allowsHitTesting(false)
+            }
+            .animation(.smooth(duration: 0.55), value: open)
+        }
+    }
+
     @ViewBuilder
     private var detail: some View {
         if let chat = selected {
-            ChatConversation(chat: chat, profile: profile, close: { selection = nil }) { await reload() }
+            ChatConversation(
+                chat: chat, profile: profile, layer: $wordyLayer, close: { selection = nil }
+            ) { await reload() }
                 .id(chat.id)
         } else {
             VStack(spacing: 14) {
-                WordyBadge(size: 150)
+                // Where Wordy stands, drawn above.
+                Color.clear.frame(width: Self.bigWordy * 1.25, height: Self.bigWordy * 1.25)
                 Text(shelf.isEmpty ? "Ask Wordy anything" : "Pick a chat, or start a new one")
                     .font(.title3.weight(.medium))
                 Text("Conversations from your reviews and practice end up here too.")
@@ -139,6 +177,7 @@ struct ChatsView: View {
 
 private struct ChatRow: View {
     let chat: Chat
+    let isSelected: Bool
     let deleted: Bool
 
     var body: some View {
@@ -160,7 +199,25 @@ private struct ChatRow: View {
                 .font(.caption2)
                 .foregroundStyle(Palette.secondaryText)
         }
-        .padding(.vertical, 2)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // Each chat in a glass outline of its own, so that one can be told
+        // from the next; the page behind is the same as the chat's.
+        .background(.primary.opacity(isSelected ? 0.10 : 0.04), in: .rect(cornerRadius: 14, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [.primary.opacity(isSelected ? 0.55 : 0.30), .primary.opacity(isSelected ? 0.22 : 0.08)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    lineWidth: isSelected ? 1.25 : 0.75
+                )
+        }
+        .contentShape(.rect(cornerRadius: 14, style: .continuous))
+        .animation(.easeOut(duration: 0.15), value: isSelected)
     }
 }
 
@@ -169,6 +226,8 @@ private struct ChatRow: View {
 private struct ChatConversation: View {
     let chat: Chat
     let profile: LanguageProfile
+    /// What Wordy is doing, told to the page that draws him.
+    @Binding var layer: WordyLayer
     /// Esc: back to no chat chosen.
     let close: () -> Void
     let didWrite: () async -> Void
@@ -190,13 +249,21 @@ private struct ChatConversation: View {
                     readiness: ai.engine.readiness,
                     alternatives: AIAlternatives.live(besides: assistant.engine, installer: installer),
                     answerWith: { answer(again: assistant, with: $0) },
-                    returnKeys: close,
                     saveAnswer: saver,
                     fullPage: true
                 )
             }
         }
-        .onExitCommand(perform: close)
+        // Esc, wherever the keyboard is in the chat: back to the page where
+        // no chat is chosen.
+        .background {
+            Button("Close Chat", action: close)
+                .keyboardShortcut(.cancelAction)
+                .opacity(0)
+                .frame(width: 0, height: 0)
+                .accessibilityHidden(true)
+        }
+        .onChange(of: assistant?.wordyLayer, initial: true) { layer = assistant?.wordyLayer ?? .idle }
         .task { assistant = make(chat: chat) }
         .onChange(of: ai.choice) {
             guard let old = assistant else { return }
@@ -207,17 +274,13 @@ private struct ChatConversation: View {
 
     private func header(_ assistant: CardAssistant) -> some View {
         HStack(spacing: 10) {
-            WordyBadge(layer: assistant.wordyLayer, size: 40)
+            // Wordy himself is drawn by the page and lands here.
+            Color.clear.frame(width: 50, height: 50)
             VStack(alignment: .leading, spacing: 1) {
                 Text(chat.title).font(.headline).lineLimit(1)
                 Text(subtitle).font(.caption).foregroundStyle(Palette.secondaryText)
             }
             Spacer()
-            Button("New Conversation", systemImage: "arrow.counterclockwise") { assistant.startOver() }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.borderless)
-                .foregroundStyle(Palette.secondaryText)
-                .help("Start a new conversation about this card")
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)

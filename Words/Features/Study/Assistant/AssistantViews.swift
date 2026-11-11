@@ -369,7 +369,8 @@ struct AssistantPanel: View {
                 ) { assistant.compact() }
             }
 
-            // Only when there is something to do: stop an answer, or send.
+            // Always there, so the field never changes: grey while there is
+            // nothing to send, blue once there is; Stop while an answer comes.
             if assistant.isBusy {
                 Button("Stop", systemImage: "stop.circle.fill") { assistant.stop() }
                     .labelStyle(.iconOnly)
@@ -377,17 +378,21 @@ struct AssistantPanel: View {
                     .font(.title3)
                     .foregroundStyle(Palette.secondaryText)
                     .help("Stop the answer")
-            } else if !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            } else {
+                let canSend = !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 Button("Ask", systemImage: "arrow.up.circle.fill", action: send)
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
                     .font(.title3)
-                    .foregroundStyle(Palette.selection)
+                    .foregroundStyle(canSend ? Palette.selection : Palette.secondaryText.opacity(0.5))
+                    .disabled(!canSend)
+                    .animation(.easeOut(duration: 0.15), value: canSend)
                     .help("Ask")
             }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
+        .frame(minHeight: 40)
         // A field of its own on the glass — a faint fill and a thin rim, lit
         // from above as glass is — so what is being typed never reads as part
         // of the answer above it.
