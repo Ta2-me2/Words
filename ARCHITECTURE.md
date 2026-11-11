@@ -661,6 +661,30 @@ Dates a card is due are whole calendar days from the start of the day it was
 answered (`Calendar.date(byAdding: .day)`), not 86 400 seconds, so the night the
 clocks change does not move a due date by one.
 
+### Chats
+
+Every conversation with Wordy that has a question in it is one file,
+`Chats/<id>.json`, beside the library. `Chat` (in `Model`) knows where it began,
+the card (id, word and meaning as they were), the language pair, the AI that
+answered last and the messages; errors shown in the chat are kept with a flag
+and never sent to a model. Reading forgives what it can (an unknown origin is a
+free chat, a message of an unknown role is dropped) and refuses a format newer
+than `Chat.currentFormat`. `ChatStore` writes one file after another through
+`AtomicFile` (the same temporary-file-and-swap the library uses), waits for them
+at quit, and reads every file it can: one it cannot read is named in
+`Shelf.unreadable` and left untouched. Whether a chat's word still exists is
+worked out on reading (`Chat.cardStatus(in:)`), never stored.
+
+`CardAssistant` writes its conversation when a question is asked and again when
+the answer ends; starting over closes the file and the next question opens
+another, while "answer with another AI" goes on in the same one.
+
+`ChatContext` is the arithmetic of a conversation's context without a model: the
+window of each engine and the Mac-dependent advice mark, a generous token
+estimate, `slice` (the card and the question always stay, of the history the
+latest whole turns), the plan to compact and the ring's fill and colour. The
+engines will use it from stage 13a.
+
 ### Anki
 
 Anki decks have no fixed shape: each author decides what the fields are and how

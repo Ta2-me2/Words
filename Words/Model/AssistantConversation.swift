@@ -13,6 +13,7 @@ nonisolated struct AssistantConversation: Equatable, Sendable {
         let isLearner: Bool
         var text: String
         var isProblem = false
+        let date = Date.now
         /// Words of the learner's library a question names, found by the app
         /// and shown by it: the model on the Mac, even told, still answered
         /// "do I know Wasser?" with "no".

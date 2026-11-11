@@ -156,6 +156,10 @@ checkLanguageMigration()
 checkGreetings()
 await checkSameLanguagePair()
 await checkSameLanguageFromBrowser()
+checkChats()
+await checkChatStore()
+await checkCardChatRecording()
+checkChatContext()
 
 print("")
 if failures == 0 {

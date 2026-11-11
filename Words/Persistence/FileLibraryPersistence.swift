@@ -147,15 +147,7 @@ actor FileLibraryPersistence: LibraryPersistence {
 
     private func write(_ library: Library) throws {
         do {
-            let data = try encoder.encode(library)
-            let temporary = folderURL.appending(path: "\(UUID().uuidString).tmp")
-            try data.write(to: temporary, options: .atomic)
-
-            if fileManager.fileExists(atPath: fileURL.path(percentEncoded: false)) {
-                _ = try fileManager.replaceItemAt(fileURL, withItemAt: temporary)
-            } else {
-                try fileManager.moveItem(at: temporary, to: fileURL)
-            }
+            try AtomicFile.write(encoder.encode(library), to: fileURL)
         } catch {
             throw LibraryError.unwritable(error.localizedDescription)
         }

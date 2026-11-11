@@ -52,6 +52,9 @@ nonisolated enum LibraryLocation {
     }
 
     /// Packages from the browser that could not be read, kept for looking at.
+    /// One file per conversation with Wordy.
+    static let chatsFolder = "Chats"
+
     static let failedFolder = "Failed"
 
     /// `~/Library/Application Support/Words/Inbox`

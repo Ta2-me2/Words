@@ -34,6 +34,14 @@ final class CardAssistant {
     /// "answer with another AI". Cleared by a new question and by Start Over.
     private(set) var failure: AIFailure?
 
+    /// The conversation as it is kept on disk; nil when nothing keeps it.
+    /// A new one takes its place when the learner starts over.
+    private(set) var chatRecord: Chat?
+    @ObservationIgnored private let chats: ChatStore?
+    /// Messages of the file that this object's own conversation does not hold:
+    /// the ones an earlier AI answered, before "answer with another AI".
+    @ObservationIgnored private var earlier: [ChatMessage]
+
     @ObservationIgnored private let learner: LearnerBrief
     /// The card's picture, only if the engine can look at it.
     @ObservationIgnored private let picture: Data?
@@ -56,8 +64,13 @@ final class CardAssistant {
         picture: Data?,
         library: [WordFact],
         languageCodes: [String] = [],
-        engine: any AIEngine
+        engine: any AIEngine,
+        chat: Chat? = nil,
+        chats: ChatStore? = nil
     ) {
+        self.chatRecord = chat
+        self.earlier = chat?.messages ?? []
+        self.chats = chats
         self.entryID = entryID
         let preferred = Locale.preferredLanguages.compactMap { Locale(identifier: $0).language.languageCode?.identifier }
         self.expectedLanguages = Set(preferred + languageCodes + ["en"])
@@ -110,9 +123,12 @@ final class CardAssistant {
         else { return }
 
         failure = nil
+        // The question is on disk before the answer arrives.
+        record()
         task = Task { [weak self] in
             await self?.answer(text, turn: turn, retrying: true)
             self?.conversation.finish(turn: turn)
+            self?.record()
         }
     }
 
@@ -127,6 +143,24 @@ final class CardAssistant {
         session = nil
         toldCard = nil
         failure = nil
+        // The conversation so far stays in its file; the next question opens
+        // another.
+        chatRecord = chatRecord?.restarted()
+        earlier = []
+    }
+
+    /// Writes the conversation down. A conversation with no question in it is
+    /// not worth a file.
+    private func record() {
+        guard let chats, var chat = chatRecord else { return }
+        let current = conversation.messages.compactMap { ChatMessage($0, model: $0.isLearner ? nil : engine.name) }
+        let all = earlier + current
+        guard all.contains(where: { $0.role == .learner }) else { return }
+        chat.messages = all
+        chat.updatedAt = .now
+        chat.model = ChatModel(choice: engine.choice.stored, name: engine.name)
+        chatRecord = chat
+        chats.save(chat)
     }
 
     // MARK: - Answering

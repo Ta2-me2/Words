@@ -134,6 +134,27 @@ nonisolated enum AssistantText {
         return "Your reply must not contain the \(name) (“\(text)”) or a translation of it in any language, unless the learner asks for the \(name) outright. Hints are fine."
     }
 
+    // MARK: - Compacting a long conversation
+
+    static let compactionInstructions = "You summarise a conversation between a language learner and their tutor, Wordy, so that it can go on with less text. Keep what the learner asked, what was explained, the examples given, the mistakes the learner made, and anything they said about themselves or how they like answers. Leave out greetings and repetition. Write at most 12 short lines, in the language the learner writes in."
+
+    static func compactionRequest(previousSummary: String?, messages: [ChatMessage]) -> String {
+        var text = ""
+        if let previousSummary { text += "Summary so far:\n\(previousSummary)\n\n" }
+        text += "Conversation:\n"
+        text += messages.map { ($0.role == .learner ? "Learner: " : "Wordy: ") + $0.text }.joined(separator: "\n")
+        text += "\n\nWrite the new summary."
+        return text
+    }
+
+    static func summary(_ text: String) -> String {
+        "Earlier in this conversation (summarised):\n" + text
+    }
+
+    static func leftOut(_ count: Int) -> String {
+        "(\(count) earlier messages are left out.)"
+    }
+
     static func question(_ text: String) -> String {
         "The learner asks: \(text)"
     }

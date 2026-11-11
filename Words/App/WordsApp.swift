@@ -5,6 +5,7 @@ import SwiftUI
 struct WordsApp: App {
 
     @State private var store = LibraryStore()
+    @State private var chats = ChatStore()
     @State private var router = Router()
     @State private var settings = AppSettings()
     @State private var clock = AppClock()
@@ -17,6 +18,7 @@ struct WordsApp: App {
         WindowGroup {
             RootView()
                 .environment(store)
+                .environment(chats)
                 .environment(router)
                 .environment(settings)
                 .environment(clock)
@@ -34,6 +36,7 @@ struct WordsApp: App {
                     // Quitting has to write the library, and only the delegate
                     // is told that the app is about to go.
                     delegate.store = store
+                    delegate.chats = chats
                 }
         }
         .windowToolbarStyle(.unified)
@@ -61,6 +64,7 @@ struct WordsApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
 
     var store: LibraryStore?
+    var chats: ChatStore?
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let store else { return .terminateNow }
@@ -74,6 +78,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 // to be flushed before the process goes.
                 problems += await WortfallHost.shared.flushAll()
                 problems += await DictationStore.flushAll()
+                if let chats, await !chats.flush() {
+                    problems.append(chats.writeFailure ?? "A conversation with Wordy could not be saved.")
+                }
 
                 if problems.isEmpty {
                     NSApplication.shared.reply(toApplicationShouldTerminate: true)

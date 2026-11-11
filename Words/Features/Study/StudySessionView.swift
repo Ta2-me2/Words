@@ -13,6 +13,7 @@ struct StudySessionView: View {
     @Environment(LibraryStore.self) private var store
     @Environment(AppClock.self) private var clock
     @Environment(AIHub.self) private var ai
+    @Environment(ChatStore.self) private var chats
     @Environment(CompanionInstaller.self) private var installer
     @Environment(AppSettings.self) private var settings
     private let speaker = Speaker.shared
@@ -466,7 +467,7 @@ struct StudySessionView: View {
         isAsking.toggle()
     }
 
-    private func makeAssistant(for entry: Entry, in session: StudySession) -> CardAssistant {
+    private func makeAssistant(for entry: Entry, in session: StudySession, chat: Chat? = nil) -> CardAssistant {
         let picture = entry.picture.flatMap { try? Data(contentsOf: store.mediaURL(for: $0.file)) }
         return CardAssistant(
             entryID: entry.id,
@@ -475,7 +476,15 @@ struct StudySessionView: View {
             picture: picture,
             library: libraryFacts(),
             languageCodes: [profile.learningCode, profile.nativeCode],
-            engine: ai.engine
+            engine: ai.engine,
+            chat: chat ?? Chat.card(
+                origin: mode.isPractice ? .practice : .review,
+                profile: profile,
+                entryID: entry.id,
+                word: entry.displayTerm(in: profile),
+                meaning: entry.meaning
+            ),
+            chats: chats
         )
     }
 
@@ -504,7 +513,7 @@ struct StudySessionView: View {
         ai.select(alternative.choice)
         if alternative.choice == .api { ai.refresh() }
         assistantReadiness = ai.engine.readiness
-        let fresh = makeAssistant(for: entry, in: session)
+        let fresh = makeAssistant(for: entry, in: session, chat: old.chatRecord)
         fresh.update(isRevealed: session.isRevealed)
         assistant = fresh
         if let question, assistantReadiness == .ready { fresh.ask(question) }
