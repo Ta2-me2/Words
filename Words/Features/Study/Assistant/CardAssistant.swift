@@ -31,6 +31,10 @@ final class CardAssistant {
     /// What the model summarised of the earlier conversation, if it did.
     private(set) var compaction: ChatCompaction?
     private(set) var isCompacting = false
+    /// Where the summarising line stands while it goes on, and where each
+    /// earlier one stood: the chat marks the place for good.
+    private(set) var compactingAfter: UUID?
+    private(set) var compactionMarks: [CompactionMark]
     /// Why the last Compact the learner asked for failed.
     private(set) var compactionProblem: String?
 
@@ -90,6 +94,7 @@ final class CardAssistant {
         self.chatRecord = chat
         self.conversation = AssistantConversation(history: chat?.messages ?? [])
         self.compaction = chat?.compaction
+        self.compactionMarks = chat?.compactionMarks ?? []
         self.chats = chats
         self.window = contextWindow
             ?? ChatContext.window(for: engine.choice, memoryBytes: ProcessInfo.processInfo.physicalMemory)
@@ -219,6 +224,8 @@ final class CardAssistant {
         task?.cancel()
         compactTask?.cancel()
         compaction = nil
+        compactionMarks = []
+        compactingAfter = nil
         compactionProblem = nil
         isCompacting = false
         nextSummary = nil
@@ -241,6 +248,7 @@ final class CardAssistant {
         guard all.contains(where: { $0.role == .learner }) else { return }
         chat.messages = all
         chat.compaction = compaction
+        chat.compactionMarks = compactionMarks
         chat.updatedAt = .now
         chat.model = ChatModel(choice: engine.choice.stored, name: engine.name)
         chatRecord = chat
@@ -297,10 +305,15 @@ final class CardAssistant {
     /// goes on cut instead.
     private func runCompaction(of before: [ChatMessage]) async throws -> Bool {
         let pending = ChatContext.pending(messages: before, compaction: compaction)
-        let plan = ChatContext.compactionPlan(messages: pending, previousSummary: compaction?.summary, window: window)
+        let compactionBefore = compaction?.summary
+        let plan = ChatContext.compactionPlan(messages: pending, previousSummary: compactionBefore, window: window)
         guard !plan.summarize.isEmpty, let through = plan.throughMessageID else { return false }
         isCompacting = true
-        defer { isCompacting = false }
+        compactingAfter = before.last?.id
+        defer {
+            isCompacting = false
+            compactingAfter = nil
+        }
         lastCompactionFailure = nil
         let worker = engine.makeSession(instructions: AssistantText.compactionInstructions, tools: [], history: [])
         do {
@@ -310,6 +323,15 @@ final class CardAssistant {
             let summary = text.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !summary.isEmpty else { return false }
             compaction = ChatCompaction(summary: summary, throughMessageID: through, date: .now)
+            if let anchor = before.last?.id {
+                let covered = (plan.dropped + plan.summarize).reduce(ChatContext.estimate(compactionBefore ?? "")) {
+                    $0 + ChatContext.estimate($1)
+                }
+                compactionMarks.append(CompactionMark(
+                    afterMessageID: anchor,
+                    savedTokens: max(0, covered - ChatContext.estimate(summary)),
+                    date: .now))
+            }
             record()
             return true
         } catch is CancellationError {

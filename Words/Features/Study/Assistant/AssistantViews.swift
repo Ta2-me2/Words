@@ -105,6 +105,10 @@ struct AssistantPanel: View {
     /// scroll view is exactly as tall as its content until it has to scroll.
     @State private var conversationHeight: CGFloat = 0
     @State private var footerHeight: CGFloat = 44
+    @State private var isAtBottom = true
+    /// Whether new lines pull the view down: not once the learner has
+    /// scrolled up to read.
+    @State private var follows = true
 
     var body: some View {
         VStack(spacing: 0) {
@@ -181,10 +185,13 @@ struct AssistantPanel: View {
                     ForEach(assistant.messages) { message in
                         bubble(message)
                             .id(message.id)
-                    }
-
-                    if assistant.isCompacting {
-                        compactingRow
+                        // The place where the context was summarised, for good.
+                        if assistant.isCompacting, message.id == assistant.compactingAfter {
+                            compactingRow
+                        }
+                        ForEach(assistant.compactionMarks.filter { $0.afterMessageID == message.id }, id: \.date) { mark in
+                            compactedRow(mark)
+                        }
                     }
 
                     Color.clear.frame(height: 1).id(Self.endID)
@@ -200,11 +207,34 @@ struct AssistantPanel: View {
             .frame(maxHeight: fullPage ? .infinity : nil)
             // While everything fits, the glass grows downward and the top
             // stays put: new rows appear at the bottom as it lengthens.
-            .defaultScrollAnchor(.top)
+            .defaultScrollAnchor(.top, for: .alignment)
+            .defaultScrollAnchor(fullPage ? .bottom : .top, for: .initialOffset)
             .scrollBounceBehavior(.basedOnSize)
+            // Follows the newest line, until the learner scrolls away from the
+            // bottom; reaching the bottom again, or asking, follows again.
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                geometry.contentOffset.y + geometry.containerSize.height >= geometry.contentSize.height - 40
+            } action: { _, atBottom in
+                isAtBottom = atBottom
+            }
+            .onScrollPhaseChange { _, phase in
+                switch phase {
+                case .interacting: follows = false
+                case .idle: follows = isAtBottom
+                default: break
+                }
+            }
             .onChange(of: assistant.messages.last?.text) { scrollToEnd(proxy) }
-            .onChange(of: assistant.messages.count) { scrollToEnd(proxy) }
+            .onChange(of: assistant.messages.count) {
+                follows = true
+                scrollToEnd(proxy)
+            }
             .onChange(of: assistant.isCompacting) { scrollToEnd(proxy) }
+            .task {
+                // A chat opens at its end.
+                try? await Task.sleep(for: .milliseconds(60))
+                proxy.scrollTo(Self.endID, anchor: .bottom)
+            }
         }
     }
 
@@ -214,17 +244,34 @@ struct AssistantPanel: View {
     /// card, only then: scrolling while the glass was still growing towards a
     /// new row pushed everything up for a moment, then back down.
     private func scrollToEnd(_ proxy: ScrollViewProxy) {
-        guard fullPage || conversationHeight > scrollLimit else { return }
+        guard follows, fullPage || conversationHeight > scrollLimit else { return }
         proxy.scrollTo(Self.endID, anchor: .bottom)
     }
 
-    /// While the model summarises the earlier part, as a line of the chat.
+    /// While the model summarises the earlier part, as a line of the chat;
+    /// it turns into `compactedRow` where it stands.
     private var compactingRow: some View {
         HStack(spacing: 8) {
             ProgressView().controlSize(.small)
             Text("Summarising context…")
                 .font(.callout)
                 .foregroundStyle(Palette.secondaryText)
+        }
+    }
+
+    private func compactedRow(_ mark: CompactionMark) -> some View {
+        HStack(spacing: 8) {
+            Rectangle().fill(Palette.subtleFill).frame(height: 1)
+            Label(
+                mark.savedTokens > 0
+                    ? "Context summarised · saved ~\(ContextRing.short(mark.savedTokens)) tokens"
+                    : "Context summarised",
+                systemImage: "checkmark.circle"
+            )
+            .font(.caption)
+            .foregroundStyle(Palette.secondaryText)
+            .fixedSize()
+            Rectangle().fill(Palette.subtleFill).frame(height: 1)
         }
     }
 

@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// Every conversation with Wordy in the language: the list on the left,
@@ -239,6 +240,7 @@ private struct ChatConversation: View {
     @Environment(CompanionInstaller.self) private var installer
 
     @State private var assistant: CardAssistant?
+    @State private var escapeMonitor = EscapeMonitor()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -263,6 +265,8 @@ private struct ChatConversation: View {
                 .frame(width: 0, height: 0)
                 .accessibilityHidden(true)
         }
+        .onAppear { startWatchingEscape() }
+        .onDisappear { stopWatchingEscape() }
         .onChange(of: assistant?.wordyLayer, initial: true) { layer = assistant?.wordyLayer ?? .idle }
         .task { assistant = make(chat: chat) }
         .onChange(of: ai.choice) {
@@ -298,6 +302,28 @@ private struct ChatConversation: View {
         return { text, target in store.put(answer: text, as: target, on: card.entryID) }
     }
 
+    /// Esc is taken before the field sees it: a field that is typing, or one
+    /// that has just been used, would otherwise only let go of the cursor.
+    /// Left alone while a popover or a sheet has the keyboard, and while a
+    /// word is being composed.
+    private func startWatchingEscape() {
+        stopWatchingEscape()
+        let close = close
+        escapeMonitor.token = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            guard event.keyCode == 53, event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty,
+                  let window = event.window, window.canBecomeMain, window.sheets.isEmpty,
+                  (window.firstResponder as? NSTextView)?.hasMarkedText() != true
+            else { return event }
+            close()
+            return nil
+        }
+    }
+
+    private func stopWatchingEscape() {
+        if let token = escapeMonitor.token { NSEvent.removeMonitor(token) }
+        escapeMonitor.token = nil
+    }
+
     private func make(chat: Chat) -> CardAssistant {
         let entry = chat.card.flatMap { store.library.entry(id: $0.entryID) }
         let brief = entry.map { CardBrief(entry: $0, profile: profile, library: store.library) }
@@ -324,4 +350,9 @@ private struct ChatConversation: View {
         assistant = fresh
         if let question, ai.engine.readiness == .ready { fresh.ask(question) }
     }
+}
+
+/// Holds the key monitor between redraws.
+private final class EscapeMonitor {
+    var token: Any?
 }

@@ -59,6 +59,7 @@ func checkChats() {
     check("an unknown origin is a free chat", odd?.origin == .free)
     check("a message of an unknown role is dropped, the others stay",
           odd?.messages.map(\.text) == ["Hi", "Hello"])
+    check("a chat file from before the marks has none", odd?.compactionMarks.isEmpty == true)
     check("a chat of a newer format is refused", (try? decoder.decode(Chat.self, from: file(format: 2))) == nil)
 
     section("A chat: its word")
@@ -576,6 +577,10 @@ func checkChatContinuation() async {
     check("and the summary and the card in its first prompt",
           sum.sessions.count > 1 && sum.sessions[1].prompts.first?.text.contains(AssistantText.summary("SUMMARY")) == true
           && sum.sessions[1].prompts.first?.text.contains(cardText) == true)
+    let mark = summariser.compactionMarks.first
+    check("the place is marked: after the last message before the question, with the tokens saved",
+          summariser.compactionMarks.count == 1 && mark?.afterMessageID == long.messages.last?.id
+          && (mark?.savedTokens ?? 0) > 0 && summariser.compactingAfter == nil)
     await ask(summariser, "And again?")
     check("the next question needs no new summary and no new session", sum.sessions.count == 2 && summariser.compaction?.summary == "SUMMARY")
     await store.flush()
@@ -583,6 +588,11 @@ func checkChatContinuation() async {
     check("on disk: the summary, its message, and every message still there",
           onDisk?.compaction?.summary == "SUMMARY" && onDisk?.compaction?.throughMessageID == plan.throughMessageID
           && onDisk?.messages.count == long.messages.count + 4)
+    check("and the mark is on disk too", onDisk?.compactionMarks.map { [$0.afterMessageID.uuidString, "\($0.savedTokens)"] } == summariser.compactionMarks.map { [$0.afterMessageID.uuidString, "\($0.savedTokens)"] })
+    let reopened = continuing(onDisk, on: FakeAIEngine(), window: small)
+    check("a chat opened again still shows where it was summarised", reopened.compactionMarks.count == 1 && reopened.compactionMarks.first?.afterMessageID == mark?.afterMessageID)
+    reopened.startOver()
+    check("starting over clears the marks", reopened.compactionMarks.isEmpty)
 
     section("Going on: Compact, asked for")
 
@@ -594,6 +604,7 @@ func checkChatContinuation() async {
     compacter.compact()
     check("it is busy at once", compacter.isCompacting && compacter.isBusy)
     await waitUntil { !compacter.isCompacting }
+    check("the manual one is marked after the last message", compacter.compactionMarks.count == 1)
     check("the summary is made and the ring has emptied", compacter.compaction?.summary == "SUM" && compacter.gauge.usedTokens < before)
     check("two turns are too few to do it again", !compacter.canCompact)
     await ask(compacter, "Then?")
@@ -633,8 +644,11 @@ func checkChatContinuation() async {
     stopped.ask("Next?")
     await waitUntil { stopped.isCompacting }
     check("it is summarising", stopped.isCompacting)
+    check("the line stands after the last message before the question",
+          stopped.compactingAfter != nil && stopped.compactingAfter == stopped.messages.dropLast(2).last?.id)
     stopped.stop()
     await waitUntil { !stopped.isBusy }
+    check("stopped: no mark either", stopped.compactionMarks.isEmpty && stopped.compactingAfter == nil)
     check("stopped: no summary, nothing running, no empty answer left",
           stopped.compaction == nil && !stopped.isCompacting && stopped.messages.last?.text != "")
 }

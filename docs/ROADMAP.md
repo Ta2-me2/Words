@@ -4,7 +4,7 @@
 
 ## Статус
 
-Текущий этап: **13a. Чаты: продолжение, компакт и кольцо контекста**.
+Текущий этап: **14a. Память Wordy: данные и запись из чата**.
 
 - [~] Этап 0. Правки импорта для Words EX — закоммичено; ждёт подтверждения пользователя, что ссылка-источник открывает браузер
 - [x] Блок «Мост» — закрыт 05.11.2026 вместе с М5 Words EX
@@ -50,8 +50,8 @@
   - [x] 10. Чат рядом с карточкой
   - [x] 11. Пометка ИИ
   - [x] 12. Чаты: хранилище
-  - [~] 13a. Чаты: продолжение, компакт и кольцо контекста — авто готово; ждёт ручной проверки
-  - [~] 13b. Раздел «Chats» — авто готово; ждёт ручной проверки
+  - [x] 13a. Чаты: продолжение, компакт и кольцо контекста
+  - [x] 13b. Раздел «Chats»
   - [ ] 14a. Память Wordy: данные и запись из чата
   - [ ] 14b. Память Wordy: Settings → Wordy
   - [ ] 15. Действия Wordy: ядро
@@ -686,7 +686,9 @@
 
 **Сделано (11.11.2026, авто).** Набросок кольца принят пользователем (в строке ввода, с первого вопроса, тихая строка после компакта, весь разговор в стекле после смены ИИ). Файлы: `Words/Model/AIEngine.swift` (`AIHistoryEntry`, `makeSession(…history:)`), `ChatContext` (`since`, `answered`, `pending`), `AssistantConversation` (`init(history:)`, сообщение с `id`/`model`), `AssistantText` (`compactedNote`, `compacting`); `Words/AI/TranscriptHistory.swift` (новый, туда же перенесён `FoundationTool`), `AppleEngine`, `LocalModelEngine`, `APIEngine`; `CardAssistant` (`prepare`, `runCompaction`, `compact`, `gauge`, `canCompact`), `ContextRing.swift` (новый), `AssistantViews`, `StudySessionView`. Проверки — `Tests/ChatChecks.swift` (`checkChatHistory`, `checkChatContinuation`), `APIEngineChecks.swift` (`checkAPIHistory`): `Tests/run.sh` зелёный, `xcodebuild` Debug — `BUILD SUCCEEDED`. Решения — DECISIONS пп. 135–138. Окно приложения и настоящие модели агент не запускал.
 
-**Ручная проверка (ждёт).** Лучше с Apple Intelligence (окно 4 096): длинный чат у карточки — кольцо синеет → краснеет, штрих на месте; поповер — числа, совет, Compact → строка «Earlier messages summarised», кольцо опустело, Wordy отвечает с учётом сводки; до автокомпакта — «Summarising earlier messages…», затем ответ; ошибка → «Answer with …» → прежние сообщения видны, новый ИИ помнит разговор; смена модели в Settings при открытом чате карточки — тот же чат; в `Chats/<id>.json` есть `compaction`. Локальная MLX-модель: продолжение с историей через `Transcript` (в тестах не покрыто).
+**Закрыт (11.11.2026), по указанию пользователя после его проверки в приложении.** Вид менялся по замечаниям пользователя: DECISIONS пп. 140–142 (кольцо и карточка контекста, строка сжатия с меткой «saved ~N tokens», чат на страницу). Проверки на метку сжатия, диск и повторное открытие — `Tests/ChatChecks.swift`.
+
+**Ручная проверка (подтверждена, текст оставлен как памятка).** Лучше с Apple Intelligence (окно 4 096): длинный чат у карточки — кольцо синеет → краснеет, штрих на месте; поповер — числа, совет, Compact → строка «Earlier messages summarised», кольцо опустело, Wordy отвечает с учётом сводки; до автокомпакта — «Summarising earlier messages…», затем ответ; ошибка → «Answer with …» → прежние сообщения видны, новый ИИ помнит разговор; смена модели в Settings при открытом чате карточки — тот же чат; в `Chats/<id>.json` есть `compaction`. Локальная MLX-модель: продолжение с историей через `Transcript` (в тестах не покрыто).
 
 ### Этап 13b. Раздел «Chats»
 *Спека: F27, С10.*
@@ -699,7 +701,9 @@
 
 **Сделано (11.11.2026, авто).** По просьбе пользователя — без отдельного наброска. Файлы: `Words/Features/Chats/ChatsView.swift`, `WordyBadge.swift`; `Words/Model/ChatListing.swift` (`ChatOrigin.title`, `Chat.title/preview`, `ChatSearch`, `CardBrief(entry:)`, `CardBrief(remembered:)`, `LearnerBrief(profile:…)`, `Library.wordFacts`, `AnswerTarget`, `Library.put(answer:as:on:)`); `ChatStore.delete`, `LibraryStore.put`; `AppSection.chats`, `Sidebar`, `RootView`; `CardAssistant` (карточка и `entryID` необязательны), `AssistantText.instructions(hasCard:)`; `AssistantPanel.saveAnswer`; `Words/AI/AIAlternatives+Live.swift` (общая логика «Answer with …»). Проверки — `checkChatsSection` в `Tests/ChatChecks.swift`: `Tests/run.sh` зелёный, `xcodebuild` Debug — `BUILD SUCCEEDED`. Окно приложения агент не запускал. Решение — DECISIONS п. 139.
 
-**Ручная проверка (ждёт).** С10 целиком: строка «Chats» в панели; после вопроса у карточки чат появляется в списке; открыть его — прежние сообщения на месте, продолжить вопросом; «New Chat» — свободный разговор; поиск по слову из сообщения; удаление правым щелчком с подтверждением; «To Note» и «To Example» у ответа — в окне «Word» значок Wordy у поля; чат об удалённом слове открывается, кнопок сохранения нет; пустой раздел — большой Wordy.
+**Закрыт (11.11.2026), по указанию пользователя после его проверки в приложении.** Решения по виду — DECISIONS пп. 140–142: чат страницей на всю правую часть, стеклянные карточки чатов, один Wordy, переезжающий из центра в шапку, Esc, прокрутка, метка сжатия.
+
+**Ручная проверка (подтверждена, текст оставлен как памятка).** С10 целиком: строка «Chats» в панели; после вопроса у карточки чат появляется в списке; открыть его — прежние сообщения на месте, продолжить вопросом; «New Chat» — свободный разговор; поиск по слову из сообщения; удаление правым щелчком с подтверждением; «To Note» и «To Example» у ответа — в окне «Word» значок Wordy у поля; чат об удалённом слове открывается, кнопок сохранения нет; пустой раздел — большой Wordy.
 
 ### Этап 14a. Память Wordy: данные и запись из чата
 *Спека: F28, С12, §8.4 «Память Wordy».*
