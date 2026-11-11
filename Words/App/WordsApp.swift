@@ -6,6 +6,7 @@ struct WordsApp: App {
 
     @State private var store = LibraryStore()
     @State private var chats = ChatStore()
+    @State private var memory = MemoryStore()
     @State private var router = Router()
     @State private var settings = AppSettings()
     @State private var clock = AppClock()
@@ -19,6 +20,7 @@ struct WordsApp: App {
             RootView()
                 .environment(store)
                 .environment(chats)
+                .environment(memory)
                 .environment(router)
                 .environment(settings)
                 .environment(clock)
@@ -37,6 +39,8 @@ struct WordsApp: App {
                     // is told that the app is about to go.
                     delegate.store = store
                     delegate.chats = chats
+                    delegate.memory = memory
+                    await memory.load()
                 }
         }
         .windowToolbarStyle(.unified)
@@ -47,7 +51,9 @@ struct WordsApp: App {
 
         Settings {
             SettingsView()
+                .environment(store)
                 .environment(settings)
+                .environment(memory)
                 .environment(installer)
                 .environment(ai)
         }
@@ -65,6 +71,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     var store: LibraryStore?
     var chats: ChatStore?
+    var memory: MemoryStore?
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let store else { return .terminateNow }
@@ -80,6 +87,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 problems += await DictationStore.flushAll()
                 if let chats, await !chats.flush() {
                     problems.append(chats.writeFailure ?? "A conversation with Wordy could not be saved.")
+                }
+                if let memory, await !memory.flush() {
+                    problems.append(memory.writeFailure ?? "What Wordy remembers could not be saved.")
                 }
 
                 if problems.isEmpty {

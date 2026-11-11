@@ -32,8 +32,8 @@ final class FakeAIEngine: AIEngine {
 
     var prompts: [AIPrompt] { sessions.flatMap(\.prompts) }
 
-    init(_ id: String = "fake", name: String = "Fake", capabilities: AICapabilities = []) {
-        choice = .local(id)
+    init(_ id: String = "fake", name: String = "Fake", capabilities: AICapabilities = [], choice: AIEngineChoice? = nil) {
+        self.choice = choice ?? .local(id)
         self.name = name
         self.capabilities = capabilities
     }

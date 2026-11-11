@@ -25,7 +25,7 @@ swiftc -swift-version 6 -default-isolation MainActor -O \
   SchedulerChecks.swift QueueChecks.swift PromptChecks.swift AssistantChecks.swift PracticeOptionChecks.swift StreakChecks.swift LimitChecks.swift LibraryChecks.swift \
   DeckChecks.swift InsightsChecks.swift ActivityLayoutChecks.swift ImportChecks.swift PracticeChecks.swift \
   SessionChecks.swift EndlessChecks.swift AudioChecks.swift AssociationChecks.swift AnkiChecks.swift GameChecks.swift \
-  PersistenceChecks.swift SavingChecks.swift StoreChecks.swift InboxChecks.swift RemovalChecks.swift ExchangeChecks.swift EntryFieldChecks.swift AIMarkChecks.swift BridgeChecks.swift BrowserConnectionChecks.swift DictationChecks.swift SentenceChecks.swift RetentionChecks.swift LanguageChecks.swift GreetingChecks.swift SameLanguageChecks.swift AIChecks.swift ModelCatalogChecks.swift ModelDownloadChecks.swift APIFormatChecks.swift APIEngineChecks.swift FakeAPI.swift FakeAIEngine.swift WordyChecks.swift CardChatChecks.swift ChatChecks.swift main.swift \
+  PersistenceChecks.swift SavingChecks.swift StoreChecks.swift InboxChecks.swift RemovalChecks.swift ExchangeChecks.swift EntryFieldChecks.swift AIMarkChecks.swift BridgeChecks.swift BrowserConnectionChecks.swift DictationChecks.swift SentenceChecks.swift RetentionChecks.swift LanguageChecks.swift GreetingChecks.swift SameLanguageChecks.swift AIChecks.swift ModelCatalogChecks.swift ModelDownloadChecks.swift APIFormatChecks.swift APIEngineChecks.swift FakeAPI.swift FakeAIEngine.swift WordyChecks.swift CardChatChecks.swift ChatChecks.swift MemoryChecks.swift main.swift \
   -o "$BUILD/modelchecks"
 
 "$BUILD/modelchecks"

@@ -4,7 +4,7 @@
 
 ## Статус
 
-Текущий этап: **14a. Память Wordy: данные и запись из чата**.
+Текущий этап: **15. Действия Wordy: ядро**.
 
 - [~] Этап 0. Правки импорта для Words EX — закоммичено; ждёт подтверждения пользователя, что ссылка-источник открывает браузер
 - [x] Блок «Мост» — закрыт 05.11.2026 вместе с М5 Words EX
@@ -52,8 +52,8 @@
   - [x] 12. Чаты: хранилище
   - [x] 13a. Чаты: продолжение, компакт и кольцо контекста
   - [x] 13b. Раздел «Chats»
-  - [ ] 14a. Память Wordy: данные и запись из чата
-  - [ ] 14b. Память Wordy: Settings → Wordy
+  - [x] 14a. Память Wordy: данные и запись из чата
+  - [x] 14b. Память Wordy: Settings → Wordy
   - [ ] 15. Действия Wordy: ядро
   - [ ] 16a. Действия Wordy: чтение и запуск
   - [ ] 16b. Действия Wordy: Apply и Undo
@@ -714,6 +714,10 @@
 
 **Проверка:** авто + вручную.
 
+**Сделано (11.11.2026, авто).** Решения пользователя: факты ищет отдельный короткий запрос к той же модели, Apple Intelligence память читает, но не пишет; строка «Wordy remembered something about you» над ответом (в стиле строки сжатия, по нажатию — правка и Forget). Файлы: `Words/Model/WordyMemory.swift`, `LearnerTrends.swift`, `MemoryText.swift`, `Chat.swift` (`MemoryMark`, `memoryMarks`); `Words/Persistence/MemoryStore.swift`, `LibraryLocation` (`Wordy/Memory.json`); `CardAssistant` (память в инструкциях, запись после ответа, пересоздание сессии при смене `revision`), `AssistantViews` (`RememberedRow`), `StudySessionView`, `ChatsView`, `WordsApp` (загрузка и запись при выходе), временный выключатель в Settings → AI Companion (переедет в 14b). Проверки — `Tests/MemoryChecks.swift`: `Tests/run.sh` зелёный, `xcodebuild` Debug — `BUILD SUCCEEDED`. Окно приложения и настоящие модели агент не запускал. Решения — DECISIONS пп. 143–144.
+
+**Закрыт (11.11.2026), ручная проверка подтверждена пользователем.** Памятка проверки: с локальной моделью или API: в чате у карточки «люблю короткие ответы» — над ответом строка «Wordy remembered something about you», по нажатию текст, Save и Forget; в новом чате ответы короче; `Wordy/Memory.json` на месте; выключатель в Settings → AI Companion останавливает запись; на Apple Intelligence строки нет.
+
 ### Этап 14b. Память Wordy: Settings → Wordy
 *Спека: F28, С12.*
 
@@ -722,6 +726,10 @@
 **Готово, когда:** вручную: правка и удаление видны в следующем ответе Wordy; выключатель останавливает запись. Проверки: «забыть всё» оставляет пустой файл, библиотека не тронута.
 
 **Проверка:** вручную.
+
+**Сделано (11.11.2026, авто).** Набросок принят пользователем как есть (DECISIONS п. 145). Файлы: `Words/Features/Wordy/WordySettings.swift` (вкладка «Wordy»: выключатель, General с «Add a fact…», раздел на профиль, «Languages no longer in your library», «Forget everything…» с подтверждением), `Words/Features/Companion/SettingsView.swift` (вкладка, выключатель убран из «AI Companion»), `WordsApp` (библиотека в окружении Settings). Проверки — `checkForgetEverything` в `Tests/MemoryChecks.swift`: «забыть всё» оставляет читаемый пустой файл, `Library.json` и чаты не тронуты, забытый факт не попадает в следующую сессию. `Tests/run.sh` зелёный, `xcodebuild` Debug — `BUILD SUCCEEDED`. Окно приложения агент не запускал.
+
+**Закрыт (11.11.2026), ручная проверка подтверждена пользователем.** Памятка проверки: Settings → Wordy: правка факта (Return или уход из поля) видна в следующем ответе Wordy; корзина убирает факт, он больше не влияет на ответы; «Forget everything…» → подтверждение → список пуст, слова и чаты на месте; выключатель — списки затемнены, в чате строка «remembered» не появляется; «Add a fact…» добавляет общий факт «Added by you».
 
 ### Этап 15. Действия Wordy: ядро
 *Спека: F29, §8.5 «Действия Wordy», §8.6 п. 6, §8.7 п. 9.*

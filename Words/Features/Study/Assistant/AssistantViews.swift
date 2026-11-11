@@ -183,6 +183,13 @@ struct AssistantPanel: View {
                     }
 
                     ForEach(assistant.messages) { message in
+                        // What Wordy wrote down about the learner while
+                        // answering, above the answer.
+                        ForEach(assistant.memoryMarks.filter { $0.beforeMessageID == message.id }, id: \.factID) { mark in
+                            if let fact = assistant.fact(for: mark) {
+                                RememberedRow(assistant: assistant, mark: mark, fact: fact)
+                            }
+                        }
                         bubble(message)
                             .id(message.id)
                         // The place where the context was summarised, for good.
@@ -515,6 +522,60 @@ private struct PanelSurface: ViewModifier {
             content
         } else {
             content.glassEffect(.regular, in: .rect(cornerRadius: 22, style: .continuous))
+        }
+    }
+}
+
+
+/// "Wordy remembered something about you": a quiet line above the answer; a
+/// click shows the fact and lets the learner correct or take it back.
+private struct RememberedRow: View {
+    let assistant: CardAssistant
+    let mark: MemoryMark
+    let fact: MemoryFact
+
+    @State private var isOpen = false
+    @State private var text = ""
+
+    var body: some View {
+        Button {
+            text = fact.text
+            isOpen = true
+        } label: {
+            HStack(spacing: 8) {
+                Rectangle().fill(Palette.subtleFill).frame(height: 1)
+                Label("Wordy remembered something about you", systemImage: "brain.head.profile")
+                    .font(.caption)
+                    .foregroundStyle(Palette.secondaryText)
+                    .fixedSize()
+                Rectangle().fill(Palette.subtleFill).frame(height: 1)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .popover(isPresented: $isOpen, arrowEdge: .bottom) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Wordy remembered")
+                    .font(.headline)
+                TextField("Fact", text: $text, axis: .vertical)
+                    .textFieldStyle(.roundedBorder)
+                    .lineLimit(1...5)
+                    .frame(width: 280)
+                HStack {
+                    Button("Forget", role: .destructive) {
+                        isOpen = false
+                        assistant.forget(mark)
+                    }
+                    Spacer()
+                    Button("Save") {
+                        isOpen = false
+                        assistant.edit(mark, text: text)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(WordyMemory.tidy(text).isEmpty || WordyMemory.tidy(text) == fact.text)
+                }
+            }
+            .padding(14)
         }
     }
 }

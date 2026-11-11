@@ -91,6 +91,14 @@ nonisolated struct CompactionMark: Codable, Hashable, Sendable {
     var date: Date
 }
 
+/// A line in a chat saying Wordy wrote a fact down; it stands above the
+/// answer that gave rise to it (DECISIONS п. 143).
+nonisolated struct MemoryMark: Codable, Hashable, Sendable {
+    var beforeMessageID: UUID
+    var factID: UUID
+    var date: Date
+}
+
 nonisolated enum ChatCardStatus: Equatable, Sendable {
     case none, present, deleted
 }
@@ -114,6 +122,7 @@ nonisolated struct Chat: Codable, Identifiable, Sendable {
     var compaction: ChatCompaction?
     /// Every compaction the chat has had, in order.
     var compactionMarks: [CompactionMark] = []
+    var memoryMarks: [MemoryMark] = []
 
     init(
         id: UUID = UUID(),
@@ -127,7 +136,8 @@ nonisolated struct Chat: Codable, Identifiable, Sendable {
         updatedAt: Date = .now,
         messages: [ChatMessage] = [],
         compaction: ChatCompaction? = nil,
-        compactionMarks: [CompactionMark] = []
+        compactionMarks: [CompactionMark] = [],
+        memoryMarks: [MemoryMark] = []
     ) {
         self.id = id
         self.origin = origin
@@ -141,11 +151,12 @@ nonisolated struct Chat: Codable, Identifiable, Sendable {
         self.messages = messages
         self.compaction = compaction
         self.compactionMarks = compactionMarks
+        self.memoryMarks = memoryMarks
     }
 
     private enum CodingKeys: String, CodingKey {
         case format, id, origin, profileID, learningCode, nativeCode, card, model
-        case createdAt, updatedAt, messages, compaction, compactionMarks
+        case createdAt, updatedAt, messages, compaction, compactionMarks, memoryMarks
     }
 
     init(from decoder: any Decoder) throws {
@@ -172,6 +183,7 @@ nonisolated struct Chat: Codable, Identifiable, Sendable {
         messages = try container.decodeDroppingUnknown([ChatMessage].self, forKey: .messages) ?? []
         compaction = try container.decodeIfPresent(ChatCompaction.self, forKey: .compaction)
         compactionMarks = try container.decodeIfPresent([CompactionMark].self, forKey: .compactionMarks) ?? []
+        memoryMarks = try container.decodeIfPresent([MemoryMark].self, forKey: .memoryMarks) ?? []
     }
 
     /// A new, empty conversation about a card.
@@ -202,6 +214,7 @@ nonisolated struct Chat: Codable, Identifiable, Sendable {
         again.model = nil
         again.compaction = nil
         again.compactionMarks = []
+        again.memoryMarks = []
         again.createdAt = now
         again.updatedAt = now
         return again

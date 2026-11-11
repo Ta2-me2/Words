@@ -14,6 +14,7 @@ struct StudySessionView: View {
     @Environment(AppClock.self) private var clock
     @Environment(AIHub.self) private var ai
     @Environment(ChatStore.self) private var chats
+    @Environment(MemoryStore.self) private var memory
     @Environment(CompanionInstaller.self) private var installer
     @Environment(AppSettings.self) private var settings
     private let speaker = Speaker.shared
@@ -488,7 +489,10 @@ struct StudySessionView: View {
                 word: entry.displayTerm(in: profile),
                 meaning: entry.meaning
             ),
-            chats: chats
+            chats: chats,
+            memory: memory,
+            profileID: profile.id,
+            trends: LearnerTrends.make(library: store.library, profile: profile, asOf: clock.now)
         )
     }
 

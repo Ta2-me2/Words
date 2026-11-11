@@ -235,6 +235,7 @@ private struct ChatConversation: View {
 
     @Environment(LibraryStore.self) private var store
     @Environment(ChatStore.self) private var chats
+    @Environment(MemoryStore.self) private var memory
     @Environment(AIHub.self) private var ai
     @Environment(AppClock.self) private var clock
     @Environment(CompanionInstaller.self) private var installer
@@ -337,7 +338,10 @@ private struct ChatConversation: View {
             languageCodes: [profile.learningCode, profile.nativeCode],
             engine: ai.engine,
             chat: chat,
-            chats: chats
+            chats: chats,
+            memory: memory,
+            profileID: profile.id,
+            trends: LearnerTrends.make(library: store.library, profile: profile, asOf: clock.now)
         )
     }
 

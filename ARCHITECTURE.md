@@ -706,6 +706,38 @@ deleted word, from what the chat remembers. A chat with no card is a free chat
 `Library.put(answer:as:on:)` puts an answer on the card's note or example and keeps
 the AI mark honest.
 
+### Wordy's memory
+
+What Wordy remembers about the learner is one file, `Wordy/Memory.json`
+(`WordyMemory` in `Model`; format 1). It holds the `isOn` switch and a list of
+`MemoryFact`s: a one-line text of at most 200 characters, a section (general, or
+the id of a language profile), a source (`chat`, `introduction`, `learner`), the
+chat it came from and a date. A section keeps at most 40 facts, the oldest going
+first, and a duplicate (case and accents ignored) is not written. `MemoryStore`
+(`Persistence`) is its only writer: it writes through `AtomicFile`, one write after
+another, waits for them at quit, and refuses changes before `load()` has run. A file
+it cannot read, or one of a newer format, is renamed `Memory-unreadable-<date>.json`
+and memory starts empty. Every change raises `revision`.
+
+`CardAssistant` builds its instructions from the base text plus
+`MemoryText.block`: the facts the profile may see (its own and the general ones,
+newest first) and `LearnerTrends` (hard words, minutes and days of the last week,
+the usual time of day, all worked out from `Library.reviews` when the chat opens
+and never stored), cut to a budget of `min(800, window / 8)` tokens. With memory
+off, the block is empty. A session remembers the `revision` it was made with; when
+the memory has changed since, the next question starts a new session from the same
+history. After an answer (never an error, never on Apple Intelligence) the
+assistant asks the same model, in a session of its own, for at most one lasting
+fact in a fixed one-line form (`MemoryText.parse`); a fact found is remembered and
+a `MemoryMark` is added to the chat, shown as a quiet line above the answer where
+the learner can edit or forget the fact. A new question puts the reading in
+progress aside.
+
+Settings › Wordy (`Features/Wordy/WordySettings.swift`) lists every fact by section
+(general, each profile that has facts, languages no longer in the library) and edits,
+removes, adds or forgets them all through `MemoryStore`; "forget everything" clears
+`Memory.json`'s facts only.
+
 ### Anki
 
 Anki decks have no fixed shape: each author decides what the fields are and how

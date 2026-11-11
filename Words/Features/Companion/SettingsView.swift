@@ -12,6 +12,9 @@ struct SettingsView: View {
             Tab("General", systemImage: "gearshape") {
                 GeneralSettings()
             }
+            Tab("Wordy", systemImage: "brain.head.profile") {
+                WordySettings()
+            }
             Tab("AI Companion", systemImage: "sparkles") {
                 CompanionSettings()
             }

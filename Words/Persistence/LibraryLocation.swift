@@ -57,6 +57,10 @@ nonisolated enum LibraryLocation {
 
     static let failedFolder = "Failed"
 
+    /// What Wordy remembers about the learner: `Wordy/Memory.json`.
+    static let wordyFolder = "Wordy"
+    static let memoryFilename = "Memory.json"
+
     /// `~/Library/Application Support/Words/Inbox`
     static var inboxURL: URL {
         folder.appending(path: inboxFolder, directoryHint: .isDirectory)

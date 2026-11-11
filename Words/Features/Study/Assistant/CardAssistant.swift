@@ -53,7 +53,15 @@ final class CardAssistant {
     private(set) var chatRecord: Chat?
     @ObservationIgnored private let chats: ChatStore?
     @ObservationIgnored private let window: ContextWindow
-    @ObservationIgnored private let instructions: String
+    @ObservationIgnored private let baseInstructions: String
+    @ObservationIgnored private let memory: MemoryStore?
+    @ObservationIgnored private let profileID: UUID?
+    @ObservationIgnored private let trends: LearnerTrends?
+    /// The memory's `revision` the current session was made with.
+    @ObservationIgnored private var toldRevision: Int?
+    @ObservationIgnored private var memoryTask: Task<Void, Never>?
+    /// The lines in the chat saying Wordy wrote a fact down.
+    private(set) var memoryMarks: [MemoryMark]
     @ObservationIgnored private let searches: Bool
     /// What the next new session's first prompt says about what was left out.
     @ObservationIgnored private var nextSummary: String?
@@ -89,8 +97,15 @@ final class CardAssistant {
         engine: any AIEngine,
         chat: Chat? = nil,
         chats: ChatStore? = nil,
-        contextWindow: ContextWindow? = nil
+        contextWindow: ContextWindow? = nil,
+        memory: MemoryStore? = nil,
+        profileID: UUID? = nil,
+        trends: LearnerTrends? = nil
     ) {
+        self.memory = memory
+        self.profileID = profileID
+        self.trends = trends
+        self.memoryMarks = chat?.memoryMarks ?? []
         self.chatRecord = chat
         self.conversation = AssistantConversation(history: chat?.messages ?? [])
         self.compaction = chat?.compaction
@@ -104,7 +119,7 @@ final class CardAssistant {
         // library's facts itself.
         let searches = engine.isCloud && engine.capabilities.contains(.toolCalling)
         self.searches = searches
-        self.instructions = AssistantText.instructions(for: learner, canSearchLibrary: searches, hasCard: card != nil)
+        self.baseInstructions = AssistantText.instructions(for: learner, canSearchLibrary: searches, hasCard: card != nil)
         self.entryID = entryID
         let preferred = Locale.preferredLanguages.compactMap { Locale(identifier: $0).language.languageCode?.identifier }
         self.expectedLanguages = Set(preferred + languageCodes + ["en"])
@@ -122,6 +137,17 @@ final class CardAssistant {
     }
 
     var readiness: AIReadiness { engine.readiness }
+
+    /// The instructions, with what Wordy remembers when memory is on
+    /// (DECISIONS пп. 143–144).
+    private var instructions: String {
+        guard let memory, memory.memory.isOn,
+              let block = MemoryText.block(
+                facts: memory.facts(for: profileID), trends: trends,
+                budgetTokens: MemoryText.budget(for: window))
+        else { return baseInstructions }
+        return baseInstructions + "\n\n" + block
+    }
 
     /// What Wordy shows for this conversation.
     var wordyLayer: WordyLayer {
@@ -205,24 +231,29 @@ final class CardAssistant {
 
         failure = nil
         compactionProblem = nil
+        memoryTask?.cancel()
         // The question is on disk before the answer arrives.
         record()
         task = Task { [weak self] in
             await self?.answer(text, turn: turn, retrying: true)
             self?.conversation.finish(turn: turn)
             self?.record()
+            self?.listen(to: text)
         }
     }
 
     func stop() {
         task?.cancel()
         compactTask?.cancel()
+        memoryTask?.cancel()
     }
 
     /// Forgets the conversation; the card stays.
     func startOver() {
         task?.cancel()
         compactTask?.cancel()
+        memoryTask?.cancel()
+        memoryMarks = []
         compaction = nil
         compactionMarks = []
         compactingAfter = nil
@@ -249,6 +280,7 @@ final class CardAssistant {
         chat.messages = all
         chat.compaction = compaction
         chat.compactionMarks = compactionMarks
+        chat.memoryMarks = memoryMarks
         chat.updatedAt = .now
         chat.model = ChatModel(choice: engine.choice.stored, name: engine.name)
         chatRecord = chat
@@ -265,6 +297,62 @@ final class CardAssistant {
         ContextRequest(
             instructions: instructions, card: card.map(AssistantText.card), summary: compaction?.summary,
             history: history, question: question, hasPicture: picture != nil && isFirstPrompt)
+    }
+
+    // MARK: - Memory
+
+    private var writesMemory: Bool {
+        // Apple's model is too weak to be trusted with what to remember
+        // (DECISIONS п. 143): it reads the memory and never writes it.
+        memory?.memory.isOn == true && engine.choice != .apple
+    }
+
+    /// After an answer, asks the model, apart from the conversation, whether
+    /// the learner said something worth remembering.
+    private func listen(to question: String) {
+        guard writesMemory, let memory, failure == nil,
+              let answer = finishedMessages.last, answer.role == .wordy,
+              !answer.isProblem, !answer.text.isEmpty
+        else { return }
+        let worker = engine.makeSession(
+            instructions: MemoryText.extractionInstructions(learning: learner.learning),
+            tools: [], history: [])
+        let request = MemoryText.extractionRequest(
+            question: question, answer: answer.text,
+            known: memory.facts(for: profileID).map(\.text))
+        memoryTask = Task { [weak self] in
+            guard let reply = try? await worker.respond(
+                AIPrompt(text: request), options: AIOptions(temperature: 0, maximumTokens: 60))
+            else { return }
+            guard let self, !Task.isCancelled, let found = MemoryText.parse(reply) else { return }
+            if !found.isGeneral && profileID == nil { return }
+            guard let fact = memory.remember(
+                found.text, profileID: found.isGeneral ? nil : profileID,
+                source: .chat, chatID: chatRecord?.id)
+            else { return }
+            memoryMarks.append(MemoryMark(beforeMessageID: answer.id, factID: fact.id, date: .now))
+            // The model has just heard it; the next question needs no new session.
+            if toldRevision == memory.revision - 1 { toldRevision = memory.revision }
+            record()
+        }
+    }
+
+    func fact(for mark: MemoryMark) -> MemoryFact? {
+        memory?.memory.facts.first { $0.id == mark.factID }
+    }
+
+    /// Takes the fact back.
+    func forget(_ mark: MemoryMark) {
+        memory?.forget(id: mark.factID)
+        memoryMarks.removeAll { $0.factID == mark.factID }
+        if toldRevision == (memory?.revision ?? 0) - 1 { toldRevision = memory?.revision }
+        record()
+    }
+
+    /// The learner's own words for the fact; the model hears them with the
+    /// next question.
+    func edit(_ mark: MemoryMark, text: String) {
+        memory?.edit(id: mark.factID, text: text)
     }
 
     // MARK: - Answering
@@ -288,6 +376,13 @@ final class CardAssistant {
                 request.history = ChatContext.pending(messages: before, compaction: compaction)
             }
             // The session that was there holds the overfull context.
+            session = nil
+            toldCard = nil
+            toldFree = false
+        }
+        if session != nil, memory?.revision != toldRevision {
+            // What Wordy remembers has changed: the session is made again,
+            // from the same conversation, with the new instructions.
             session = nil
             toldCard = nil
             toldFree = false
@@ -434,6 +529,7 @@ final class CardAssistant {
     }
 
     private func makeSession(history: [ChatMessage]) -> any AISession {
+        toldRevision = memory?.revision
         let made = engine.makeSession(
             instructions: instructions,
             tools: searches ? [Self.librarySearch(in: library, current: card?.word ?? "")] : [],
