@@ -111,11 +111,17 @@ struct WordEditor: View {
                 }
 
                 Section {
-                    TextField("Example", text: $example, prompt: Text("Optional"), axis: .vertical)
-                        .lineLimit(1...3)
+                    HStack {
+                        TextField("Example", text: $example, prompt: Text("Optional"), axis: .vertical)
+                            .lineLimit(1...3)
+                        if showsMark(.example) { WordyMark(fields: [.example]) }
+                    }
 
-                    TextField("Translation", text: $exampleTranslation, prompt: Text("Optional"), axis: .vertical)
-                        .lineLimit(1...3)
+                    HStack {
+                        TextField("Translation", text: $exampleTranslation, prompt: Text("Optional"), axis: .vertical)
+                            .lineLimit(1...3)
+                        if showsMark(.exampleTranslation) { WordyMark(fields: [.exampleTranslation]) }
+                    }
 
                     TextField("Note", text: $note, prompt: Text("Optional"), axis: .vertical)
                         .lineLimit(1...3)
@@ -158,6 +164,14 @@ struct WordEditor: View {
     private var genderChoices: [Gender?] {
         let choices: [Gender?] = [nil] + LanguageGenders.genders(for: profile.learningCode).map { $0 }
         return LanguageCatalog.isRightToLeft(profile.learningCode) ? choices.reversed() : choices
+    }
+
+    /// Whether the field still says what Wordy wrote in it: the mark goes the
+    /// moment the learner starts changing it.
+    private func showsMark(_ field: EntryField) -> Bool {
+        let current = field == .example ? example : exampleTranslation
+        return entry.isAIWritten(field)
+            && current.trimmingCharacters(in: .whitespacesAndNewlines) == entry.text(of: field)
     }
 
     private var decks: [Deck] {

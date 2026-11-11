@@ -342,6 +342,20 @@ can make the label the thing you click. Only `http` and `https` are offered as
 links: the package it arrived in was written by another program, and a
 `file:///` behind a friendly label is the oldest trick there is.
 
+A third field, `aiFields` (library format 5), says which text fields Wordy wrote
+and nobody has changed since: `example` and `exampleTranslation` today. It is
+read through plain strings and forgiven if it is anything but a list, so a mark
+a later version invents never refuses the file, and it is written only when
+there is something to say. Code outside `Entry` reads and sets it as the set
+`aiWritten`, which drops repeats and fields with nothing in them. The rule is
+per field (`AIMark.kept`): an example Wordy wrote is marked only if the text
+that is saved is still, spaces aside, the text Wordy wrote, and
+`Library.editEntry` takes the mark off any field whose text a hand changed. The
+mark travels in a `.wordspack` (format stays 1) and with the example a package
+fills into a word. It is drawn by `WordyMark`, a still `WordyView`, beside the
+example and translation in the word editor and nowhere else: the card and the
+Library table stay clean.
+
 `EndlessDeck` is the order of an endless sitting, and the one place in the app
 where chance decides anything. It is a value with an injectable generator, so
 the checks below can assert what a distribution does rather than hoping.

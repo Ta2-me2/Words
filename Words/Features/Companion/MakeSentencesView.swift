@@ -232,7 +232,7 @@ struct MakeSentencesView: View {
     private func save() {
         let keeping = maker.usable
         for line in keeping {
-            store.setExample(line.sentence, translation: line.translation, for: line.id)
+            store.setExample(line.sentence, translation: line.translation, for: line.id, aiWritten: line.aiWritten)
         }
         saved = keeping.count
     }

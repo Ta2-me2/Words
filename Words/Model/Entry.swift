@@ -78,6 +78,11 @@ nonisolated struct Entry: Identifiable, Codable, Hashable, Sendable {
     /// A picture the learner drew for it, if they drew one.
     var association: Association?
 
+    /// The fields Wordy wrote and nobody has touched since (F30), in the order
+    /// of `EntryField.allCases`. Absent is the ordinary case and writes no key.
+    /// Set it only through `aiWritten`, which keeps the list honest.
+    private(set) var aiFields: [EntryField]?
+
     var createdAt: Date
     var updatedAt: Date
 
@@ -103,7 +108,8 @@ nonisolated struct Entry: Identifiable, Codable, Hashable, Sendable {
         updatedAt: Date = .now,
         cards: [Card] = [Card()],
         kind: EntryKind? = nil,
-        source: EntrySource? = nil
+        source: EntrySource? = nil,
+        aiWritten: Set<EntryField> = []
     ) {
         self.id = id
         self.profileID = profileID
@@ -124,6 +130,8 @@ nonisolated struct Entry: Identifiable, Codable, Hashable, Sendable {
         self.createdAt = createdAt
         self.updatedAt = updatedAt
         self.cards = cards
+        self.aiFields = nil
+        self.aiWritten = aiWritten
     }
 
     init(from decoder: any Decoder) throws {
@@ -152,7 +160,39 @@ nonisolated struct Entry: Identifiable, Codable, Hashable, Sendable {
         // A word with no card could never be studied, and would sit in the list
         // as something the app quietly refuses to teach.
         cards = stored.isEmpty ? [Card()] : stored
+        // Read through plain strings, and forgiven if it is not even a list:
+        // a mark this version cannot read must not make the word unreadable.
+        aiFields = nil
+        let raw = (try? container.decodeIfPresent([String].self, forKey: .aiFields)) ?? nil
+        aiWritten = Set((raw ?? []).compactMap(EntryField.init(rawValue:)))
     }
+
+    /// The fields Wordy wrote that still say what it wrote. Setting it drops
+    /// duplicates and fields with nothing in them.
+    var aiWritten: Set<EntryField> {
+        get { Set(aiFields ?? []) }
+        set {
+            let kept = EntryField.allCases.filter {
+                newValue.contains($0) && !text(of: $0).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            }
+            aiFields = kept.isEmpty ? nil : kept
+        }
+    }
+
+    /// A field's value as text; a gender is its raw value, nothing is "".
+    func text(of field: EntryField) -> String {
+        switch field {
+        case .term: term
+        case .meaning: meaning
+        case .gender: gender?.rawValue ?? ""
+        case .transcription: transcription
+        case .example: example
+        case .exampleTranslation: exampleTranslation
+        case .note: note
+        }
+    }
+
+    func isAIWritten(_ field: EntryField) -> Bool { aiWritten.contains(field) }
 
     /// How this word can be heard, given what the language has to read it with.
     func audioAvailability(hasVoice: Bool) -> AudioAvailability {

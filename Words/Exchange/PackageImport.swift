@@ -33,6 +33,9 @@ nonisolated enum PackageImport {
         var example: String?
         var exampleTranslation: String?
 
+        /// Moves with the example, like the translation.
+        var aiWritten: Set<EntryField> = []
+
         /// Only where the sentence on the card is the sentence the clip says.
         var exampleAudio: AudioClip?
 
@@ -289,6 +292,7 @@ nonisolated enum PackageImport {
         if own.isEmpty, !offered.isEmpty {
             update.example = packaged.example
             update.exampleTranslation = packaged.exampleTranslation
+            update.aiWritten = packaged.aiWritten.intersection([.example, .exampleTranslation])
         }
 
         // The voice has to be saying the sentence the card shows — the one it

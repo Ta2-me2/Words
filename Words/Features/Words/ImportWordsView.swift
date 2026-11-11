@@ -34,6 +34,9 @@ struct ImportWordsView: View {
     private struct Written {
         var sentence: String
         var translation: String
+        /// What the model wrote, to tell an edit from an untouched answer.
+        let wordySentence: String
+        let wordyTranslation: String
     }
 
     var body: some View {
@@ -238,7 +241,7 @@ struct ImportWordsView: View {
                     showsTitle: false,
                     writer: writer,
                     filled: { sentence, translation in
-                        written[key] = Written(sentence: sentence, translation: translation)
+                        written[key] = Written(sentence: sentence, translation: translation, wordySentence: sentence, wordyTranslation: translation)
                     }
                 )
                 if let refusal = writer.refusal(for: key) {
@@ -337,6 +340,10 @@ struct ImportWordsView: View {
             var word = word
             word.example = written.sentence
             word.exampleTranslation = written.translation
+            word.aiWritten = AIMark.kept(
+                written: [.example: written.wordySentence, .exampleTranslation: written.wordyTranslation],
+                saved: [.example: word.example, .exampleTranslation: word.exampleTranslation]
+            )
             return word
         }
     }

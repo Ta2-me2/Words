@@ -25,9 +25,19 @@ final class SentenceMaker {
         let meaning: String
         var sentence = ""
         var translation = ""
+        /// What the model wrote, kept apart from what is in the fields now so
+        /// that an edit before saving can be told from an untouched answer.
+        var wordySentence = ""
+        var wordyTranslation = ""
         var state: State = .waiting
         /// Whether it will be written to the library.
         var isKept = true
+
+        /// The fields still saying what Wordy wrote (F30).
+        var aiWritten: Set<EntryField> {
+            AIMark.kept(written: [.example: wordySentence, .exampleTranslation: wordyTranslation],
+                        saved: [.example: sentence, .exampleTranslation: translation])
+        }
 
         enum State: Equatable {
             case waiting
@@ -200,6 +210,8 @@ final class SentenceMaker {
         guard let index = lines.firstIndex(where: { $0.id == id }) else { return }
         lines[index].sentence = sentence
         lines[index].translation = translation
+        lines[index].wordySentence = sentence
+        lines[index].wordyTranslation = translation
         lines[index].state = .done
     }
 

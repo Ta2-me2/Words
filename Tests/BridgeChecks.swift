@@ -60,6 +60,9 @@ func checkBridge() {
     heist.deckID = heat.id
     var word = Entry(profileID: english.id, term: "ajar", meaning: "приоткрытый")
     word.deckID = series.id
+    // A library of format 5 may carry marks of Wordy; the broker reads past them.
+    word.example = "The door was ajar."
+    word.aiWritten = [.example]
     var phrase = Entry(profileID: english.id, term: "Which one is it?", meaning: "Какой именно?")
     phrase.kind = .phrase
     library.entries = [
@@ -70,6 +73,9 @@ func checkBridge() {
     let encoder = JSONEncoder()
     encoder.dateEncodingStrategy = .iso8601
     try! encoder.encode(library).write(to: folder.appending(path: "Library.json"))
+    check("the bridge is checked on a library of format 5", library.formatVersion == 5)
+    check("which carries aiFields",
+          (try? String(contentsOf: folder.appending(path: "Library.json"), encoding: .utf8))?.contains("aiFields") == true)
 
     // MARK: hello
     let hello = ask(#"{"v":1,"id":"h1","op":"hello"}"#)

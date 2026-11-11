@@ -362,7 +362,8 @@ final class LibraryStore {
         transcription: String = "",
         example: String = "",
         exampleTranslation: String = "",
-        note: String = ""
+        note: String = "",
+        aiWritten: Set<EntryField> = []
     ) -> Entry? {
         let term = term.trimmingCharacters(in: .whitespacesAndNewlines)
         let meaning = meaning.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -377,7 +378,8 @@ final class LibraryStore {
             transcription: transcription.trimmingCharacters(in: .whitespacesAndNewlines),
             example: example.trimmingCharacters(in: .whitespacesAndNewlines),
             exampleTranslation: exampleTranslation.trimmingCharacters(in: .whitespacesAndNewlines),
-            note: note.trimmingCharacters(in: .whitespacesAndNewlines)
+            note: note.trimmingCharacters(in: .whitespacesAndNewlines),
+            aiWritten: aiWritten
         )
         update { $0.upsert(entry) }
         return entry
@@ -402,7 +404,8 @@ final class LibraryStore {
                 transcription: word.transcription,
                 example: word.example,
                 exampleTranslation: word.exampleTranslation,
-                note: word.note
+                note: word.note,
+                aiWritten: word.aiWritten
             )
         }
 
@@ -445,13 +448,16 @@ final class LibraryStore {
     /// Its own method rather than a trip through `editEntry`, because the one
     /// thing writing examples in bulk must not do is touch the rest of a word
     /// a learner spent a year on.
-    func setExample(_ sentence: String, translation: String, for entryID: UUID) {
+    func setExample(_ sentence: String, translation: String, for entryID: UUID, aiWritten: Set<EntryField> = []) {
         let sentence = sentence.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !sentence.isEmpty else { return }
         update { library in
             guard let index = library.entries.firstIndex(where: { $0.id == entryID }) else { return }
             library.entries[index].example = sentence
             library.entries[index].exampleTranslation = translation.trimmingCharacters(in: .whitespacesAndNewlines)
+            let pair: Set<EntryField> = [.example, .exampleTranslation]
+            library.entries[index].aiWritten = library.entries[index].aiWritten
+                .subtracting(pair).union(aiWritten.intersection(pair))
             library.entries[index].updatedAt = .now
         }
     }
@@ -695,6 +701,8 @@ final class LibraryStore {
            entry.example.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             entry.example = example
             entry.exampleTranslation = change.exampleTranslation ?? ""
+            let pair: Set<EntryField> = [.example, .exampleTranslation]
+            entry.aiWritten = entry.aiWritten.subtracting(pair).union(change.aiWritten.intersection(pair))
             changed = true
             tookSomething = true
         }

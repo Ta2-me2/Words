@@ -56,6 +56,10 @@ struct WordCardEditor: View {
     /// real one, and is never written anywhere.
     @State private var draftID = UUID()
 
+    /// What Wordy wrote into the example and its translation, so the mark saved
+    /// with the word can tell an untouched answer from a corrected one (F30).
+    @State private var wordyWrote: [EntryField: String] = [:]
+
     @FocusState private var focus: Field?
 
     /// The order the card is filled in, which is also the order Tab walks.
@@ -227,6 +231,7 @@ struct WordCardEditor: View {
                 filled: { sentence, translation in
                     example = sentence
                     exampleTranslation = translation
+                    wordyWrote = [.example: sentence, .exampleTranslation: translation]
                 }
             )
 
@@ -678,7 +683,8 @@ struct WordCardEditor: View {
             transcription: transcription,
             example: example,
             exampleTranslation: exampleTranslation,
-            note: note
+            note: note,
+            aiWritten: AIMark.kept(written: wordyWrote, saved: [.example: example, .exampleTranslation: exampleTranslation])
         ) else { return }
 
         switch drawing {
@@ -698,6 +704,7 @@ struct WordCardEditor: View {
         example = ""
         exampleTranslation = ""
         note = ""
+        wordyWrote = [:]
         take(.none)
         draftID = UUID()
         focus = .term

@@ -13,6 +13,8 @@ nonisolated struct ImportedWord: Identifiable, Hashable, Sendable {
     var example: String = ""
     var exampleTranslation: String = ""
     var note: String = ""
+    /// What Wordy wrote for it before it was added, and nobody has changed.
+    var aiWritten: Set<EntryField> = []
 
     /// Why this word will not be added, if it will not be.
     var duplicate: Duplicate?

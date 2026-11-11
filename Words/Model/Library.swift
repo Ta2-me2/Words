@@ -24,7 +24,10 @@ nonisolated struct Library: Codable, Sendable {
     /// languages that have only now been given gender rules — a Spanish
     /// learner's "la casa" becomes *casa*, feminine — which is exactly what 2
     /// did when German was the only one.
-    static let currentFormatVersion = 4
+    ///
+    /// 5 — `aiFields`: the fields Wordy wrote. Nothing to convert: a file
+    /// without the key has no marks.
+    static let currentFormatVersion = 5
 
     var formatVersion: Int
     var libraryID: UUID
@@ -668,6 +671,7 @@ nonisolated struct Library: Codable, Sendable {
         at date: Date = .now
     ) {
         guard let index = entries.firstIndex(where: { $0.id == id }) else { return }
+        let before = entries[index]
         entries[index].term = term
         entries[index].meaning = meaning
         entries[index].gender = gender
@@ -675,6 +679,8 @@ nonisolated struct Library: Codable, Sendable {
         entries[index].example = example
         entries[index].exampleTranslation = exampleTranslation
         entries[index].note = note
+        // A field the learner changed is theirs now; one they left is still Wordy's.
+        entries[index].aiWritten = before.aiWritten.filter { before.text(of: $0) == entries[index].text(of: $0) }
         entries[index].updatedAt = date
     }
 
