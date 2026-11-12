@@ -112,7 +112,7 @@ nonisolated enum WordyChanges {
                 deckID: proposal.targetDeckID,
                 term: term,
                 meaning: meaning,
-                gender: gender,
+                gender: gender ?? word.gender,
                 transcription: transcription,
                 example: example,
                 exampleTranslation: translation,

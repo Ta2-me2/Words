@@ -213,6 +213,10 @@ enum SheetRoute: Identifiable, Hashable {
     case matchAudio(profileID: UUID)
     case study(profileID: UUID, deckID: UUID?, mode: StudyMode)
     case studyMore(profileID: UUID, deckID: UUID?)
+    /// "Introduce yourself" from Getting Started.
+    case introduction(profileID: UUID)
+    /// The first deck, written by Wordy.
+    case starterDeck(profileID: UUID)
 
     var id: String {
         switch self {
@@ -226,6 +230,8 @@ enum SheetRoute: Identifiable, Hashable {
             "study-\(profile)-\(deck?.uuidString ?? "all")-\(mode)"
         case .studyMore(let profile, let deck):
             "study-more-\(profile)-\(deck?.uuidString ?? "all")"
+        case .introduction(let id): "introduction-\(id)"
+        case .starterDeck(let id): "starter-deck-\(id)"
         }
     }
 }

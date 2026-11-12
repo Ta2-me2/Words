@@ -30,6 +30,9 @@ nonisolated enum WordyAction: Hashable, Sendable {
 nonisolated struct WordyNewWord: Hashable, Sendable {
     var term: String
     var meaning: String
+    /// Known apart from the spelling: a list that names it in a column of
+    /// its own. An article typed in front of the word still wins.
+    var gender: Gender? = nil
     var example: String = ""
     var exampleTranslation: String = ""
     var transcription: String = ""

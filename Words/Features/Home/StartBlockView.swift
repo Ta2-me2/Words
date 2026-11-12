@@ -25,11 +25,13 @@ struct StartBlockView: View {
     struct Reading: Equatable {
         var hidden: Set<StartStep> = []
         var browserConnected = true
+        var introduced = true
 
         static func current(for libraryID: UUID) -> Reading {
             Reading(
                 hidden: StartProgress.live.hidden(for: libraryID),
-                browserConnected: BrowserConnection.isAnyConnected(bridge: BrowserConnection.bridgeURL())
+                browserConnected: BrowserConnection.isAnyConnected(bridge: BrowserConnection.bridgeURL()),
+                introduced: StartProgress.live.isIntroduced(libraryID)
             )
         }
     }
@@ -40,6 +42,7 @@ struct StartBlockView: View {
         let facts = StartFacts(
             library: store.library,
             readiness: ai.engine.readiness,
+            introduced: reading.introduced,
             browserConnected: reading.browserConnected
         )
         return StartBlock.remaining(hidden: reading.hidden, facts: facts)
@@ -118,12 +121,23 @@ struct StartBlockView: View {
         case .words:
             HStack(spacing: 8) {
                 lead(isFirst, "Add a Word") { router.newWord() }
+                Button("Ask Wordy…") {
+                    if let id = router.profileID { router.sheet = .starterDeck(profileID: id) }
+                }
+                .disabled(ai.engine.readiness != .ready)
+                .help(ai.engine.readiness == .ready
+                    ? "Wordy writes a first deck of \(StarterDeck.wordCount) words for your level"
+                    : "Choose an AI first, and Wordy can write your first deck")
                 Button("From Anki") { router.addWords(.anki) }
                 Button("From Words") { router.addWords(.package) }
                     .help("A .wordspack file from another copy of Words")
             }
         case .ai:
             lead(isFirst, "Choose AI…") { showSettings(.ai) }
+        case .introduction:
+            lead(isFirst, "Introduce Yourself…") {
+                if let id = router.profileID { router.sheet = .introduction(profileID: id) }
+            }
         case .browser:
             lead(isFirst, "Connect Browser…") { showSettings(.general) }
         }
@@ -144,6 +158,7 @@ struct StartBlockView: View {
         switch step {
         case .words: "plus"
         case .ai: "sparkles"
+        case .introduction: "person.crop.circle"
         case .browser: "macwindow.on.rectangle"
         }
     }
@@ -152,6 +167,7 @@ struct StartBlockView: View {
         switch step {
         case .words: "Add your first words"
         case .ai: "Choose an AI for Wordy"
+        case .introduction: "Tell Wordy about yourself"
         case .browser: "Connect Words EX"
         }
     }
@@ -159,11 +175,13 @@ struct StartBlockView: View {
     private func detail(for step: StartStep) -> String {
         switch step {
         case .words:
-            return "Type one, or bring a deck from Anki or from another copy of Words."
+            return "Type one, let Wordy write a first deck, or bring one from Anki or another copy of Words."
         case .ai:
             let base = "Wordy answers questions about a card."
             guard let model = installer.recommended else { return base }
             return "\(base) Recommended for this Mac: \(model.name)."
+        case .introduction:
+            return "Your goal, your level and how long you have a day. It sets how many new words a day."
         case .browser:
             return "Words from series in your browser arrive in Words on their own."
         }

@@ -27,6 +27,33 @@ struct StartProgress {
         Set((defaults.stringArray(forKey: Self.key(for: libraryID)) ?? []).compactMap(StartStep.init(rawValue:)))
     }
 
+    static let introducedPrefix = "start.introduced."
+
+    /// Whether the learner has answered the introduction for this library.
+    func isIntroduced(_ libraryID: UUID) -> Bool {
+        defaults.bool(forKey: Self.introducedPrefix + libraryID.uuidString)
+    }
+
+    func markIntroduced(_ libraryID: UUID) {
+        defaults.set(true, forKey: Self.introducedPrefix + libraryID.uuidString)
+    }
+
+    static let answersPrefix = "start.answers."
+
+    /// The level and the goal last given for a language, for the starter deck
+    /// to begin from. A profile's id is its own, so no library is named.
+    func answers(for profileID: UUID) -> (level: LearnerLevel, goal: String?)? {
+        guard let stored = defaults.dictionary(forKey: Self.answersPrefix + profileID.uuidString),
+              let level = (stored["level"] as? String).flatMap(LearnerLevel.init(rawValue:)) else { return nil }
+        return (level, stored["goal"] as? String)
+    }
+
+    func keep(_ answers: IntroductionAnswers, for profileID: UUID) {
+        var stored: [String: String] = ["level": answers.level.rawValue]
+        stored["goal"] = answers.goalPhrase
+        defaults.set(stored, forKey: Self.answersPrefix + profileID.uuidString)
+    }
+
     /// Keeps what is already there, known or not.
     func hide(_ step: StartStep, for libraryID: UUID) {
         let key = Self.key(for: libraryID)

@@ -120,6 +120,23 @@ before 2.0. The AI and Words EX buttons open the Settings window on the right
 tab through `AppSettings.settingsTab`, which `SettingsView` binds its `TabView`
 to.
 
+The fourth row is "Tell Wordy about yourself" (`IntroductionSheet`): a goal, a
+level and minutes a day, chosen from lists so it works before any AI is set
+up. `LibraryStore.introduce` writes them in one go — the minutes become the
+language's `dailyNewLimit` (5, 10, 20, 30; the weekday and weekend overrides
+are cleared, reviews stay unlimited), three facts go into Wordy's memory with
+the source `introduction`, replacing the ones the last introduction wrote, and
+`StartProgress` marks the library as introduced. That mark is the one "done"
+that is stored: limits and facts cannot say afterwards where they came from.
+
+"Ask Wordy…" in the words row opens `StarterDeckSheet`, available once the
+chosen engine is ready. `StarterDeck` (Model) asks the engine for twenty words
+of the level in the format A List reads (`ListPrompt`, no tools, so any engine
+can write it), reads the answer with `WordImport`, drops the words the language
+already has and hands the rest to `WordyChanges.propose` as an `addWords`
+action. From there it is the same card, Apply and Undo as every change of
+Wordy's, with every field marked as written by AI.
+
 Which language somebody means is read from a table of greetings rather than
 guessed by a recogniser, because one short word is not enough for one:
 *hallo* is German, Dutch, Danish and Norwegian, and a recogniser that picks one

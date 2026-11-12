@@ -225,6 +225,16 @@ struct RootView: View {
             if let profile = store.library.profile(id: profileID) {
                 StudyMoreSheet(profile: profile, deck: store.library.deck(id: deckID))
             }
+
+        case .introduction(let profileID):
+            if let profile = store.library.profile(id: profileID) {
+                IntroductionSheet(profile: profile)
+            }
+
+        case .starterDeck(let profileID):
+            if let profile = store.library.profile(id: profileID) {
+                StarterDeckSheet(profile: profile)
+            }
         }
     }
 }

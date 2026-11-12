@@ -58,6 +58,8 @@ struct HomeView: View {
             .pageInsets()
         }
         .task(id: store.library.libraryID) { readStart() }
+        // The introduction is answered in a sheet.
+        .onChange(of: router.sheet) { readStart() }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in readStart() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in readStart() }
         .navigationTitle(AppSection.home.title)

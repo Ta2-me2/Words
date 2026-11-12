@@ -5,22 +5,28 @@ import Foundation
 nonisolated enum StartStep: String, CaseIterable, Identifiable, Sendable {
     case words
     case ai
+    case introduction
     case browser
 
     var id: String { rawValue }
 }
 
 /// What is already true about this library and this Mac. A step is done when
-/// its fact is true — nothing is written down about it, so "done" can never
-/// disagree with what is actually there.
+/// its fact is true. Three of the four are read from what is actually there,
+/// so "done" can never disagree with it; the introduction is the exception.
 nonisolated struct StartFacts: Equatable, Sendable {
     var hasWords: Bool
     var aiReady: Bool
+    /// The one fact that is written down (`StartProgress`): the answers went
+    /// into the profile's limits and Wordy's memory, and neither can say
+    /// afterwards that they came from there.
+    var introduced: Bool
     var browserConnected: Bool
 
-    init(hasWords: Bool, aiReady: Bool, browserConnected: Bool) {
+    init(hasWords: Bool, aiReady: Bool, introduced: Bool, browserConnected: Bool) {
         self.hasWords = hasWords
         self.aiReady = aiReady
+        self.introduced = introduced
         self.browserConnected = browserConnected
     }
 
@@ -30,10 +36,11 @@ nonisolated struct StartFacts: Equatable, Sendable {
     ///   - browserConnected: whether any browser's permission file points at
     ///     this copy of Words. Worked out by the caller: the model does not
     ///     know the bridge.
-    init(library: Library, readiness: AIReadiness, browserConnected: Bool) {
+    init(library: Library, readiness: AIReadiness, introduced: Bool, browserConnected: Bool) {
         self.init(
             hasWords: !library.entries.isEmpty,
             aiReady: readiness == .ready,
+            introduced: introduced,
             browserConnected: browserConnected
         )
     }
@@ -46,6 +53,7 @@ nonisolated enum StartBlock {
         switch step {
         case .words: facts.hasWords
         case .ai: facts.aiReady
+        case .introduction: facts.introduced
         case .browser: facts.browserConnected
         }
     }
