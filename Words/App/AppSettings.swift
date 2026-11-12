@@ -38,6 +38,18 @@ final class AppSettings {
         }
     }
 
+    /// The tabs of the Settings window.
+    enum SettingsTab: Hashable, Sendable {
+        case general
+        case wordy
+        case ai
+    }
+
+    /// The tab the Settings window shows. Not kept between launches: it is
+    /// here so that a button elsewhere — a "Getting Started" card — can open
+    /// the window on the tab it is about.
+    var settingsTab: SettingsTab = .general
+
     private static let appearanceKey = "appearance"
     var appearance: Appearance {
         didSet {

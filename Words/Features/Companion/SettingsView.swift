@@ -7,15 +7,19 @@ import SwiftUI
 /// is here is the app's: how it looks, and which model answers questions about
 /// a card.
 struct SettingsView: View {
+    @Environment(AppSettings.self) private var settings
+
     var body: some View {
-        TabView {
-            Tab("General", systemImage: "gearshape") {
+        @Bindable var settings = settings
+
+        TabView(selection: $settings.settingsTab) {
+            Tab("General", systemImage: "gearshape", value: AppSettings.SettingsTab.general) {
                 GeneralSettings()
             }
-            Tab("Wordy", systemImage: "brain.head.profile") {
+            Tab("Wordy", systemImage: "brain.head.profile", value: AppSettings.SettingsTab.wordy) {
                 WordySettings()
             }
-            Tab("AI Companion", systemImage: "sparkles") {
+            Tab("AI Companion", systemImage: "sparkles", value: AppSettings.SettingsTab.ai) {
                 CompanionSettings()
             }
         }

@@ -105,6 +105,21 @@ is built from `FirstLaunch.sampleEntry` and is never saved; a made-up language
 has no text for it and skips it. `CloudShape` and `WordmarkPalette` remain only
 for the logo's burst.
 
+After the introduction Home opens with "Getting Started" (`StartBlockView`): a
+row per first step — words, an AI for Wordy, Words EX — each with the button
+that goes there and "Hide". The rules are `StartBlock.remaining` in `Model`
+(`StartSteps.swift`): a step is shown while it is neither done nor hidden, and
+the block leaves with its last row. "Done" is never stored; it is read each
+time from `StartFacts` — the library has a word, the chosen engine is `ready`,
+some browser's permission file points at this copy of Words
+(`BrowserConnection.isAnyConnected`). Only "hidden" is kept, by `StartProgress`
+in the app's preferences under `start.hidden.<libraryID>`, because preferences
+are shared by every data folder and another library must begin from the
+beginning. Any library with an undone step sees the block, including one from
+before 2.0. The AI and Words EX buttons open the Settings window on the right
+tab through `AppSettings.settingsTab`, which `SettingsView` binds its `TabView`
+to.
+
 Which language somebody means is read from a table of greetings rather than
 guessed by a recogniser, because one short word is not enough for one:
 *hallo* is German, Dutch, Danish and Norwegian, and a recogniser that picks one

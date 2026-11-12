@@ -97,6 +97,11 @@ nonisolated enum BrowserConnection {
         return .outOfDate(path: object?["path"] as? String)
     }
 
+    /// Whether any browser can start this copy of Words' bridge.
+    static func isAnyConnected(bridge: URL, in support: URL = applicationSupport) -> Bool {
+        known.contains { state(of: $0, bridge: bridge, in: support) == .connected }
+    }
+
     // MARK: - Connecting
 
     enum Failure: Error, Equatable {

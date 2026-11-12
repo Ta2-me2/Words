@@ -18,6 +18,26 @@ struct HomeView: View {
     /// and the time it is, not once per block (A-038).
     @State private var data = HomeData()
 
+    /// What "Getting Started" goes by besides the library. Read here, on a
+    /// view that is always there: at launch, and whenever the window comes
+    /// back to the front — a browser is connected in the Settings window.
+    ///
+    /// Empty until the first reading is kept; until then it is read on the
+    /// spot, so the block is already in the first frame and comes in with the
+    /// rest of the page instead of after it.
+    @State private var keptStart: StartBlockView.Reading?
+
+    private var start: Binding<StartBlockView.Reading> {
+        Binding(
+            get: { keptStart ?? .current(for: store.library.libraryID) },
+            set: { keptStart = $0 }
+        )
+    }
+
+    private func readStart() {
+        keptStart = .current(for: store.library.libraryID)
+    }
+
     private var snapshot: HomeData.Snapshot {
         data.snapshot(in: store.library, revision: store.revision, profile: profile, now: clock.now)
     }
@@ -26,6 +46,7 @@ struct HomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Metrics.sectionSpacing) {
                 if let failure = store.inboxFailure { inboxFailure(failure) }
+                StartBlockView(reading: start)
                 today
                 streak
                 activity
@@ -36,6 +57,9 @@ struct HomeView: View {
             .frame(maxWidth: .infinity, alignment: .center)
             .pageInsets()
         }
+        .task(id: store.library.libraryID) { readStart() }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in readStart() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in readStart() }
         .navigationTitle(AppSection.home.title)
         .navigationSubtitle(profile.languagePair)
     }

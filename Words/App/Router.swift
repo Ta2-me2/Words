@@ -130,7 +130,12 @@ final class Router {
 
     /// Takes the Add Words screen to its list side.
     func importWords() {
-        addMode = .list
+        addWords(.list)
+    }
+
+    /// Takes the Add Words screen to the side asked for.
+    func addWords(_ mode: AddMode) {
+        addMode = mode
         show(.add)
     }
 
