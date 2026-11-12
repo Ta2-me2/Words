@@ -3,22 +3,18 @@ import Observation
 
 /// Where the introduction has got to.
 ///
-/// One value for the whole scene, because every part of it — what the
-/// companion is feeling, what is written under it, what is on screen beside it
-/// — is a different view of the same moment. Views that each keep their own
-/// idea of "are we there yet" drift apart, and a sequence that drifts reads as
-/// broken rather than as slow.
+/// One value for the whole scene: what Wordy is feeling, what it says and what
+/// is on screen beside it are different views of the same moment, and views
+/// that each keep their own idea of "are we there yet" drift apart.
 nonisolated enum IntroStage: Equatable, Sendable {
 
-    /// Nothing yet. The companion is arriving.
+    /// Nothing yet. Wordy is asleep and about to wake.
     case waking
 
-    /// Asking for a hello.
+    /// "What are you learning?"
     case asking
 
-    /// Working out what was typed. The only stage with a wait in it, and the
-    /// wait is the point: a reply that lands the instant you press Return does
-    /// not read as somebody considering it.
+    /// Working out what was typed. The pause is short and honest theatre.
     case thinking
 
     /// Several languages write it that way, so it asks.
@@ -27,42 +23,41 @@ nonisolated enum IntroStage: Equatable, Sendable {
     /// It did not recognise what was typed.
     case lost
 
-    /// It knows, and is saying hello back.
-    case greeting(IntroChoice)
+    /// It knows, and says hello back.
+    case replying(IntroChoice)
 
-    /// Beside the tour.
-    case touring(IntroChoice)
+    /// "And the meanings?"
+    case meanings(IntroChoice)
 
-    /// Coming apart into the wordmark.
-    case becoming(IntroChoice)
+    /// The one live card. Never saved.
+    case card(IntroResult)
 
-    /// Finished. The library has a language in it and the app is behind this.
-    case done(IntroChoice)
+    /// Wordy's last line.
+    case farewell(IntroResult)
 
-    var mood: CompanionMood {
+    /// The wordmark forms.
+    case becoming(IntroResult)
+
+    /// Finished. The library gets its language and the app opens.
+    case done(IntroResult)
+
+    var wordy: WordyState {
         switch self {
-        case .waking: .asleep
-        case .asking: .curious
+        case .waking: .sleeping
+        case .asking: .greeting
         case .thinking: .thinking
-        case .choosing: .curious
-        case .lost: .puzzled
-        case .greeting: .delighted
-        case .touring: .watching
-        case .becoming, .done: .leaving
-        }
-    }
-
-    /// The language that has been settled on, where one has.
-    var choice: IntroChoice? {
-        switch self {
-        case .greeting(let choice), .touring(let choice), .becoming(let choice), .done(let choice): choice
-        default: nil
+        case .choosing: .talking
+        case .lost: .sympathy
+        case .replying: .happy
+        case .meanings: .talking
+        case .card: .rest
+        case .farewell: .happy
+        case .becoming, .done: .rest
         }
     }
 }
 
-/// The introduction, as a thing that happens rather than a screen that is
-/// drawn.
+/// The introduction, as a thing that happens rather than a screen that is drawn.
 @MainActor @Observable
 final class IntroModel {
 
@@ -71,7 +66,14 @@ final class IntroModel {
     /// What has been typed into the field.
     var typed = ""
 
+    /// The language the meanings are written in. Starts as the Mac's own.
+    var meaningsCode: String
+
     private var work: Task<Void, Never>?
+
+    init(systemLanguage: String? = Locale.current.language.languageCode?.identifier) {
+        meaningsCode = FirstLaunch.defaultMeaningsCode(systemLanguage: systemLanguage)
+    }
 
     // MARK: - The sequence
 
@@ -80,70 +82,79 @@ final class IntroModel {
         schedule(after: .milliseconds(900)) { $0.stage = .asking }
     }
 
-    /// Return was pressed.
+    /// Return was pressed in the field.
     func submit() {
         let asked = typed
         guard !Greetings.normalise(asked).isEmpty else { return }
-
         stage = .thinking
-
-        // The pause is theatre, and honest theatre: the table answers at once,
-        // and a companion that replied in nought seconds would be a lookup
-        // rather than somebody listening. Long enough to read as thought,
-        // short enough never to be a wait.
-        schedule(after: .milliseconds(950)) {
-            $0.settle(on: Greetings.match(asked))
-        }
+        schedule(after: .milliseconds(700)) { $0.settle(on: Greetings.match(asked)) }
     }
 
     private func settle(on match: GreetingMatch) {
         switch match {
-        case .one(let code):
-            choose(.known(code))
-
-        case .several(let codes):
-            stage = .choosing(codes)
-
-        case .unknown:
-            stage = .lost
+        case .one(let code): choose(.known(code))
+        case .several(let codes): stage = .choosing(codes)
+        case .unknown: stage = .lost
         }
     }
 
-    /// A language was picked — from the two or three it was unsure about, or
-    /// from the whole list, or made up on the spot.
+    /// A language was picked — typed, chosen from two or three, from the list,
+    /// or made up on the spot.
     func choose(_ choice: IntroChoice) {
-        stage = .greeting(choice)
-        schedule(after: .milliseconds(2400)) { model in
-            guard case .greeting(let choice) = model.stage else { return }
-            model.stage = .touring(choice)
+        stage = .replying(choice)
+        schedule(after: .milliseconds(1800)) { model in
+            guard case .replying(let choice) = model.stage else { return }
+            model.stage = .meanings(choice)
         }
     }
 
-    /// The tour is over, by its own end or because it was skipped.
-    func endTour() {
-        guard case .touring(let choice) = stage else { return }
-        stage = .becoming(choice)
+    /// The meanings' language was settled (or left as offered).
+    func confirmMeanings() {
+        guard case .meanings(let choice) = stage else { return }
+        let result = IntroResult(learning: choice, meaningsCode: meaningsCode)
+        stage = Self.hasCard(for: result) ? .card(result) : .farewell(result)
+        armFarewell()
+    }
+
+    /// The card was graded — any grade; nothing is kept.
+    func finishCard() {
+        guard case .card(let result) = stage else { return }
+        stage = .farewell(result)
+        armFarewell()
+    }
+
+    /// A made-up language has no text for a card, so it goes without one.
+    static func hasCard(for result: IntroResult) -> Bool {
+        guard case .known(let code) = result.learning else { return false }
+        return FirstCardText.table[code] != nil && FirstCardText.table[result.meaningsCode] != nil
+    }
+
+    private func armFarewell() {
+        guard case .farewell = stage else { return }
+        schedule(after: .milliseconds(3600)) { $0.leave() }
+    }
+
+    /// Off to the wordmark, by the button or by itself.
+    func leave() {
+        guard case .farewell(let result) = stage else { return }
+        stage = .becoming(result)
     }
 
     /// The wordmark has formed.
     func finish() {
-        guard case .becoming(let choice) = stage else { return }
-        stage = .done(choice)
+        guard case .becoming(let result) = stage else { return }
+        stage = .done(result)
     }
 
-    /// Start again from the question, after the list was opened and closed
-    /// without a choice.
+    /// Start again from the question.
     func askAgain() {
         work?.cancel()
         typed = ""
         stage = .asking
     }
 
-    /// The one place a beat of the sequence is set going.
-    ///
-    /// Weakly held and cancellable, so a window closed in the middle of the
-    /// introduction takes its unfinished beats with it rather than waking up
-    /// a model nobody is looking at any more.
+    /// Weakly held and cancellable, so a window closed in the middle takes its
+    /// unfinished beats with it.
     private func schedule(after delay: Duration, _ step: @escaping @MainActor (IntroModel) -> Void) {
         work?.cancel()
         work = Task { [weak self] in

@@ -236,7 +236,7 @@ struct WordmarkBurst: View {
             return Mote(
                 origin: origin,
                 target: target,
-                colour: CompanionPalette.colour(at: unit),
+                colour: WordmarkPalette.colour(at: unit),
                 radius: 1.45 + generator.unit() * 1.15,
                 delay: min(delay, 0.30),
                 bow: (generator.unit() - 0.5) * 70,

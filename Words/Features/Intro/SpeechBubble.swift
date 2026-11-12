@@ -1,11 +1,12 @@
 import SwiftUI
 
-/// What the companion says, in a bubble pointing at it.
+/// What Wordy says, in a thought cloud floating under it.
 ///
-/// Text in the middle of a screen is the app talking. Text in a bubble with a
-/// tail is *somebody* talking, and the whole of this screen rests on there
-/// being somebody there — so every line it says is in one of these, and
-/// everything the learner does (a field, a row of buttons) is outside them.
+/// Text in the middle of a screen is the app talking. Text in a cloud with
+/// two small puffs trailing up to the creature is *somebody* thinking aloud,
+/// and the whole of this screen rests on there being somebody there — so every
+/// line it says is in one of these, and everything the learner does (a field,
+/// buttons, the card) is outside them.
 struct SpeechBubble<Content: View>: View {
 
     @ViewBuilder var content: Content
@@ -13,48 +14,58 @@ struct SpeechBubble<Content: View>: View {
     var body: some View {
         content
             .multilineTextAlignment(.center)
-            .padding(.horizontal, 28)
-            .padding(.vertical, 18)
-            .padding(.top, BubbleShape.tail)
+            .padding(.horizontal, ThoughtShape.edge + 14)
+            .padding(.vertical, ThoughtShape.edge + 10)
+            .padding(.top, ThoughtShape.trail)
             .background {
-                BubbleShape()
-                    .fill(.ultraThinMaterial)
-                    .overlay {
-                        BubbleShape()
-                            .stroke(.white.opacity(0.12), lineWidth: 1)
-                    }
-                    .shadow(color: .black.opacity(0.18), radius: 18, y: 8)
+                ThoughtShape()
+                    .fill(.regularMaterial)
+                    .shadow(color: .black.opacity(0.16), radius: 16, y: 8)
             }
             .compositingGroup()
     }
 }
 
-/// A rounded bubble with a soft tail on top, pointing up at whoever is
-/// speaking.
-nonisolated struct BubbleShape: Shape {
+/// A scalloped cloud with two small puffs trailing off the top, towards the
+/// one who is thinking.
+///
+/// Every piece is drawn the same way round and filled non-zero, so the
+/// overlapping puffs come out as their union: one soft outline, no seams.
+nonisolated struct ThoughtShape: Shape {
 
-    static let tail: CGFloat = 11
-    private let radius: CGFloat = 22
+    /// How far the puffs stand out from the body.
+    static let edge: CGFloat = 18
+    /// The height reserved above the cloud for the trailing puffs.
+    static let trail: CGFloat = 34
 
     func path(in rect: CGRect) -> Path {
+        let r = Self.edge
         let body = CGRect(
-            x: rect.minX, y: rect.minY + Self.tail,
-            width: rect.width, height: rect.height - Self.tail
+            x: rect.minX + r, y: rect.minY + Self.trail + r,
+            width: max(rect.width - r * 2, 1), height: max(rect.height - Self.trail - r * 2, 1)
         )
 
-        var path = Path(roundedRect: body, cornerRadius: radius, style: .continuous)
+        var path = Path(roundedRect: body, cornerRadius: min(24, body.height / 2), style: .circular)
 
-        // Curved rather than a triangle: a sharp spike on a soft creature
-        // reads as a warning sign.
-        let tip = CGPoint(x: rect.midX, y: rect.minY)
-        let half: CGFloat = 13
-        path.move(to: CGPoint(x: tip.x - half, y: body.minY + 1))
-        path.addQuadCurve(to: tip, control: CGPoint(x: tip.x - half * 0.45, y: body.minY - Self.tail * 0.55))
-        path.addQuadCurve(
-            to: CGPoint(x: tip.x + half, y: body.minY + 1),
-            control: CGPoint(x: tip.x + half * 0.45, y: body.minY - Self.tail * 0.55)
-        )
-        path.closeSubpath()
+        func puff(_ x: CGFloat, _ y: CGFloat, _ radius: CGFloat) {
+            path.addEllipse(in: CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2))
+        }
+
+        let across = max(2, Int((body.width / (r * 1.7)).rounded(.up)))
+        for i in 0...across {
+            let x = body.minX + body.width * CGFloat(i) / CGFloat(across)
+            puff(x, body.minY, r)
+            puff(x, body.maxY, r)
+        }
+        let down = max(1, Int((body.height / (r * 1.7)).rounded(.up)))
+        for i in 1..<down {
+            let y = body.minY + body.height * CGFloat(i) / CGFloat(down)
+            puff(body.minX, y, r)
+            puff(body.maxX, y, r)
+        }
+
+        puff(rect.midX - 4, rect.minY + 4, 3.5)
+        puff(rect.midX + 2, rect.minY + 16, 6)
         return path
     }
 }

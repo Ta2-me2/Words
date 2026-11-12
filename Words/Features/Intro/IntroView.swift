@@ -2,39 +2,32 @@ import SwiftUI
 
 /// The first thing anybody sees.
 ///
-/// One scene rather than a sequence of screens, and — this is the whole of it —
-/// **one companion**. It is created once, at the top of this view, and from
-/// then on only moves: to the middle to be talked to, to the side to watch the
-/// tour, back to the middle to come apart. Everything else arrives and leaves
-/// around it.
+/// One scene, and one Wordy: created once at the top, it only moves — to the
+/// middle to be talked to, up and small to sit over the live card, back to the
+/// middle to turn into the logo. Everything it says is in a bubble pointing at
+/// it; everything the learner does (a field, buttons, the card) is outside.
 ///
-/// That matters more than it sounds. A second `CompanionView` built for the
-/// tour would be a different view with its own state, so it would appear at the
-/// new place rather than travel there — and the creature would blink out of
-/// existence and back in somewhere else, which is the one thing that destroys
-/// the illusion that anybody is there.
-///
-/// Everything it says is in a bubble pointing at it. Text in the middle of a
-/// screen is the app talking; a bubble with a tail is somebody talking.
+/// The sequence is Wordy says hello → "What are you learning?" → "And the
+/// meanings?" → one live card with a grade → a last line → the wordmark.
+/// Nothing is saved until `onFinished`, and the card never is.
 struct IntroView: View {
 
-    /// Called once, with the language that was settled on.
-    let onFinished: (IntroChoice) -> Void
+    /// Called once, with what was settled on.
+    let onFinished: (IntroResult) -> Void
 
     @State private var model = IntroModel()
-    @State private var audio = IntroAudio()
     @State private var listing = false
     @State private var naming = false
     @State private var arrived = false
+    @State private var revealed = false
     @FocusState private var typing: Bool
+
+    private let aiReady = AppleEngine.currentReadiness == .ready
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var stage: IntroStage { model.stage }
 
-    /// One curve for everything that moves, so nothing in the scene travels at
-    /// a different speed from anything else. A little bounce, not much: this
-    /// is a soft creature, not a rubber ball.
     private var move: Animation {
         reduceMotion ? .easeInOut(duration: 0.3) : .spring(duration: 0.75, bounce: 0.16)
     }
@@ -43,158 +36,144 @@ struct IntroView: View {
         GeometryReader { geo in
             ZStack {
                 IntroBackdrop()
-
-                film(in: geo)
                 burst(in: geo)
                 creature(in: geo)
                 column(in: geo)
             }
-            // Every stage change is animated from one place. Without this the
-            // model's own changes arrive unannounced and the scene snaps.
             .animation(move, value: stage)
             .animation(move, value: arrived)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .overlay(alignment: .topTrailing) {
-            SoundSwitch(audio: audio)
-                .padding(20)
-        }
+        .animation(.smooth(duration: 0.25), value: revealed)
         .toolbar(.hidden, for: .windowToolbar)
         .modifier(Choosers(listing: $listing, naming: $naming, pick: pick))
         .task {
             arrived = true
             model.begin()
-            audio.play(.arrive)
-            audio.start(.theme)
         }
         .onChange(of: stage) { _, now in
-            sound(for: now)
             if case .asking = now { typing = true }
-            if case .done(let choice) = now { onFinished(choice) }
+            if case .card = now { revealed = false }
+            if case .done(let result) = now { Speaker.shared.stop(); onFinished(result) }
         }
     }
 
-    // MARK: - The companion
+    // MARK: - Wordy
 
     private func creature(in geo: GeometryProxy) -> some View {
-        CompanionView(mood: stage.mood, size: 190, attention: attention)
-            .scaleEffect(arrived ? companionScale : 0.45)
-            .opacity(arrived ? companionOpacity : 0)
-            .position(
-                x: geo.size.width * companionPlace.x,
-                y: geo.size.height * companionPlace.y
-            )
+        WordyView(state: stage.wordy, size: wordySize)
+            .scaleEffect(arrived ? 1 : 0.45)
+            .opacity(arrived ? wordyOpacity : 0)
+            .position(x: geo.size.width * wordyAcross, y: geo.size.height * wordyHeight)
     }
 
-    /// Where it stands, as a fraction of the window.
-    private var companionPlace: CGPoint {
+    private var wordyAcross: Double { onCard ? 0.14 : 0.5 }
+
+    private var onCard: Bool {
+        if case .card = stage { return true }
+        return false
+    }
+
+    private var wordySize: CGFloat { onCard ? 130 : 170 }
+
+    private var wordyHeight: Double {
         switch stage {
-        case .touring: CGPoint(x: 0.145, y: 0.5)
-        case .becoming, .done: CGPoint(x: 0.5, y: 0.47)
-        default: CGPoint(x: 0.5, y: 0.30)
+        case .card: 0.30
+        case .becoming, .done: 0.47
+        default: 0.28
         }
     }
 
-    private var companionScale: Double {
-        if case .touring = stage { return 0.68 }
-        return 1
-    }
-
-    /// It goes as the specks come out of it. The burst does not draw it any
-    /// more — there is only ever the one, and this is where it fades.
-    private var companionOpacity: Double {
+    /// It goes as the specks come out of it.
+    private var wordyOpacity: Double {
         switch stage {
         case .becoming, .done: 0
         default: 1
         }
     }
 
-    /// Where it is looking, over and above its mood: down at the field while
-    /// somebody is typing into it, so it is watching them work.
-    private var attention: CGSize {
-        guard case .asking = stage, typing else { return .zero }
-        return CGSize(width: 0, height: 0.18)
-    }
-
     // MARK: - What it says, and what you do
 
-    /// The bubble and the controls under it, hung from a line below the
-    /// companion's chin so they move when it does.
     private func column(in geo: GeometryProxy) -> some View {
-        VStack(spacing: 20) {
-            if hasSpeech {
-                SpeechBubble { speech }
-                    .transition(.opacity.combined(with: .scale(scale: 0.92, anchor: .top)))
-            }
+        Group {
+            if onCard {
+                // Wordy stands on the left with its cloud under it; the card
+                // takes the rest, as in practice.
+                HStack(alignment: .center, spacing: 28) {
+                    SpeechBubble { speech }
+                        .frame(width: 270)
+                        .transition(.opacity)
+                        .frame(maxHeight: .infinity, alignment: .center)
+                        .offset(y: geo.size.height * 0.14)
+                    controls
+                        .frame(maxWidth: 640)
+                }
+                .padding(.horizontal, 32)
+                .padding(.vertical, 40)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                VStack(spacing: 20) {
+                    if hasSpeech {
+                        SpeechBubble { speech }
+                            .transition(.opacity.combined(with: .scale(scale: 0.92, anchor: .top)))
+                    }
 
-            controls
+                    controls
+                }
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .padding(.top, geo.size.height * wordyHeight + 104)
+            }
         }
-        .frame(maxWidth: 560)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .padding(.top, geo.size.height * companionPlace.y + 104)
         .opacity(columnShows ? 1 : 0)
         .allowsHitTesting(columnShows)
     }
 
-    /// Whether it has anything to say at this moment. An empty bubble is a
-    /// bubble that failed to load.
     private var hasSpeech: Bool {
         switch stage {
-        case .asking, .thinking, .choosing, .lost, .greeting: true
-        default: false
+        case .waking, .becoming, .done: false
+        default: true
         }
     }
 
     private var columnShows: Bool {
         switch stage {
-        case .waking, .touring, .becoming, .done: false
+        case .waking, .becoming, .done: false
         default: true
         }
+    }
+
+    private func line(_ title: String, _ detail: String, size: CGFloat = 30) -> some View {
+        VStack(spacing: 6) {
+            Text(title)
+                .font(.system(size: size, weight: .semibold, design: .rounded))
+            Text(detail)
+                .font(size < 25 ? .callout : .title3)
+                .foregroundStyle(Palette.secondaryText)
+        }
+        .transition(.blurReplace)
     }
 
     @ViewBuilder
     private var speech: some View {
         switch stage {
         case .asking:
-            VStack(spacing: 6) {
-                Text("Hello.")
-                    .font(.system(size: 34, weight: .semibold, design: .rounded))
-                Text("Write “hello” in the language you want to learn.")
-                    .font(.title3)
-                    .foregroundStyle(Palette.secondaryText)
-            }
-            .transition(.blurReplace)
+            line("Hello.", "What are you learning? Write “hello” in that language.", size: 34)
 
         case .thinking:
-            ThinkingDots()
-                .transition(.blurReplace)
+            ThinkingDots().transition(.blurReplace)
 
         case .choosing:
-            VStack(spacing: 6) {
-                Text("“\(model.typed)”")
-                    .font(.system(size: 30, weight: .semibold, design: .rounded))
-                Text("A few languages say it that way. Which is yours?")
-                    .font(.title3)
-                    .foregroundStyle(Palette.secondaryText)
-            }
-            .transition(.blurReplace)
+            line("“\(model.typed)”", "A few languages say it that way. Which is yours?")
 
         case .lost:
-            VStack(spacing: 6) {
-                Text("I don’t know that one.")
-                    .font(.system(size: 30, weight: .semibold, design: .rounded))
-                Text("Show me which language you mean.")
-                    .font(.title3)
-                    .foregroundStyle(Palette.secondaryText)
-            }
-            .transition(.blurReplace)
+            line("I don’t know that one.", "Show me which language you mean.")
 
-        case .greeting(let choice):
+        case .replying(let choice):
             VStack(spacing: 10) {
                 Text(choice.reply ?? choice.displayName)
                     .font(.system(size: 46, weight: .semibold, design: .rounded))
                     .reads(choice.code ?? "en")
-
                 HStack(spacing: 8) {
                     Text(choice.flag).font(.title2)
                     Text("\(choice.displayName) it is.")
@@ -204,6 +183,31 @@ struct IntroView: View {
             }
             .transition(.blurReplace)
 
+        case .meanings:
+            line("And the meanings?", "Which language should the translations be in?")
+
+        case .card:
+            if revealed {
+                VStack(spacing: 8) {
+                    line("Tap the speaker to hear it.",
+                         "Press P too. This is the system voice and it can sound flat — later, in Settings, you can download a much better one.",
+                         size: 19)
+                    Text("Now tell me how it went: Again if you forgot, Easy if it came at once.")
+                        .font(.callout)
+                        .foregroundStyle(Palette.secondaryText)
+                }
+                .transition(.blurReplace)
+            } else {
+                line("Here is a card.",
+                     "Press Show Meaning, then choose how easy the word was. That is how every review goes.",
+                     size: 19)
+            }
+
+        case .farewell(let result):
+            let words = FirstLaunch.farewell(aiReady: aiReady)
+            line(words.title, words.detail, size: 30)
+                .id(result.meaningsCode)
+
         default:
             EmptyView()
         }
@@ -212,15 +216,16 @@ struct IntroView: View {
     @ViewBuilder
     private var controls: some View {
         switch stage {
-        case .asking:
-            asking
-
-        case .choosing(let codes):
-            choosing(codes)
-
-        case .lost:
-            lost
-
+        case .asking: asking
+        case .choosing(let codes): choosing(codes)
+        case .lost: lost
+        case .meanings: meanings
+        case .card(let result): liveCard(result)
+        case .farewell:
+            Button("Let’s go") { model.leave() }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .keyboardShortcut(.defaultAction)
         default:
             Color.clear.frame(height: 1)
         }
@@ -254,10 +259,7 @@ struct IntroView: View {
         VStack(spacing: 16) {
             HStack(spacing: 12) {
                 ForEach(codes, id: \.self) { code in
-                    Button {
-                        audio.play(.choose)
-                        model.choose(.known(code))
-                    } label: {
+                    Button { model.choose(.known(code)) } label: {
                         VStack(spacing: 6) {
                             Text(LanguageCatalog.defaultFlag(for: code)).font(.system(size: 30))
                             Text(LanguageCatalog.name(for: code)).font(.callout.weight(.medium))
@@ -293,6 +295,153 @@ struct IntroView: View {
         }
     }
 
+    /// The meanings' language, offered as the Mac's own. The whole block is
+    /// the menu, with the same up-and-down arrows as the language switcher in
+    /// the sidebar, so it reads as something to press.
+    private var meanings: some View {
+        VStack(spacing: 18) {
+            Menu {
+                Picker("Language", selection: $model.meaningsCode) {
+                    ForEach(LanguageCatalog.sortedCodes, id: \.self) { code in
+                        Text("\(LanguageCatalog.defaultFlag(for: code))  \(LanguageCatalog.name(for: code))")
+                            .tag(code)
+                    }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            } label: {
+                HStack(spacing: 12) {
+                    Text(LanguageCatalog.defaultFlag(for: model.meaningsCode)).font(.system(size: 30))
+
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(LanguageCatalog.name(for: model.meaningsCode))
+                            .font(.title3.weight(.medium))
+                        Text("Translations in this language")
+                            .font(.caption)
+                            .foregroundStyle(Palette.secondaryText)
+                    }
+
+                    Spacer(minLength: 12)
+
+                    Image(systemName: "chevron.up.chevron.down")
+                        .imageScale(.small)
+                        .foregroundStyle(Palette.secondaryText)
+                }
+                .padding(.vertical, 12)
+                .padding(.horizontal, 18)
+                .frame(width: 320)
+                .background {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(.quaternary.opacity(0.45))
+                }
+                .contentShape(.rect(cornerRadius: 16, style: .continuous))
+            }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .menuIndicator(.hidden)
+            .help("Choose the language of the translations")
+
+            Button("Continue") { model.confirmMeanings() }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .keyboardShortcut(.defaultAction)
+        }
+    }
+
+    // MARK: - The live card
+
+    /// The card as it is in practice: the same face on a plain surface, and
+    /// the same bar underneath — Show Meaning, then the four answers.
+    @ViewBuilder
+    private func liveCard(_ result: IntroResult) -> some View {
+        if case .known(let code) = result.learning {
+            let profile = LanguageProfile(
+                name: LanguageCatalog.name(for: code),
+                learningCode: code,
+                nativeCode: result.meaningsCode,
+                flag: result.learning.flag
+            )
+            if let entry = FirstLaunch.sampleEntry(learning: code, meanings: result.meaningsCode, profileID: profile.id) {
+                let canHear = Speaker.hasVoice(for: code)
+
+                VStack(spacing: 0) {
+                    CardFace(
+                        entry: entry,
+                        profile: profile,
+                        isRevealed: revealed,
+                        canHearWord: canHear,
+                        canHearExample: canHear,
+                        listen: { Speaker.shared.speak(entry.term, in: profile) },
+                        listenExample: { Speaker.shared.speak(entry.example, in: profile) },
+                        beforeAnswer: { EmptyView() },
+                        afterAnswer: {
+                            if !canHear {
+                                Text("There’s no \(LanguageCatalog.name(for: code)) voice on this Mac, so this card is silent.")
+                                    .font(.caption)
+                                    .foregroundStyle(Palette.tertiaryText)
+                                    .multilineTextAlignment(.center)
+                            }
+                        }
+                    )
+
+                    VStack(spacing: 8) {
+                        if revealed {
+                            HStack(spacing: 8) {
+                                ForEach(Array(ReviewGrade.allCases.enumerated()), id: \.element) { index, grade in
+                                    gradeButton(grade, key: index + 1)
+                                }
+                            }
+                        } else {
+                            Button("Show Meaning") { revealed = true }
+                                .buttonStyle(.borderedProminent)
+                                .controlSize(.large)
+                                .keyboardShortcut(.space, modifiers: [])
+                        }
+
+                        Text(revealed
+                             ? "1 – 4 to answer · P to hear it"
+                             : "Space to show the meaning")
+                            .font(.caption)
+                            .foregroundStyle(Palette.tertiaryText)
+                    }
+                    .padding(.horizontal, Metrics.cardPadding)
+                    .padding(.vertical, 14)
+                    .frame(maxWidth: .infinity)
+                    .background(.bar)
+                    .overlay(alignment: .top) { Divider() }
+                }
+                .background {
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .fill(Palette.page)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .shadow(color: .black.opacity(0.14), radius: 18, y: 8)
+                .animation(.smooth(duration: 0.25), value: revealed)
+            }
+        }
+    }
+
+    /// Good is the answer most reviews end with, so it is the one the eye
+    /// lands on — as in practice.
+    @ViewBuilder
+    private func gradeButton(_ grade: ReviewGrade, key: Int) -> some View {
+        let label = Text(grade.title)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 3)
+        let shortcut = KeyEquivalent(Character("\(key)"))
+        if grade == .good {
+            Button { model.finishCard() } label: { label }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .keyboardShortcut(shortcut, modifiers: [])
+        } else {
+            Button { model.finishCard() } label: { label }
+                .buttonStyle(.bordered)
+                .controlSize(.large)
+                .keyboardShortcut(shortcut, modifiers: [])
+        }
+    }
+
     private func quiet(_ title: String, action: @escaping () -> Void) -> some View {
         Button(title, action: action)
             .buttonStyle(.plain)
@@ -303,26 +452,7 @@ struct IntroView: View {
     private func pick(_ choice: IntroChoice) {
         listing = false
         naming = false
-        audio.play(.choose)
         model.choose(choice)
-    }
-
-    // MARK: - The tour
-
-    @ViewBuilder
-    private func film(in geo: GeometryProxy) -> some View {
-        if case .touring = stage {
-            let width = min(geo.size.width * 0.70, 900)
-
-            VStack(alignment: .trailing, spacing: 12) {
-                TourFilm(onEnd: model.endTour)
-                    .frame(width: width)
-
-                quiet("Skip") { model.endTour() }
-            }
-            .position(x: geo.size.width * 0.60, y: geo.size.height * 0.5)
-            .transition(.opacity.combined(with: .scale(scale: 0.94)))
-        }
     }
 
     // MARK: - The wordmark
@@ -331,47 +461,16 @@ struct IntroView: View {
     private func burst(in geo: GeometryProxy) -> some View {
         switch stage {
         case .becoming, .done:
-            WordmarkBurst(onDone: { model.finish() }, onAssemble: { audio.play(.assemble) })
+            WordmarkBurst(onDone: { model.finish() })
                 .position(x: geo.size.width * 0.5, y: geo.size.height * 0.47)
                 .transition(.opacity)
         default:
             EmptyView()
         }
     }
-
-    // MARK: - Sound
-
-    /// Every beat has a sound. Here rather than in the model, because what a
-    /// thing sounds like is how it is presented, not what it is.
-    private func sound(for stage: IntroStage) {
-        switch stage {
-        case .waking:
-            break
-        case .asking:
-            audio.stop(.thinking)
-        case .thinking:
-            audio.play(.ask)
-            audio.start(.thinking)
-        case .choosing:
-            audio.stop(.thinking)
-        case .lost:
-            audio.stop(.thinking)
-            audio.play(.puzzled)
-        case .greeting:
-            audio.stop(.thinking)
-            audio.play(.delight)
-        case .touring:
-            break
-        case .becoming:
-            audio.play(.burst)
-        case .done:
-            audio.play(.open)
-            audio.bowOut()
-        }
-    }
 }
 
-/// The two ways out of the question, carried together so the list and the
+/// The ways out of the questions, carried together so the lists and the
 /// make-your-own sheet are offered from wherever they are asked for.
 private struct Choosers: ViewModifier {
     @Binding var listing: Bool
@@ -413,9 +512,9 @@ struct IntroBackdrop: View {
             let t = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate
             ZStack {
                 base
-                bloom(CompanionPalette.sky, x: 0.24 + sin(t * 0.045) * 0.05, y: 0.26 + cos(t * 0.037) * 0.05, strength: 0.34)
-                bloom(CompanionPalette.blush, x: 0.76 + cos(t * 0.041) * 0.05, y: 0.74 + sin(t * 0.033) * 0.05, strength: 0.30)
-                bloom(CompanionPalette.lit, x: 0.62 + sin(t * 0.029 + 2) * 0.04, y: 0.86 + cos(t * 0.035) * 0.04, strength: 0.18)
+                bloom(WordmarkPalette.sky, x: 0.24 + sin(t * 0.045) * 0.05, y: 0.26 + cos(t * 0.037) * 0.05, strength: 0.34)
+                bloom(WordmarkPalette.blush, x: 0.76 + cos(t * 0.041) * 0.05, y: 0.74 + sin(t * 0.033) * 0.05, strength: 0.30)
+                bloom(WordmarkPalette.lit, x: 0.62 + sin(t * 0.029 + 2) * 0.04, y: 0.86 + cos(t * 0.035) * 0.04, strength: 0.18)
 
                 RadialGradient(
                     colors: [.clear, (scheme == .dark ? Color.black : Color(red: 0.42, green: 0.45, blue: 0.56)).opacity(scheme == .dark ? 0.45 : 0.10)],

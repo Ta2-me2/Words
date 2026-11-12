@@ -1,105 +1,15 @@
-import AVKit
 import SwiftUI
-
-/// The tour: a short film of what the app does, with the companion beside it.
-///
-/// The film is a file in the bundle. Until there is one, this draws the frame
-/// it will sit in and runs to its own end anyway, so the sequence either side
-/// of it can be watched and tuned without waiting for the film to exist.
-struct TourFilm: View {
-
-    var onEnd: () -> Void
-
-    @State private var player: AVPlayer?
-    @State private var rehearsing = 0.0
-
-    /// What the film is called when it arrives. Any of these, in this order.
-    private static let names: [(String, String)] = [
-        ("IntroTour", "mp4"), ("IntroTour", "mov"), ("IntroTour", "m4v"),
-    ]
-
-    var body: some View {
-        Group {
-            if let player {
-                VideoPlayer(player: player)
-                    .onAppear { player.play() }
-            } else {
-                placeholder
-            }
-        }
-        .aspectRatio(16.0 / 9.0, contentMode: .fit)
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .strokeBorder(.white.opacity(0.14))
-        }
-        .shadow(color: .black.opacity(0.22), radius: 28, y: 14)
-        .task { await run() }
-    }
-
-    private var placeholder: some View {
-        ZStack {
-            LinearGradient(
-                colors: [CompanionPalette.sky.opacity(0.45), CompanionPalette.blush.opacity(0.4)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-
-            VStack(spacing: 14) {
-                Image(systemName: "play.circle")
-                    .font(.system(size: 54, weight: .thin))
-                    .foregroundStyle(.white.opacity(0.9))
-
-                Text("The tour goes here")
-                    .font(.title3.weight(.medium))
-                    .foregroundStyle(.white.opacity(0.95))
-
-                Text("Drop IntroTour.mp4 into the app's resources")
-                    .font(.caption)
-                    .foregroundStyle(.white.opacity(0.7))
-            }
-
-            // Something honest to watch while there is nothing to watch, so
-            // the pacing of what comes after it can be judged.
-            GeometryReader { proxy in
-                Capsule()
-                    .fill(.white.opacity(0.85))
-                    .frame(width: proxy.size.width * rehearsing, height: 3)
-                    .frame(maxHeight: .infinity, alignment: .bottom)
-            }
-        }
-    }
-
-    private func run() async {
-        if let url = Self.names.lazy.compactMap({ Bundle.main.url(forResource: $0.0, withExtension: $0.1) }).first {
-            let item = AVPlayerItem(url: url)
-            player = AVPlayer(playerItem: item)
-            for await _ in NotificationCenter.default.notifications(
-                named: AVPlayerItem.didPlayToEndTimeNotification, object: item
-            ) {
-                onEnd()
-                return
-            }
-            return
-        }
-
-        let seconds = 7.0
-        let started = Date.now
-        while rehearsing < 1 {
-            try? await Task.sleep(for: .milliseconds(40))
-            if Task.isCancelled { return }
-            rehearsing = min(1, Date.now.timeIntervalSince(started) / seconds)
-        }
-        onEnd()
-    }
-}
 
 /// The whole list, for when the typed word was not understood or the learner
 /// would rather point than type.
 struct LanguageChoice: View {
 
+    var title: String = "Which language?"
+    var subtitle: String = "The one you want to learn."
     var onPick: (String) -> Void
-    var onInvent: () -> Void
+    /// `nil` where a made-up language makes no sense (the meanings' language
+    /// needs a text for it; a made-up one has none).
+    var onInvent: (() -> Void)?
 
     @Environment(\.dismiss) private var dismiss
 
@@ -108,8 +18,8 @@ struct LanguageChoice: View {
     var body: some View {
         VStack(spacing: 0) {
             SheetHeader(
-                title: "Which language?",
-                subtitle: "The one you want to learn."
+                title: title,
+                subtitle: subtitle
             )
 
             ScrollView {
@@ -138,9 +48,11 @@ struct LanguageChoice: View {
             }
 
             SheetActions {
-                Button("Mine isn’t here…", action: onInvent)
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Palette.secondaryText)
+                if let onInvent {
+                    Button("Mine isn’t here…", action: onInvent)
+                        .buttonStyle(.plain)
+                        .foregroundStyle(Palette.secondaryText)
+                }
 
                 Spacer(minLength: 0)
 

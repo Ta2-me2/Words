@@ -95,20 +95,15 @@ read, because a library that failed to open also has no languages in it, and
 inviting somebody to start again on top of their own words is the one
 unforgivable thing that screen could do.
 
-The companion is drawn rather than animated: `CloudShape` is a handful of
-overlapping circles filled as one path, and `CompanionMood` is a table of poses
-it is eased between. Its *life* — breathing, bobbing, blinking, the wander of
-the eyes — is worked out from the clock, so there is no timer to leak and it is
-in the same place whenever a view is rebuilt; its *pose* is eased by hand,
-because a `TimelineView` redraws every frame and SwiftUI's own animation would
-be overwritten before it had travelled anywhere. It never leaves the screen
-while the introduction runs. That is the whole trick: a wizard that replaces
-its contents step by step reads as a form being filled in, and a character that
-stays put while the room changes around it reads as somebody talking to you.
-
-It has no mouth, so it smiles with its eyes and says nothing out loud. Asking
-it to speak with a system voice would be a human voice coming out of a drawn
-face, which is the wrong kind of surprise.
+The introduction's character is Wordy (`WordyView`), one instance for the whole
+scene: it only moves (to the middle, small above the card, back to the middle
+where it fades as the wordmark forms). `IntroModel` is one `IntroStage` value —
+hello, "What are you learning?", "And the meanings?", one live `CardFace` with a
+grade, a last line, the wordmark — and nothing is written until the end, when
+`LibraryStore.startFirstLanguage` creates the language with no words. The card
+is built from `FirstLaunch.sampleEntry` and is never saved; a made-up language
+has no text for it and skips it. `CloudShape` and `WordmarkPalette` remain only
+for the logo's burst.
 
 Which language somebody means is read from a table of greetings rather than
 guessed by a recogniser, because one short word is not enough for one:

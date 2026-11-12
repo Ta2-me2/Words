@@ -60,12 +60,8 @@ nonisolated struct CloudShape: Shape {
     }
 }
 
-/// The colours the companion is made of.
-///
-/// Its own type because two things need them and they must agree: the body
-/// itself, and the particles it comes apart into. A particle that is not the
-/// colour of the thing it came out of reads as confetti thrown at the screen.
-nonisolated enum CompanionPalette {
+/// The colours of the logo, and of the specks it forms from.
+nonisolated enum WordmarkPalette {
 
     // Read off the reference rather than chosen: a gradient guessed by eye
     // comes out a shade grey every time, because grey is the average of

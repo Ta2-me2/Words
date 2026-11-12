@@ -27,7 +27,7 @@ struct RootView: View {
                 // again if they ever empty the library: there is no library
                 // without a language in it, so an empty one is always either
                 // a beginning or a fresh start.
-                IntroView(onFinished: { begin(IntroResult(learning: $0, meaningsCode: LanguageCatalog.systemCode)) })
+                IntroView(onFinished: begin)
                     .transition(.opacity)
 
             case .app:
