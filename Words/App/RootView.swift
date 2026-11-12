@@ -27,7 +27,7 @@ struct RootView: View {
                 // again if they ever empty the library: there is no library
                 // without a language in it, so an empty one is always either
                 // a beginning or a fresh start.
-                IntroView(onFinished: begin)
+                IntroView(onFinished: { begin(IntroResult(learning: $0, meaningsCode: LanguageCatalog.systemCode)) })
                     .transition(.opacity)
 
             case .app:
@@ -116,21 +116,8 @@ struct RootView: View {
     }
 
     /// What the introduction decided, made real.
-    private func begin(_ choice: IntroChoice) {
-        let code: String
-        switch choice {
-        case .known(let known):
-            code = known
-        case .invented(let name, let flag):
-            code = store.addCustomLanguage(name: name, flag: flag).id
-        }
-
-        let profile = store.addProfile(
-            name: LanguageCatalog.name(for: code),
-            learningCode: code,
-            nativeCode: LanguageCatalog.systemCode,
-            flag: choice.flag
-        )
+    private func begin(_ result: IntroResult) {
+        let profile = store.startFirstLanguage(result)
         router.profileID = profile.id
         router.show(.home)
     }

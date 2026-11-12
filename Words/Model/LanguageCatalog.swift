@@ -153,8 +153,7 @@ nonisolated enum LanguageCatalog {
     /// The Mac's own language, used as the first guess at what the learner
     /// already speaks.
     static var systemCode: String {
-        let preferred = Locale.current.language.languageCode?.identifier ?? "en"
-        return codes.contains(preferred) ? preferred : "en"
+        FirstLaunch.defaultMeaningsCode(systemLanguage: Locale.current.language.languageCode?.identifier)
     }
 
     /// A sensible language to offer as the one being learned: anything but the
