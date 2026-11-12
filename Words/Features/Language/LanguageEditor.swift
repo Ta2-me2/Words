@@ -22,6 +22,8 @@ struct LanguageEditor: View {
     @State private var nativeCode: String
     @State private var flag: String
     @State private var dailyNewLimit: Int
+    @State private var weekdayNewLimit: Int?
+    @State private var weekendNewLimit: Int?
     @State private var dailyReviewLimit: Int?
     @State private var desiredRetention: Double
     @State private var newWordOrder: NewWordOrder
@@ -74,6 +76,8 @@ struct LanguageEditor: View {
             _nativeCode = State(initialValue: LanguageCatalog.systemCode)
             _flag = State(initialValue: LanguageCatalog.defaultFlag(for: suggested))
             _dailyNewLimit = State(initialValue: LanguageProfile.Defaults.dailyNewLimit)
+            _weekdayNewLimit = State(initialValue: nil)
+            _weekendNewLimit = State(initialValue: nil)
             _dailyReviewLimit = State(initialValue: nil)
             _desiredRetention = State(initialValue: Retention.standard)
             _newWordOrder = State(initialValue: .added)
@@ -88,6 +92,8 @@ struct LanguageEditor: View {
             _nativeCode = State(initialValue: profile.nativeCode)
             _flag = State(initialValue: profile.flag)
             _dailyNewLimit = State(initialValue: profile.dailyNewLimit)
+            _weekdayNewLimit = State(initialValue: profile.weekdayNewLimit)
+            _weekendNewLimit = State(initialValue: profile.weekendNewLimit)
             _dailyReviewLimit = State(initialValue: profile.dailyReviewLimit)
             _desiredRetention = State(initialValue: profile.desiredRetention)
             _newWordOrder = State(initialValue: profile.newWordOrder)
@@ -182,6 +188,18 @@ struct LanguageEditor: View {
                     }
                     .help("How many unseen words a day may be started. It keeps a long list of new words from becoming a wall of reviews tomorrow.")
 
+                    LabeledContent("On weekdays") {
+                        CountField(value: $weekdayNewLimit, in: LanguageProfile.Defaults.newLimitRange, placeholder: "Same")
+                    }
+                    .padding(.leading, 12)
+                    .help("New words a day from Monday to Friday. Leave empty to use the number above.")
+
+                    LabeledContent("On weekends") {
+                        CountField(value: $weekendNewLimit, in: LanguageProfile.Defaults.newLimitRange, placeholder: "Same")
+                    }
+                    .padding(.leading, 12)
+                    .help("New words a day on Saturday and Sunday. Leave empty to use the number above.")
+
                     Picker("New words come", selection: $newWordOrder) {
                         ForEach(NewWordOrder.allCases) { order in
                             Text(order.title).tag(order)
@@ -233,7 +251,7 @@ struct LanguageEditor: View {
             }
             .padding(Metrics.cardPadding)
         }
-        .frame(width: 480, height: 620)
+        .frame(width: 480, height: 680)
         .task {
             // The list of voices is worth asking the system for again here: a
             // learner may have installed one a minute ago.
@@ -313,9 +331,11 @@ struct LanguageEditor: View {
                 speaksOnReveal: speaksOnReveal,
                 speaksExampleOnReveal: speaksExampleOnReveal
             )
-            if newWordOrder != profile.newWordOrder {
+            if newWordOrder != profile.newWordOrder || weekdayNewLimit != nil || weekendNewLimit != nil {
                 var ordered = profile
                 ordered.newWordOrder = newWordOrder
+                ordered.weekdayNewLimit = weekdayNewLimit
+                ordered.weekendNewLimit = weekendNewLimit
                 store.save(ordered)
             }
             // A language that has just been created is the one to be looking
@@ -334,6 +354,8 @@ struct LanguageEditor: View {
             updated.speaksOnReveal = speaksOnReveal
             updated.speaksExampleOnReveal = speaksExampleOnReveal
             updated.dailyNewLimit = dailyNewLimit
+            updated.weekdayNewLimit = weekdayNewLimit
+            updated.weekendNewLimit = weekendNewLimit
             updated.dailyReviewLimit = dailyReviewLimit
             updated.desiredRetention = Retention.clamped(desiredRetention)
             updated.newWordOrder = newWordOrder

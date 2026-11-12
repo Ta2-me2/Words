@@ -44,23 +44,35 @@ struct WordEditor: View {
 
             Form {
                 Section {
-                    TextField(LanguageCatalog.name(for: profile.learningCode), text: $term, prompt: Text("Word"))
-                        .focused($isFocused)
-                        .reads(profile.learningCode)
+                    HStack {
+                        TextField(LanguageCatalog.name(for: profile.learningCode), text: $term, prompt: Text("Word"))
+                            .focused($isFocused)
+                            .reads(profile.learningCode)
+                        if showsMark(.term) { WordyMark(fields: [.term]) }
+                    }
 
-                    TextField(LanguageCatalog.name(for: profile.nativeCode), text: $meaning, prompt: Text("Meaning"))
+                    HStack {
+                        TextField(LanguageCatalog.name(for: profile.nativeCode), text: $meaning, prompt: Text("Meaning"))
+                        if showsMark(.meaning) { WordyMark(fields: [.meaning]) }
+                    }
 
-                    TextField("Said", text: $transcription, prompt: Text("Optional"))
+                    HStack {
+                        TextField("Said", text: $transcription, prompt: Text("Optional"))
+                        if showsMark(.transcription) { WordyMark(fields: [.transcription]) }
+                    }
 
                     if LanguageGenders.marksGender(profile.learningCode) {
-                        Picker("Gender", selection: $gender) {
-                            ForEach(genderChoices, id: \.self) { choice in
-                                Text(choice.map {
-                                    LanguageGenders.mark($0, language: profile.learningCode)?.text ?? $0.short
-                                } ?? "—").tag(choice)
+                        HStack {
+                            Picker("Gender", selection: $gender) {
+                                ForEach(genderChoices, id: \.self) { choice in
+                                    Text(choice.map {
+                                        LanguageGenders.mark($0, language: profile.learningCode)?.text ?? $0.short
+                                    } ?? "—").tag(choice)
+                                }
                             }
+                            .pickerStyle(.segmented)
+                            if showsMark(.gender) { WordyMark(fields: [.gender]) }
                         }
-                        .pickerStyle(.segmented)
                     }
 
                     if !decks.isEmpty {
@@ -123,8 +135,11 @@ struct WordEditor: View {
                         if showsMark(.exampleTranslation) { WordyMark(fields: [.exampleTranslation]) }
                     }
 
-                    TextField("Note", text: $note, prompt: Text("Optional"), axis: .vertical)
-                        .lineLimit(1...3)
+                    HStack {
+                        TextField("Note", text: $note, prompt: Text("Optional"), axis: .vertical)
+                            .lineLimit(1...3)
+                        if showsMark(.note) { WordyMark(fields: [.note]) }
+                    }
                 } footer: {
                     Text(scheduleLine)
                 }
@@ -169,9 +184,20 @@ struct WordEditor: View {
     /// Whether the field still says what Wordy wrote in it: the mark goes the
     /// moment the learner starts changing it.
     private func showsMark(_ field: EntryField) -> Bool {
-        let current = field == .example ? example : exampleTranslation
-        return entry.isAIWritten(field)
-            && current.trimmingCharacters(in: .whitespacesAndNewlines) == entry.text(of: field)
+        entry.isAIWritten(field)
+            && current(field).trimmingCharacters(in: .whitespacesAndNewlines) == entry.text(of: field)
+    }
+
+    private func current(_ field: EntryField) -> String {
+        switch field {
+        case .term: term
+        case .meaning: meaning
+        case .gender: gender?.rawValue ?? ""
+        case .transcription: transcription
+        case .example: example
+        case .exampleTranslation: exampleTranslation
+        case .note: note
+        }
     }
 
     private var decks: [Deck] {

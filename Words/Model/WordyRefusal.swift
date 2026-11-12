@@ -27,6 +27,8 @@ nonisolated enum WordyRefusal: Error, Hashable, Sendable {
     case nothingDue
     /// A game needs at least this many words.
     case tooFewForGame(Int)
+    /// A second list of new words in one answer that wants another deck.
+    case oneDeckPerCard
 
     var explanation: String {
         switch self {
@@ -66,6 +68,8 @@ nonisolated enum WordyRefusal: Error, Hashable, Sendable {
             "That is too many words at once; the most I can add is \(limit)."
         case .nothingToDo:
             "Nothing would change."
+        case .oneDeckPerCard:
+            "Put all the new words of one answer in one add_words call, with one deck."
         }
     }
 }

@@ -504,10 +504,7 @@ struct StudySessionView: View {
             memory: memory,
             profileID: profile.id,
             trends: LearnerTrends.make(library: store.library, profile: profile, asOf: clock.now),
-            actions: WordyToolSource(
-                profileID: profile.id,
-                library: { [store] in store.library },
-                now: { [clock] in clock.now })
+            actions: WordyToolSource(profileID: profile.id, store: store, now: { [clock] in clock.now })
         )
     }
 

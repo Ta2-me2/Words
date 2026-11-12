@@ -253,6 +253,84 @@ nonisolated enum WordyChanges {
         return .success(proposal)
     }
 
+    // MARK: - Combining
+
+    /// One card per answer (DECISIONS п. 154): what a later call of the same
+    /// answer proposes, added to what the earlier ones did.
+    static func combine(_ a: WordyProposal, _ b: WordyProposal) -> Result<WordyProposal, WordyRefusal> {
+        guard a.profileID == b.profileID else { return .failure(.unknownLanguage) }
+        var result = a
+
+        // Decks: new words of one answer go to one place.
+        if !a.newEntries.isEmpty, !b.newEntries.isEmpty {
+            let same: Bool
+            switch (a.newDeck, b.newDeck) {
+            case (let x?, let y?): same = Sameness.isSameDeck(x.name, y.name)
+            case (nil, nil): same = a.targetDeckID == b.targetDeckID
+            default: same = false
+            }
+            guard same else { return .failure(.oneDeckPerCard) }
+        } else if a.newEntries.isEmpty, !b.newEntries.isEmpty {
+            result.newDeck = b.newDeck
+            result.targetDeckID = b.targetDeckID
+        }
+
+        var seen = Set(result.newEntries.map { Sameness.wordKey($0.term) })
+        for var entry in b.newEntries {
+            let key = Sameness.wordKey(entry.term)
+            if seen.insert(key).inserted {
+                entry.deckID = result.targetDeckID
+                result.newEntries.append(entry)
+            } else {
+                result.skipped.append(WordySkipped(text: entry.term, reason: .repeated))
+            }
+        }
+
+        func merge(_ changes: [WordyFieldChange], into list: WritableKeyPath<WordyProposal, [WordyFieldChange]>) {
+            for change in changes {
+                func matches(_ c: WordyFieldChange) -> Bool { c.entryID == change.entryID && c.field == change.field }
+                if let i = result.fills.firstIndex(where: matches) {
+                    result.fills[i].after = change.after
+                    if result.fills[i].after == result.fills[i].before { result.fills.remove(at: i) }
+                } else if let i = result.edits.firstIndex(where: matches) {
+                    result.edits[i].after = change.after
+                    if result.edits[i].after == result.edits[i].before { result.edits.remove(at: i) }
+                } else {
+                    result[keyPath: list].append(change)
+                }
+            }
+        }
+        merge(b.fills, into: \.fills)
+        merge(b.edits, into: \.edits)
+
+        var known = Set(result.keptDuplicates.map { Sameness.wordKey($0) })
+        for word in b.keptDuplicates where known.insert(Sameness.wordKey(word)).inserted {
+            result.keptDuplicates.append(word)
+        }
+        result.skipped += b.skipped
+
+        if let wasB = b.settingsBefore, let nowB = b.settingsAfter {
+            let before = a.settingsBefore ?? wasB
+            var after = a.settingsAfter ?? before
+            if wasB.dailyNewLimit != nowB.dailyNewLimit { after.dailyNewLimit = nowB.dailyNewLimit }
+            if wasB.weekdayNewLimit != nowB.weekdayNewLimit { after.weekdayNewLimit = nowB.weekdayNewLimit }
+            if wasB.weekendNewLimit != nowB.weekendNewLimit { after.weekendNewLimit = nowB.weekendNewLimit }
+            if wasB.dailyReviewLimit != nowB.dailyReviewLimit { after.dailyReviewLimit = nowB.dailyReviewLimit }
+            if wasB.studyDirection != nowB.studyDirection { after.studyDirection = nowB.studyDirection }
+            if wasB.desiredRetention != nowB.desiredRetention { after.desiredRetention = nowB.desiredRetention }
+            if after == before {
+                result.settingsBefore = nil
+                result.settingsAfter = nil
+            } else {
+                result.settingsBefore = before
+                result.settingsAfter = after
+            }
+        }
+
+        guard !result.isEmpty else { return .failure(.nothingToDo) }
+        return .success(result)
+    }
+
     // MARK: - Applying
 
     /// Writes a proposal, or changes nothing and says why.

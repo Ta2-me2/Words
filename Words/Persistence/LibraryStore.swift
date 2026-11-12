@@ -1080,8 +1080,8 @@ final class LibraryStore {
     /// been written (`removeWrittenOff`): until then the file on disk still
     /// belongs to the word the file on disk still lists, and a crash, a full
     /// disk or a quit in the meantime must not leave that word pointing at
-    /// nothing.
-    private func discard(_ files: [String]) {
+    /// nothing. Also used by LibraryStore+Wordy.
+    func discard(_ files: [String]) {
         let stillUsed = Set(library.entries.flatMap(\.mediaFiles))
         let orphans = Set(files).subtracting(stillUsed)
         guard !orphans.isEmpty else { return }

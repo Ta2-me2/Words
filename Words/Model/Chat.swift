@@ -99,6 +99,33 @@ nonisolated struct MemoryMark: Codable, Hashable, Sendable {
     var date: Date
 }
 
+/// A card of changes the learner applied, under the answer that proposed it,
+/// with what Undo needs (DECISIONS пп. 146, 154). Unapplied cards are not kept.
+nonisolated struct WordyChangeMark: Codable, Hashable, Sendable {
+    var messageID: UUID
+    var receipt: WordyReceipt
+    var undoneAt: Date?
+    /// What Undo left because the learner changed or studied it since.
+    var kept: [String] = []
+
+    init(messageID: UUID, receipt: WordyReceipt, undoneAt: Date? = nil, kept: [String] = []) {
+        self.messageID = messageID
+        self.receipt = receipt
+        self.undoneAt = undoneAt
+        self.kept = kept
+    }
+
+    private enum CodingKeys: String, CodingKey { case messageID, receipt, undoneAt, kept }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        messageID = try container.decode(UUID.self, forKey: .messageID)
+        receipt = try container.decode(WordyReceipt.self, forKey: .receipt)
+        undoneAt = try container.decodeIfPresent(Date.self, forKey: .undoneAt)
+        kept = try container.decodeIfPresent([String].self, forKey: .kept) ?? []
+    }
+}
+
 nonisolated enum ChatCardStatus: Equatable, Sendable {
     case none, present, deleted
 }
@@ -123,6 +150,8 @@ nonisolated struct Chat: Codable, Identifiable, Sendable {
     /// Every compaction the chat has had, in order.
     var compactionMarks: [CompactionMark] = []
     var memoryMarks: [MemoryMark] = []
+    /// Cards of Wordy's changes the learner applied (stage 16b).
+    var changeMarks: [WordyChangeMark] = []
 
     init(
         id: UUID = UUID(),
@@ -137,7 +166,8 @@ nonisolated struct Chat: Codable, Identifiable, Sendable {
         messages: [ChatMessage] = [],
         compaction: ChatCompaction? = nil,
         compactionMarks: [CompactionMark] = [],
-        memoryMarks: [MemoryMark] = []
+        memoryMarks: [MemoryMark] = [],
+        changeMarks: [WordyChangeMark] = []
     ) {
         self.id = id
         self.origin = origin
@@ -152,11 +182,12 @@ nonisolated struct Chat: Codable, Identifiable, Sendable {
         self.compaction = compaction
         self.compactionMarks = compactionMarks
         self.memoryMarks = memoryMarks
+        self.changeMarks = changeMarks
     }
 
     private enum CodingKeys: String, CodingKey {
         case format, id, origin, profileID, learningCode, nativeCode, card, model
-        case createdAt, updatedAt, messages, compaction, compactionMarks, memoryMarks
+        case createdAt, updatedAt, messages, compaction, compactionMarks, memoryMarks, changeMarks
     }
 
     init(from decoder: any Decoder) throws {
@@ -184,6 +215,7 @@ nonisolated struct Chat: Codable, Identifiable, Sendable {
         compaction = try container.decodeIfPresent(ChatCompaction.self, forKey: .compaction)
         compactionMarks = try container.decodeIfPresent([CompactionMark].self, forKey: .compactionMarks) ?? []
         memoryMarks = try container.decodeIfPresent([MemoryMark].self, forKey: .memoryMarks) ?? []
+        changeMarks = try container.decodeIfPresent([WordyChangeMark].self, forKey: .changeMarks) ?? []
     }
 
     /// A new, empty conversation about a card.
@@ -215,6 +247,7 @@ nonisolated struct Chat: Codable, Identifiable, Sendable {
         again.compaction = nil
         again.compactionMarks = []
         again.memoryMarks = []
+        again.changeMarks = []
         again.createdAt = now
         again.updatedAt = now
         return again

@@ -21,7 +21,7 @@ func checkWordyStartPlans() {
     let world = readWorld()
     let pid = world.profile.id
     let before = libraryBytes(world.library)
-    func reply(_ name: String, _ arguments: [String: String]) -> (text: String, start: WordyStart?) {
+    func reply(_ name: String, _ arguments: [String: String]) -> (text: String, start: WordyStart?, proposal: WordyProposal?) {
         WordyToolbox.reply(to: launchCall(name, arguments), profileID: pid, in: world.library, asOf: world.now)
     }
 
@@ -105,9 +105,9 @@ func checkWordyStartPlans() {
           stats.start == nil
             && stats.text == WordyStatistics.answer(.mostForgotten, library: world.library, profile: world.profile, asOf: world.now))
 
-    check("no tool of writing in this stage", reply("add_words", ["words": "a = b"]).start == nil
-          && reply("add_words", ["words": "a = b"]).text == WordyRefusal.unknownTool("add_words").explanation)
-    check("a tool to delete is not found", reply("delete_word", ["word": "Haus"]).text == WordyRefusal.unknownTool("delete_word").explanation)
+    check("a tool of writing only proposes", reply("add_words", ["words": "a = b"]).start == nil
+          && reply("add_words", ["words": "a = b"]).proposal != nil)
+    check("a tool to delete is turned down for what it is", reply("delete_word", ["word": "Haus"]).text == WordyRefusal.forbidden(.deleteWord).explanation)
     check("the schedule is not to be named",
           reply("start_session", ["kind": "review", "filter": "due", "due": "today"]).text == WordyRefusal.forbidden(.schedule).explanation)
     check("an unknown deck is said so", reply("start_session", ["kind": "practice", "filter": "deck", "deck": "Nope"]).text
@@ -135,7 +135,9 @@ private func askAndWait(_ assistant: CardAssistant, _ question: String) async {
 private func source(_ world: ReadWorld) -> WordyToolSource {
     let library = world.library
     let now = world.now
-    return WordyToolSource(profileID: world.profile.id, library: { library }, now: { now })
+    return WordyToolSource(
+        profileID: world.profile.id, library: { library }, now: { now },
+        apply: { _ in .failure(.nothingToDo) }, undo: { _ in WordyUndoResult() })
 }
 
 func checkWordyToolsOnlyForActingModels() async {
@@ -148,8 +150,8 @@ func checkWordyToolsOnlyForActingModels() async {
     let actor = freeChat(acting, source: tools)
     await askAndWait(actor, "Drill me.")
     let first = acting.sessions.first
-    check("a model with tools gets the two of this stage",
-          first?.tools.map(\.name) == ["start_session", "get_statistics"])
+    check("a model with tools gets all six tools",
+          first?.tools.map(\.name) == WordyTools.all.map(\.name))
     check("and is told what it can do", first?.instructions.contains(WordyToolbox.actingInstructions) == true)
     check("with room for a long answer", first?.options.first?.maximumTokens == 1200)
     check("the chat knows it acts", actor.canAct)
@@ -169,8 +171,8 @@ func checkWordyToolsOnlyForActingModels() async {
     let cloud = FakeAIEngine("c", capabilities: [.toolCalling])
     cloud.isCloud = true
     await askAndWait(freeChat(cloud, source: tools), "Drill me.")
-    check("a cloud model has the library search and both tools",
-          cloud.sessions.first?.tools.map(\.name) == [AssistantText.searchToolName, "start_session", "get_statistics"])
+    check("a cloud model has the library search and all six tools",
+          cloud.sessions.first?.tools.map(\.name) == [AssistantText.searchToolName] + WordyTools.all.map(\.name))
 
     let bare = FakeAIEngine("d", capabilities: [.toolCalling])
     await askAndWait(freeChat(bare, source: nil), "Hello.")

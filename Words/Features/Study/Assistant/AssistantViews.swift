@@ -354,6 +354,10 @@ struct AssistantPanel: View {
                    !(assistant.isResponding && message.id == assistant.messages.last?.id) {
                     startButton(plan, for: message)
                 }
+                if WordyChangeCard.hasContent(assistant, message.id),
+                   !(assistant.isResponding && message.id == assistant.messages.last?.id) {
+                    WordyChangeCard(assistant: assistant, messageID: message.id)
+                }
                 if saveAnswer != nil, !(assistant.isResponding && message.id == assistant.messages.last?.id) {
                     saveButtons(for: message)
                 }

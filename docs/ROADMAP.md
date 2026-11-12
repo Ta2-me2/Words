@@ -787,6 +787,10 @@
 
 **Проверка:** авто + вручную.
 
+**Сделано (12.11.2026, авто).** Решения пользователя — DECISIONS п. 154. Файлы: `Words/Model/WordyCard.swift`, `WordyChanges.combine`, `WordyRefusal.oneDeckPerCard`, `WordyToolbox` (все шесть инструментов, `proposedReply`, `fillReply`, заметки о нажатом), `Chat.swift` (`WordyChangeMark`, `changeMarks`), `Words/Persistence/LibraryStore+Wordy.swift`, `CardAssistant` (`proposals`, `apply`, `dismissProposal`, `undo`), `WordyChangeCard`, `AssistantViews`, `WordEditor` (значки у всех полей), `LanguageEditor` (будни и выходные). Проверки — `Tests/WordyApplyChecks.swift` (слияние, тексты карточки, ответы инструментов, файл чата, Apply и Undo из чата, в том числе после перезапуска); правлены проверки 16a. `Tests/run.sh` зелёный, `xcodebuild` Debug — `BUILD SUCCEEDED`. Окно приложения и настоящие модели агент не запускал.
+
+**Ручная проверка (ждёт пользователя).** «Сделай колоду из 20 слов про аэропорт» → карточка, «Show all 20», Apply, значки у полей в окне «Word», Undo; «добавь примеры к словам без них» → Apply → Undo; «поменьше новых слов в будни» → Apply, в окне языка «On weekdays» заполнено, Undo; перезапуск после Apply — в «Chats» Undo работает; «удали слово X» — отказ без карточки; окно языка: поля будней и выходных сохраняются, пустое — «Same».
+
 ### Этап 17. Интро 2.0
 *Спека: С8', F31; IDEA п. 2, п. 5.*
 

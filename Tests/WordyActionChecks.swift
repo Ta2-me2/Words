@@ -42,7 +42,7 @@ private func wordyWorld() -> WordyWorld {
 }
 
 /// Whether two libraries are the same, leaving out when words were last touched.
-private func wordySame(_ a: Library, _ b: Library) -> Bool {
+func wordySame(_ a: Library, _ b: Library) -> Bool {
     func flat(_ entries: [Entry]) -> [Entry] {
         entries.map { var e = $0; e.updatedAt = Date(timeIntervalSince1970: 0); return e }
     }

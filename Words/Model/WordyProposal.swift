@@ -60,7 +60,7 @@ nonisolated struct WordyProposal: Hashable, Sendable {
             lines.append("\(change.term) — \(change.field.title): “\(change.before)” → “\(change.after)”")
         }
         if let before = settingsBefore, let after = settingsAfter {
-            lines += Self.describe(from: before, to: after)
+            lines += Self.settingsLines(from: before, to: after)
         }
         for skip in skipped {
             switch skip.reason {
@@ -72,7 +72,7 @@ nonisolated struct WordyProposal: Hashable, Sendable {
         return lines
     }
 
-    private static func describe(from before: StudySettings, to after: StudySettings) -> [String] {
+    static func settingsLines(from before: StudySettings, to after: StudySettings) -> [String] {
         func number(_ value: Int?) -> String { value.map(String.init) ?? "no limit" }
         var lines: [String] = []
         if before.dailyNewLimit != after.dailyNewLimit {

@@ -190,6 +190,11 @@ checkWordyStartPlans()
 await checkWordyToolsOnlyForActingModels()
 await checkWordyToolCallInChat()
 await checkChosenPractice()
+checkWordyCombine()
+checkWordyCardText()
+checkWordyWritingReplies()
+checkChatChangeMarks()
+await checkWordyApplyInChat()
 
 print("")
 if failures == 0 {

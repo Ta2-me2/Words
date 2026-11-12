@@ -72,6 +72,15 @@ final class CardAssistant {
     /// in memory only: a chat read back from its file has none.
     private(set) var starts: [UUID: WordyStart] = [:]
     private(set) var startedIDs: Set<UUID> = []
+    /// The card of changes under an answer, by the answer's message id; in
+    /// memory only (DECISIONS п. 154).
+    private(set) var proposals: [UUID: WordyProposal] = [:]
+    /// Applied cards, kept in the chat file.
+    private(set) var changeMarks: [WordyChangeMark]
+    /// Why Apply did nothing, by message id; in memory only.
+    private(set) var applyProblems: [UUID: String] = [:]
+    /// What the model hears with the next question about the cards.
+    @ObservationIgnored private var outcomeNotes: [String] = []
     @ObservationIgnored private var answering: (turn: Int, messageID: UUID)?
     /// What the next new session's first prompt says about what was left out.
     @ObservationIgnored private var nextSummary: String?
@@ -117,6 +126,7 @@ final class CardAssistant {
         self.profileID = profileID
         self.trends = trends
         self.memoryMarks = chat?.memoryMarks ?? []
+        self.changeMarks = chat?.changeMarks ?? []
         self.chatRecord = chat
         self.conversation = AssistantConversation(history: chat?.messages ?? [])
         self.compaction = chat?.compaction
@@ -285,6 +295,10 @@ final class CardAssistant {
         conversation.startOver()
         starts = [:]
         startedIDs = []
+        proposals = [:]
+        changeMarks = []
+        applyProblems = [:]
+        outcomeNotes = []
         answering = nil
         session = nil
         toldCard = nil
@@ -305,6 +319,7 @@ final class CardAssistant {
         chat.compaction = compaction
         chat.compactionMarks = compactionMarks
         chat.memoryMarks = memoryMarks
+        chat.changeMarks = changeMarks
         chat.updatedAt = .now
         chat.model = ChatModel(choice: engine.choice.stored, name: engine.name)
         chatRecord = chat
@@ -484,7 +499,7 @@ final class CardAssistant {
             }
             // A stream may end quietly when it is cancelled.
             if Task.isCancelled {
-                if let id = answering?.messageID { starts[id] = nil }
+                if let id = answering?.messageID { starts[id] = nil; proposals[id] = nil }
                 conversation.cancel(turn: turn)
                 return
             }
@@ -492,12 +507,14 @@ final class CardAssistant {
                 if let id = answering?.messageID, let start = starts[id] {
                     // The model called the tool and said nothing: the app says what is ready.
                     conversation.write(start.readyLine, turn: turn)
+                } else if let id = answering?.messageID, proposals[id] != nil {
+                    conversation.write(WordyToolbox.proposedLine, turn: turn)
                 } else {
                     conversation.write("No answer came back. Try asking another way.", isProblem: true, turn: turn)
                 }
             }
         } catch is CancellationError {
-            if let id = answering?.messageID { starts[id] = nil }
+            if let id = answering?.messageID { starts[id] = nil; proposals[id] = nil }
             conversation.cancel(turn: turn)
         } catch AIFailure.contextFull where retrying {
             guard conversation.isCurrent(turn) else { return }
@@ -531,6 +548,8 @@ final class CardAssistant {
         if let facts = AssistantText.libraryFacts(AssistantText.mentionedWords(in: question, library: library)) {
             parts.append(facts)
         }
+        parts += outcomeNotes
+        outcomeNotes = []
         parts.append(AssistantText.question(question))
         parts.append(AssistantText.replyLanguage(language(of: question)))
         return parts.joined(separator: "\n\n")
@@ -567,7 +586,10 @@ final class CardAssistant {
         let made = engine.makeSession(
             instructions: instructions,
             tools: (searches ? [Self.librarySearch(in: library, current: card?.word ?? "")] : [])
-                + (acts ? actions.map { WordyToolbox.tools($0, started: { [weak self] in self?.attach($0) }) } ?? [] : []),
+                + (acts ? actions.map { WordyToolbox.tools(
+                    $0,
+                    started: { [weak self] in self?.attach($0) },
+                    proposed: { [weak self] in self?.propose($0) ?? .nothingToDo }) } ?? [] : []),
             history: AIHistoryEntry.from(history)
         )
         session = made
@@ -579,6 +601,73 @@ final class CardAssistant {
     private func attach(_ start: WordyStart) {
         guard let answering, conversation.isCurrent(answering.turn) else { return }
         starts[answering.messageID] = start
+    }
+
+    /// A tool proposed changes: they join the card under the answer being
+    /// written. Turned down, the earlier card stays as it was.
+    private func propose(_ proposal: WordyProposal) -> WordyRefusal? {
+        guard let answering, conversation.isCurrent(answering.turn) else { return .nothingToDo }
+        if let old = proposals[answering.messageID] {
+            switch WordyChanges.combine(old, proposal) {
+            case .success(let merged): proposals[answering.messageID] = merged
+            case .failure(let refusal): return refusal
+            }
+        } else {
+            proposals[answering.messageID] = proposal
+        }
+        return nil
+    }
+
+    // MARK: - Cards of changes
+
+    /// Apply: writes the card through the store and keeps the receipt.
+    func apply(_ messageID: UUID) {
+        guard let proposal = proposals[messageID], let actions else { return }
+        proposals[messageID] = nil
+        switch actions.apply(proposal) {
+        case .success(let receipt):
+            applyProblems[messageID] = nil
+            changeMarks.append(WordyChangeMark(messageID: messageID, receipt: receipt))
+            outcomeNotes.append(WordyToolbox.appliedNote)
+            record()
+        case .failure(let refusal):
+            applyProblems[messageID] = refusal.explanation
+        }
+    }
+
+    /// Not now: the card goes, nothing is written.
+    func dismissProposal(_ messageID: UUID) {
+        guard proposals[messageID] != nil else { return }
+        proposals[messageID] = nil
+        outcomeNotes.append(WordyToolbox.dismissedNote)
+    }
+
+    /// Undo of an applied card, from its receipt.
+    func undo(_ messageID: UUID) {
+        guard let index = changeMarks.firstIndex(where: { $0.messageID == messageID && $0.undoneAt == nil }),
+              let actions else { return }
+        let result = actions.undo(changeMarks[index].receipt)
+        changeMarks[index].undoneAt = actions.now()
+        changeMarks[index].kept = result.keptStudied + result.keptEdited
+        outcomeNotes.append(WordyToolbox.undoneNote)
+        record()
+    }
+
+    func changeMark(for messageID: UUID) -> WordyChangeMark? {
+        changeMarks.first { $0.messageID == messageID }
+    }
+
+    func cardSections(for messageID: UUID) -> [WordyCardSection] {
+        guard let proposal = proposals[messageID], let actions else { return [] }
+        return WordyCard.sections(for: proposal, in: actions.library())
+    }
+
+    func appliedLine(for mark: WordyChangeMark) -> String {
+        WordyCard.appliedLine(mark.receipt, in: actions?.library() ?? Library())
+    }
+
+    func undoneLine(for mark: WordyChangeMark) -> String {
+        WordyCard.undoneLine(kept: mark.kept)
     }
 
     /// What the button under an answer opens, once.

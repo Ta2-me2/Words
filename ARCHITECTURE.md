@@ -764,8 +764,8 @@ format 1: the deck and words created, each field before and after, the settings
 before and after) and `undo(receipt, in:)` takes it back — a field only if it still
 says what Apply wrote, a created word only if it has not been answered or edited
 since, a created deck only if it is empty, a setting only if it is unchanged —
-and names what stayed (`WordyUndoResult`). The receipt is meant to be stored by
-the app (stage 16b, in the chat file), so Undo works after a restart.
+and names what stayed (`WordyUndoResult`). The receipt is kept by
+the app in the chat file (`Chat.changeMarks`, stage 16b), so Undo works after a restart.
 
 The six tools a model is offered are described once, in `WordyTools.all`
 (`WordyToolSpec`: a name, what it is for, and string parameters with the values
@@ -783,8 +783,7 @@ count as forgetting). Reading calls get the same refusal of schedule and history
 arguments as writing ones. `Spikes/ModelSpike` carries the same six tools, simulated,
 to measure which models call them right.
 
-In a chat (stage 16a) a model that can call tools is given two of them, `start_session`
-and `get_statistics`, through `WordyToolbox` (`Model`): `reply(to:…)` answers a call from
+In a chat a model that can call tools is given all six through `WordyToolbox` (`Model`): `reply(to:…)` answers a call from
 the library as it is and, for `start_session`, also returns a `WordyStart` — the ordinary
 review of a deck or of what is due, a practice of the words Wordy picked, or a game over
 them. Nothing starts by itself: `CardAssistant` keeps the `WordyStart` in memory under the
@@ -1456,3 +1455,18 @@ downloaded with a time and size limit when it is a web address; `PhotoPreparatio
 checks that the bytes are a picture and every refusal comes back as a sentence.
 `ExportModel.reset()` ignores a changed tick while a package is being written and
 `perform` turns a second write away.
+
+The writing tools in a chat (stage 16b) only propose. `WordyToolbox.reply` runs
+`WordyTools.action` and `WordyChanges.propose` and returns the `WordyProposal`; the model is
+told that nothing has changed yet. `CardAssistant.propose` keeps one proposal per answer
+in memory (`proposals`, never in the file) and joins the calls of one answer with
+`WordyChanges.combine` (a field written twice is one change; new words for two decks are
+turned down with `oneDeckPerCard`). `WordyCard` (`Model`) turns a proposal into the sections
+of the card and the "Applied · …" and "Undone" lines; `WordyChangeCard` draws it under the
+answer with Apply and Not now. Apply goes through `LibraryStore.applyWordy`
+(`LibraryStore+Wordy.swift`) — `WordyChanges.apply` on a copy, replaced only on success —
+and the receipt is stored as a `WordyChangeMark` in `Chat.changeMarks` (optional field,
+chat format still 1). Undo is `LibraryStore.undoWordy`; the mark gets `undoneAt` and what
+stayed. The model hears what happened (Apply, Not now, Undo) as a line before the next
+question. `WordEditor` draws a `WordyMark` beside any field Wordy wrote and the learner
+has not changed.
