@@ -1,6 +1,12 @@
 import Foundation
 import Observation
 
+/// A game Wordy picked the words for, waiting for the Games section to open it.
+struct GameLaunch: Hashable {
+    let profileID: UUID
+    let selection: StudySelection
+}
+
 /// What is on screen: which language is being studied, which section is open,
 /// and what is presented over it.
 ///
@@ -39,6 +45,10 @@ final class Router {
     private(set) var lastDeckID: UUID?
 
     var sheet: SheetRoute?
+
+    /// Set when the Start button under one of Wordy's answers is a game; the
+    /// Games section takes it and clears it.
+    var gameLaunch: GameLaunch?
 
     /// The one search field in the window. It belongs to the Library.
     var searchText = ""
@@ -143,6 +153,22 @@ final class Router {
     func startStudy(deckID: UUID? = nil, mode: StudyMode = .scheduled) {
         guard let profileID else { return }
         sheet = .study(profileID: profileID, deckID: deckID ?? self.deckID, mode: mode)
+    }
+
+    /// Opens what the Start button under Wordy's answer promises: the
+    /// ordinary review, a practice of the words it picked, or a game.
+    func launch(_ start: WordyStart) {
+        profileID = start.profileID
+        switch start {
+        case .review(let id, let deckID, _, _):
+            sheet = .study(profileID: id, deckID: deckID, mode: .scheduled)
+        case .practice(let id, let selection):
+            sheet = .study(profileID: id, deckID: nil, mode: .chosen(selection))
+        case .game(let id, let selection):
+            sheet = nil
+            gameLaunch = GameLaunch(profileID: id, selection: selection)
+            show(.games)
+        }
     }
 
     /// Asks how much more to take on today, once today's cards are done.

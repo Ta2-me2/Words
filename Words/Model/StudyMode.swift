@@ -20,6 +20,11 @@ nonisolated enum StudyMode: Hashable, Sendable {
     /// sooner and more often.
     case endless(StudyQueue.PracticePool)
 
+    /// Practice over words Wordy picked ("drill me on the difficult ones"):
+    /// each card once, one sent back for another go comes round again at the
+    /// end. Changes nothing, and is not kept for later.
+    case chosen(StudySelection)
+
     var isPractice: Bool { self != .scheduled }
 
     var isEndless: Bool {
@@ -37,7 +42,7 @@ nonisolated enum StudyMode: Hashable, Sendable {
     var isResumable: Bool {
         switch self {
         case .scheduled, .practiceToday: true
-        case .endless: false
+        case .endless, .chosen: false
         }
     }
 
@@ -46,6 +51,7 @@ nonisolated enum StudyMode: Hashable, Sendable {
         case .scheduled: "Review"
         case .practiceToday: "Practice"
         case .endless(let pool): "Endless · \(pool.title)"
+        case .chosen(let selection): "Practice · \(selection.title)"
         }
     }
 }
@@ -54,9 +60,9 @@ nonisolated enum StudyMode: Hashable, Sendable {
 /// again. Nothing else stores a mode.
 extension StudyMode: Codable {
 
-    private enum CodingKeys: String, CodingKey { case kind, pool }
+    private enum CodingKeys: String, CodingKey { case kind, pool, selection }
 
-    private enum Kind: String, Codable { case scheduled, practiceToday, endless }
+    private enum Kind: String, Codable { case scheduled, practiceToday, endless, chosen }
 
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -72,6 +78,9 @@ extension StudyMode: Codable {
         case .endless:
             guard let pool = container.decodeKnown(StudyQueue.PracticePool.self, forKey: .pool) else { throw UnknownValue() }
             self = .endless(pool)
+        case .chosen:
+            guard let selection = try? container.decode(StudySelection.self, forKey: .selection) else { throw UnknownValue() }
+            self = .chosen(selection)
         }
     }
 
@@ -85,6 +94,9 @@ extension StudyMode: Codable {
         case .endless(let pool):
             try container.encode(Kind.endless, forKey: .kind)
             try container.encode(pool, forKey: .pool)
+        case .chosen(let selection):
+            try container.encode(Kind.chosen, forKey: .kind)
+            try container.encode(selection, forKey: .selection)
         }
     }
 }

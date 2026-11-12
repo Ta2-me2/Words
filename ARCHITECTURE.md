@@ -767,6 +767,37 @@ since, a created deck only if it is empty, a setting only if it is unchanged —
 and names what stayed (`WordyUndoResult`). The receipt is meant to be stored by
 the app (stage 16b, in the chat file), so Undo works after a restart.
 
+The six tools a model is offered are described once, in `WordyTools.all`
+(`WordyToolSpec`: a name, what it is for, and string parameters with the values
+each understands), with the instructions `WordyTools.instructions`; the three that
+write are `add_words`, `edit_word` and `change_study_settings`. The other three
+only read or start something and are answered from the library as it is, writing
+nothing: `fill_missing` (`WordyTools.fillRequest`) names the words that lack an
+example, a pronunciation or a gender, oldest first and at most a hundred, phrases
+left out; `start_session` (`WordyTools.launch`) turns "review / practice / game" and
+"due / difficult / new / deck" into a `WordyLaunch` — a title and the words — or
+refuses a set with no words or too few for a game; `get_statistics`
+(`WordyStatistics.answer`) answers "forgotten most", "time studied", "progress" and
+"due today" in a sentence worked out from `Library.reviews` (practice does not
+count as forgetting). Reading calls get the same refusal of schedule and history
+arguments as writing ones. `Spikes/ModelSpike` carries the same six tools, simulated,
+to measure which models call them right.
+
+In a chat (stage 16a) a model that can call tools is given two of them, `start_session`
+and `get_statistics`, through `WordyToolbox` (`Model`): `reply(to:…)` answers a call from
+the library as it is and, for `start_session`, also returns a `WordyStart` — the ordinary
+review of a deck or of what is due, a practice of the words Wordy picked, or a game over
+them. Nothing starts by itself: `CardAssistant` keeps the `WordyStart` in memory under the
+answer being written (`starts`, never in the chat's file) and `AssistantPanel` draws a Start
+button, which calls `Router.launch`. A practice of picked words is `StudyMode.chosen`
+(`StudySelection`: a title and entry ids) — each card once, "Again" sends it to the end,
+nothing is rescheduled, no half-finished sitting is kept. A game opens WordFall on a
+collection of its own (`GameVocabulary.chosen`, id `wordy`) through `Router.gameLaunch`.
+A model "can act" when its engine reports `.toolCalling` (the local 4B and 9B, Apple
+Intelligence, API models known to call tools); any other model gets
+`WordyToolbox.cannotActInstructions` and no tools. Sessions with tools allow 1200 tokens
+for an answer.
+
 A profile also has `weekdayNewLimit` and `weekendNewLimit` (both optional, library
 format 6); `LanguageProfile.newLimit(on:)` picks the limit of a day, and the queue
 and tomorrow's plan use it. A deck's own limit still wins.

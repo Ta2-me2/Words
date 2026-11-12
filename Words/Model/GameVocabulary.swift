@@ -67,6 +67,18 @@ nonisolated enum GameVocabulary {
         return result
     }
 
+    /// The id of the collection made of the words Wordy picked.
+    static let wordyCollectionID = "wordy"
+
+    /// The words Wordy chose, in its order, as a collection; nil when fewer
+    /// than three of them can be played.
+    static func chosen(_ selection: StudySelection, profile: LanguageProfile, in library: Library) -> GameCollection? {
+        let entries = selection.entryIDs.compactMap { library.entry(id: $0) }.filter { $0.profileID == profile.id }
+        let playable = words(entries, profile: profile)
+        guard playable.count >= minimumWords else { return nil }
+        return GameCollection(id: wordyCollectionID, name: "Wordy · \(selection.title)", deckID: nil, words: playable)
+    }
+
     /// The decks left out, so the screen can say why they are missing.
     static func tooSmall(for profile: LanguageProfile, in library: Library) -> [Deck] {
         library.decks(in: profile.id).filter { deck in

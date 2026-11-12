@@ -63,6 +63,16 @@ final class CardAssistant {
     /// The lines in the chat saying Wordy wrote a fact down.
     private(set) var memoryMarks: [MemoryMark]
     @ObservationIgnored private let searches: Bool
+    /// What Wordy's tools read from; nil where the chat has none.
+    @ObservationIgnored private let actions: WordyToolSource?
+    @ObservationIgnored private let acts: Bool
+    /// Whether this AI is given Wordy's tools (F29): it can call tools.
+    var canAct: Bool { acts }
+    /// Start buttons under Wordy's answers, by the answer's message id. Kept
+    /// in memory only: a chat read back from its file has none.
+    private(set) var starts: [UUID: WordyStart] = [:]
+    private(set) var startedIDs: Set<UUID> = []
+    @ObservationIgnored private var answering: (turn: Int, messageID: UUID)?
     /// What the next new session's first prompt says about what was left out.
     @ObservationIgnored private var nextSummary: String?
     @ObservationIgnored private var nextLeftOut = 0
@@ -100,7 +110,8 @@ final class CardAssistant {
         contextWindow: ContextWindow? = nil,
         memory: MemoryStore? = nil,
         profileID: UUID? = nil,
-        trends: LearnerTrends? = nil
+        trends: LearnerTrends? = nil,
+        actions: WordyToolSource? = nil
     ) {
         self.memory = memory
         self.profileID = profileID
@@ -119,7 +130,16 @@ final class CardAssistant {
         // library's facts itself.
         let searches = engine.isCloud && engine.capabilities.contains(.toolCalling)
         self.searches = searches
-        self.baseInstructions = AssistantText.instructions(for: learner, canSearchLibrary: searches, hasCard: card != nil)
+        let acts = actions != nil && engine.capabilities.contains(.toolCalling)
+        self.actions = actions
+        self.acts = acts
+        var instructions = AssistantText.instructions(for: learner, canSearchLibrary: searches, hasCard: card != nil)
+        if acts {
+            instructions += "\n\n" + WordyToolbox.actingInstructions
+        } else if actions != nil {
+            instructions += "\n\n" + WordyToolbox.cannotActInstructions
+        }
+        self.baseInstructions = instructions
         self.entryID = entryID
         let preferred = Locale.preferredLanguages.compactMap { Locale(identifier: $0).language.languageCode?.identifier }
         self.expectedLanguages = Set(preferred + languageCodes + ["en"])
@@ -232,6 +252,7 @@ final class CardAssistant {
         failure = nil
         compactionProblem = nil
         memoryTask?.cancel()
+        if let last = conversation.messages.last { answering = (turn, last.id) }
         // The question is on disk before the answer arrives.
         record()
         task = Task { [weak self] in
@@ -262,6 +283,9 @@ final class CardAssistant {
         nextSummary = nil
         nextLeftOut = 0
         conversation.startOver()
+        starts = [:]
+        startedIDs = []
+        answering = nil
         session = nil
         toldCard = nil
         toldFree = false
@@ -451,7 +475,7 @@ final class CardAssistant {
         toldFree = true
 
         // Low, because an explanation of grammar is not the place for variety.
-        let options = AIOptions(temperature: 0.3, maximumTokens: 500)
+        let options = AIOptions(temperature: 0.3, maximumTokens: acts ? WordyToolbox.answerTokens : 500)
 
         do {
             for try await text in session.stream(prompt, options: options) {
@@ -459,11 +483,21 @@ final class CardAssistant {
                 conversation.write(text, turn: turn)
             }
             // A stream may end quietly when it is cancelled.
-            if Task.isCancelled { conversation.cancel(turn: turn); return }
+            if Task.isCancelled {
+                if let id = answering?.messageID { starts[id] = nil }
+                conversation.cancel(turn: turn)
+                return
+            }
             if conversation.answer(of: turn).isEmpty {
-                conversation.write("No answer came back. Try asking another way.", isProblem: true, turn: turn)
+                if let id = answering?.messageID, let start = starts[id] {
+                    // The model called the tool and said nothing: the app says what is ready.
+                    conversation.write(start.readyLine, turn: turn)
+                } else {
+                    conversation.write("No answer came back. Try asking another way.", isProblem: true, turn: turn)
+                }
             }
         } catch is CancellationError {
+            if let id = answering?.messageID { starts[id] = nil }
             conversation.cancel(turn: turn)
         } catch AIFailure.contextFull where retrying {
             guard conversation.isCurrent(turn) else { return }
@@ -532,11 +566,26 @@ final class CardAssistant {
         toldRevision = memory?.revision
         let made = engine.makeSession(
             instructions: instructions,
-            tools: searches ? [Self.librarySearch(in: library, current: card?.word ?? "")] : [],
+            tools: (searches ? [Self.librarySearch(in: library, current: card?.word ?? "")] : [])
+                + (acts ? actions.map { WordyToolbox.tools($0, started: { [weak self] in self?.attach($0) }) } ?? [] : []),
             history: AIHistoryEntry.from(history)
         )
         session = made
         return made
+    }
+
+    /// A tool said something is ready to start: the button goes under the
+    /// answer being written.
+    private func attach(_ start: WordyStart) {
+        guard let answering, conversation.isCurrent(answering.turn) else { return }
+        starts[answering.messageID] = start
+    }
+
+    /// What the button under an answer opens, once.
+    func start(_ messageID: UUID) -> WordyStart? {
+        guard let start = starts[messageID], !startedIDs.contains(messageID) else { return nil }
+        startedIDs.insert(messageID)
+        return start
     }
 
     /// Lets the assistant look through the learner's own words.

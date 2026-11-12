@@ -446,6 +446,11 @@ nonisolated struct Library: Codable, Sendable {
         return StudyQueue.endless(profile: profile, entries: entries, scope: scope(forDeck: deckID), pool: pool)
     }
 
+    func chosenQueue(for profileID: UUID, entryIDs: [UUID]) -> [QueuedCard] {
+        guard let profile = profile(id: profileID) else { return [] }
+        return StudyQueue.chosen(profile: profile, entries: entries, entryIDs: entryIDs)
+    }
+
     func nextDueDate(for profileID: UUID, deckID: UUID? = nil, after date: Date) -> Date? {
         guard let profile = profile(id: profileID) else { return nil }
         return StudyQueue.nextDueDate(profile: profile, entries: entries, scope: scope(forDeck: deckID), after: date)

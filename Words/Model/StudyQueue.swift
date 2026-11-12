@@ -407,6 +407,12 @@ nonisolated enum StudyQueue {
         }
     }
 
+    /// The words Wordy picked, every card once, shuffled.
+    static func chosen(profile: LanguageProfile, entries: [Entry], entryIDs: [UUID]) -> [QueuedCard] {
+        let wanted = Set(entryIDs)
+        return endless(profile: profile, entries: entries.filter { wanted.contains($0.id) }, scope: nil, pool: .everything)
+    }
+
     /// A sitting with no end: whatever is in scope, shuffled.
     static func endless(
         profile: LanguageProfile,

@@ -28,7 +28,7 @@ B=build/Build/Products/Release/model-spike
 $B download qwen35-4b      # ids: qwen35-2b qwen35-4b qwen35-9b gemma4-e4b apple
 $B perf qwen35-4b         # load time, first token, tokens/s, peak memory (normal and ~4k prompt)
 $B vision qwen35-4b       # four drawn pictures
-$B actions qwen35-4b      # 13 requests x 3 runs against six simulated tools (--runs N)
+$B actions qwen35-4b      # 17 requests x 3 runs against the six tools of Wordy (F29), simulated (--runs N)
 $B samples qwen35-4b      # three companion answers to read by eye
 $B summary                # table of everything in results/
 ```

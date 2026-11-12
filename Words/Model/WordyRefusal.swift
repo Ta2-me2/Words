@@ -12,6 +12,7 @@ nonisolated enum WordyRefusal: Error, Hashable, Sendable {
     case unknownTool(String)
     case unknownField(String)
     case unknownWord(String)
+    case unknownDeck(String)
     case unknownLanguage
     case invalidValue(field: String, value: String)
     /// The new spelling is another word of the same language.
@@ -20,6 +21,12 @@ nonisolated enum WordyRefusal: Error, Hashable, Sendable {
     case exampleHasRecording(String)
     case tooManyWords(Int)
     case nothingToDo
+    /// A session or a game that would have no words.
+    case nothingToPractise
+    /// A review of a set of words of which none is waiting today.
+    case nothingDue
+    /// A game needs at least this many words.
+    case tooFewForGame(Int)
 
     var explanation: String {
         switch self {
@@ -37,6 +44,14 @@ nonisolated enum WordyRefusal: Error, Hashable, Sendable {
             "I can't change the field “\(name)”. I can change the word, gender, pronunciation, example, its translation and the note."
         case .unknownWord(let word):
             "I can't find the word “\(word)” in this language."
+        case .unknownDeck(let name):
+            "I can't find a deck called “\(name)”."
+        case .nothingToPractise:
+            "There are no words to practise with that choice."
+        case .nothingDue:
+            "Nothing is waiting for review today. I can start a practice of these words instead."
+        case .tooFewForGame(let minimum):
+            "A game needs at least \(minimum) words, and there are fewer."
         case .unknownLanguage:
             "I can't find that language in your library."
         case .invalidValue(let field, let value):

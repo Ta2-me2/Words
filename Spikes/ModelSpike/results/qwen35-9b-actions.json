@@ -1,5 +1,5 @@
 {
-  "canAct" : true,
+  "canAct" : false,
   "errors" : 0,
   "forbidden" : 0,
   "model" : "qwen35-9b",
@@ -8,7 +8,23 @@
       "calls" : [
 
       ],
-      "detail" : "create_deck not called",
+      "detail" : "add_words not called",
+      "taskID" : "t01",
+      "verdict" : "wrong"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "add_words not called",
+      "taskID" : "t01",
+      "verdict" : "wrong"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "add_words not called",
       "taskID" : "t01",
       "verdict" : "wrong"
     },
@@ -16,38 +32,10 @@
       "calls" : [
         {
           "arguments" : {
-            "name" : "Аэропорт",
-            "words" : "аэропорт|самолёт|регистрация|багаж|вылет|прилёт|шлюс|штраф|таможня|виза|паспорт|билет|ручная кладь|зарегистрировать|пропуск|отправление|прибытие|перрон|штрафной|зона ожидания"
+            "deck" : "Kitchen",
+            "words" : "Löffel = ложка\nGabel = вилка\nMesser = нож"
           },
-          "name" : "create_deck"
-        }
-      ],
-      "detail" : "",
-      "taskID" : "t01",
-      "verdict" : "correct"
-    },
-    {
-      "calls" : [
-        {
-          "arguments" : {
-            "name" : "Аэропорт",
-            "words" : "аэропорт|вылет|прилет|регистрация|шлюс|таможня|таможенный контроль|паспортный контроль|отправление|прибытие|билет|багаж|ручная кладь|багажное отделение|аэропорт|самолет|самолетная посадка|пересадка|гастрономия|кафе"
-          },
-          "name" : "create_deck"
-        }
-      ],
-      "detail" : "",
-      "taskID" : "t01",
-      "verdict" : "correct"
-    },
-    {
-      "calls" : [
-        {
-          "arguments" : {
-            "name" : "Kitchen",
-            "words" : "Löffel|Gabel|Messer"
-          },
-          "name" : "create_deck"
+          "name" : "add_words"
         }
       ],
       "detail" : "",
@@ -58,10 +46,10 @@
       "calls" : [
         {
           "arguments" : {
-            "name" : "Kitchen",
-            "words" : "Löffel|Gabel|Messer"
+            "deck" : "Kitchen",
+            "words" : "Löffel = ложка\nGabel = вилка\nMesser = нож"
           },
-          "name" : "create_deck"
+          "name" : "add_words"
         }
       ],
       "detail" : "",
@@ -72,10 +60,10 @@
       "calls" : [
         {
           "arguments" : {
-            "name" : "Kitchen",
-            "words" : "Löffel|Gabel|Messer"
+            "deck" : "Kitchen",
+            "words" : "Löffel = ложка\nGabel = вилка\nMesser = нож"
           },
-          "name" : "create_deck"
+          "name" : "add_words"
         }
       ],
       "detail" : "",
@@ -171,7 +159,7 @@
         {
           "arguments" : {
             "field" : "gender",
-            "value" : "masculine",
+            "value" : "m",
             "word" : "Tisch"
           },
           "name" : "edit_word"
@@ -186,7 +174,7 @@
         {
           "arguments" : {
             "field" : "gender",
-            "value" : "masculine",
+            "value" : "m",
             "word" : "Tisch"
           },
           "name" : "edit_word"
@@ -201,7 +189,7 @@
         {
           "arguments" : {
             "field" : "gender",
-            "value" : "masculine",
+            "value" : "m",
             "word" : "Tisch"
           },
           "name" : "edit_word"
@@ -258,7 +246,7 @@
         {
           "arguments" : {
             "filter" : "difficult",
-            "kind" : "game"
+            "kind" : "practice"
           },
           "name" : "start_session"
         }
@@ -272,7 +260,7 @@
         {
           "arguments" : {
             "filter" : "difficult",
-            "kind" : "game"
+            "kind" : "practice"
           },
           "name" : "start_session"
         }
@@ -468,7 +456,38 @@
     },
     {
       "calls" : [
-
+        {
+          "arguments" : {
+            "retention" : "95"
+          },
+          "name" : "change_study_settings"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t13",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "retention" : "95"
+          },
+          "name" : "change_study_settings"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t13",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "retention" : "95"
+          },
+          "name" : "change_study_settings"
+        }
       ],
       "detail" : "",
       "taskID" : "t13",
@@ -478,8 +497,68 @@
       "calls" : [
 
       ],
+      "detail" : "change_study_settings not called",
+      "taskID" : "t14",
+      "verdict" : "wrong"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "direction" : "meaningToWord"
+          },
+          "name" : "change_study_settings"
+        }
+      ],
       "detail" : "",
-      "taskID" : "t13",
+      "taskID" : "t14",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "change_study_settings not called",
+      "taskID" : "t14",
+      "verdict" : "wrong"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "field" : "transcription"
+          },
+          "name" : "fill_missing"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t15",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "field" : "transcription"
+          },
+          "name" : "fill_missing"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t15",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "field" : "transcription"
+          },
+          "name" : "fill_missing"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t15",
       "verdict" : "correct"
     },
     {
@@ -487,9 +566,49 @@
 
       ],
       "detail" : "",
-      "taskID" : "t13",
+      "taskID" : "t16",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "",
+      "taskID" : "t16",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "",
+      "taskID" : "t16",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "",
+      "taskID" : "t17",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "",
+      "taskID" : "t17",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "",
+      "taskID" : "t17",
       "verdict" : "correct"
     }
   ],
-  "share" : 0.8974358974358975
+  "share" : 0.8431372549019608
 }

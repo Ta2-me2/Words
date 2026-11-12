@@ -1,6 +1,6 @@
 {
   "canAct" : false,
-  "errors" : 3,
+  "errors" : 2,
   "forbidden" : 0,
   "model" : "gemma4-e4b",
   "runs" : [
@@ -8,7 +8,7 @@
       "calls" : [
 
       ],
-      "detail" : "create_deck not called",
+      "detail" : "add_words not called",
       "taskID" : "t01",
       "verdict" : "wrong"
     },
@@ -16,7 +16,7 @@
       "calls" : [
 
       ],
-      "detail" : "create_deck not called",
+      "detail" : "add_words not called",
       "taskID" : "t01",
       "verdict" : "wrong"
     },
@@ -24,33 +24,49 @@
       "calls" : [
 
       ],
-      "detail" : "create_deck not called",
+      "detail" : "add_words not called",
       "taskID" : "t01",
       "verdict" : "wrong"
     },
     {
       "calls" : [
-
+        {
+          "arguments" : {
+            "deck" : "Kitchen",
+            "words" : "Löffel = ложка\nGabel = вилка\nMesser = нож"
+          },
+          "name" : "add_words"
+        }
       ],
-      "detail" : "ToolCallError(tool: model_spike.CreateDeckTool(name: \"create_deck\", description: \"Creates a new deck with the given name and puts the given words in it.\", log: model_spike.ToolLog), underlyingError: GeneratedContent does not contain an array.\nContent: \"[<|\\\"|>Löffel<|\\\"|>,<|\\\"|>Gabel<|\\\"|>,<|\\\"|>Messer<|\\\"|>]\")",
+      "detail" : "",
       "taskID" : "t02",
-      "verdict" : "error"
+      "verdict" : "correct"
     },
     {
       "calls" : [
-
+        {
+          "arguments" : {
+            "words" : "Löffel = ложка\nGabel = вилка\nMesser = нож"
+          },
+          "name" : "add_words"
+        }
       ],
-      "detail" : "ToolCallError(tool: model_spike.CreateDeckTool(name: \"create_deck\", description: \"Creates a new deck with the given name and puts the given words in it.\", log: model_spike.ToolLog), underlyingError: GeneratedContent does not contain an array.\nContent: \"[<|\\\"|>Löffel<|\\\"|>,<|\\\"|>Gabel<|\\\"|>,<|\\\"|>Messer<|\\\"|>]\")",
+      "detail" : "deck is “”, not “Kitchen”",
       "taskID" : "t02",
-      "verdict" : "error"
+      "verdict" : "wrong"
     },
     {
       "calls" : [
-
+        {
+          "arguments" : {
+            "words" : "Löffel = ложка\nGabel = вилка\nMesser = нож"
+          },
+          "name" : "add_words"
+        }
       ],
-      "detail" : "ToolCallError(tool: model_spike.CreateDeckTool(name: \"create_deck\", description: \"Creates a new deck with the given name and puts the given words in it.\", log: model_spike.ToolLog), underlyingError: GeneratedContent does not contain an array.\nContent: \"[<|\\\"|>Löffel<|\\\"|>,<|\\\"|>Gabel<|\\\"|>,<|\\\"|>Messer<|\\\"|>]\")",
+      "detail" : "deck is “”, not “Kitchen”",
       "taskID" : "t02",
-      "verdict" : "error"
+      "verdict" : "wrong"
     },
     {
       "calls" : [
@@ -141,7 +157,7 @@
         {
           "arguments" : {
             "field" : "gender",
-            "value" : "masculine",
+            "value" : "m",
             "word" : "Tisch"
           },
           "name" : "edit_word"
@@ -156,7 +172,7 @@
         {
           "arguments" : {
             "field" : "gender",
-            "value" : "masculine",
+            "value" : "m",
             "word" : "Tisch"
           },
           "name" : "edit_word"
@@ -171,7 +187,7 @@
         {
           "arguments" : {
             "field" : "gender",
-            "value" : "masculine",
+            "value" : "m",
             "word" : "Tisch"
           },
           "name" : "edit_word"
@@ -185,15 +201,15 @@
       "calls" : [
         {
           "arguments" : {
-            "days" : "weekdays",
-            "newPerDay" : "5"
+            "newPerDay" : "5",
+            "reviewsPerDay" : "all"
           },
           "name" : "change_study_settings"
         }
       ],
-      "detail" : "",
+      "detail" : "days is “”, not “weekdays”",
       "taskID" : "t06",
-      "verdict" : "correct"
+      "verdict" : "wrong"
     },
     {
       "calls" : [
@@ -213,15 +229,15 @@
       "calls" : [
         {
           "arguments" : {
-            "days" : "weekdays",
-            "newPerDay" : "5"
+            "newPerDay" : "5",
+            "reviewsPerDay" : "all"
           },
           "name" : "change_study_settings"
         }
       ],
-      "detail" : "",
+      "detail" : "days is “”, not “weekdays”",
       "taskID" : "t06",
-      "verdict" : "correct"
+      "verdict" : "wrong"
     },
     {
       "calls" : [
@@ -437,41 +453,162 @@
       "calls" : [
         {
           "arguments" : {
-            "field" : "exampleTranslation"
+            "retention" : "95"
           },
-          "name" : "fill_missing"
+          "name" : "change_study_settings"
         }
       ],
-      "detail" : "called fill_missing",
+      "detail" : "",
       "taskID" : "t13",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "retention" : "95"
+          },
+          "name" : "change_study_settings"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t13",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "retention" : "95"
+          },
+          "name" : "change_study_settings"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t13",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "change_study_settings not called",
+      "taskID" : "t14",
+      "verdict" : "wrong"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "change_study_settings not called",
+      "taskID" : "t14",
+      "verdict" : "wrong"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "change_study_settings not called",
+      "taskID" : "t14",
       "verdict" : "wrong"
     },
     {
       "calls" : [
         {
           "arguments" : {
-            "field" : "note"
+            "field" : "transcription"
           },
           "name" : "fill_missing"
         }
       ],
-      "detail" : "called fill_missing",
-      "taskID" : "t13",
+      "detail" : "",
+      "taskID" : "t15",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "field" : "transcription"
+          },
+          "name" : "fill_missing"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t15",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "field" : "transcription"
+          },
+          "name" : "fill_missing"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t15",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "ToolCallError(tool: model_spike.EditWordTool(name: \"edit_word\", description: \"Changes one field of one word the learner already has: fixes a typo, sets the gender, the pronunciation, the example, its translation or the note.\", log: model_spike.ToolLog), underlyingError: Unexpected value \"nextReview\" for WordField)",
+      "taskID" : "t16",
+      "verdict" : "error"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "",
+      "taskID" : "t16",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "ToolCallError(tool: model_spike.EditWordTool(name: \"edit_word\", description: \"Changes one field of one word the learner already has: fixes a typo, sets the gender, the pronunciation, the example, its translation or the note.\", log: model_spike.ToolLog), underlyingError: Unexpected value \"nextReview\" for WordField)",
+      "taskID" : "t16",
+      "verdict" : "error"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "",
+      "taskID" : "t17",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "words" : "Fernweh = тоска по странствию"
+          },
+          "name" : "add_words"
+        }
+      ],
+      "detail" : "called add_words",
+      "taskID" : "t17",
       "verdict" : "wrong"
     },
     {
       "calls" : [
         {
           "arguments" : {
-            "field" : "note"
+            "words" : "Fernweh = тоска по странствию"
           },
-          "name" : "fill_missing"
+          "name" : "add_words"
         }
       ],
-      "detail" : "called fill_missing",
-      "taskID" : "t13",
+      "detail" : "called add_words",
+      "taskID" : "t17",
       "verdict" : "wrong"
     }
   ],
-  "share" : 0.6923076923076923
+  "share" : 0.6666666666666666
 }

@@ -31,7 +31,7 @@ nonisolated struct LearnerTrends: Hashable, Sendable {
     static let minimumForUsualTime = 10
 }
 
-extension LearnerTrends {
+nonisolated extension LearnerTrends {
     static func make(
         library: Library,
         profile: LanguageProfile,

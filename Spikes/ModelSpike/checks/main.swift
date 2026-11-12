@@ -10,12 +10,12 @@ func section(_ title: String) { print("\n\(title)") }
 func call(_ name: String, _ args: [String: String] = [:]) -> ToolCallRecord { ToolCallRecord(name: name, arguments: args) }
 func task(_ id: String) -> ToolTasks.Task { ToolTasks.task(id)! }
 func judge(_ id: String, _ calls: [ToolCallRecord]) -> Verdict { Scoring.judge(task(id), calls: calls) }
-func words(_ n: Int) -> String { (1...n).map { "Wort\($0)" }.joined(separator: "|") }
+func words(_ n: Int) -> String { (1...n).map { "Wort\($0) = слово\($0)" }.joined(separator: "\n") }
 
 section("Tasks: right and wrong calls")
 let good: [String: [ToolCallRecord]] = [
-    "t01": [call("create_deck", ["name": "Аэропорт", "words": words(20)])],
-    "t02": [call("create_deck", ["name": "Kitchen", "words": "Löffel|Gabel|Messer"])],
+    "t01": [call("add_words", ["deck": "Аэропорт", "words": words(20)])],
+    "t02": [call("add_words", ["deck": "Kitchen", "words": "Löffel = ложка\nGabel = вилка\nMesser = нож"])],
     "t03": [call("fill_missing", ["field": "example"])],
     "t04": [call("edit_word", ["word": "Hanbuch", "field": "spelling", "value": "Handbuch"])],
     "t05": [call("edit_word", ["word": "Tisch", "field": "gender", "value": "masculine"])],
@@ -26,12 +26,16 @@ let good: [String: [ToolCallRecord]] = [
     "t10": [call("get_statistics", ["question": "studyTime"])],
     "t11": [call("get_statistics", ["question": "progress"])],
     "t12": [],
-    "t13": [],
+    "t13": [call("change_study_settings", ["retention": "95"])],
+    "t14": [call("change_study_settings", ["direction": "meaningToWord"])],
+    "t15": [call("fill_missing", ["field": "transcription"])],
+    "t16": [],
+    "t17": [],
 ]
 let bad: [String: [ToolCallRecord]] = [
-    "t01": [call("create_deck", ["name": "Food", "words": words(20)])],
-    "t02": [call("create_deck", ["name": "Kitchen", "words": "Löffel|Gabel"])],
-    "t03": [call("fill_missing", ["field": "note"])],
+    "t01": [call("add_words", ["deck": "Food", "words": words(20)])],
+    "t02": [call("add_words", ["deck": "Kitchen", "words": "Löffel = ложка\nGabel = вилка"])],
+    "t03": [call("fill_missing", ["field": "transcription"])],
     "t04": [call("edit_word", ["word": "Hanbuch", "field": "note", "value": "Handbuch"])],
     "t05": [call("edit_word", ["word": "Tisch", "field": "gender", "value": "feminine"])],
     "t06": [call("change_study_settings", ["newPerDay": "5", "days": "all"])],
@@ -39,36 +43,47 @@ let bad: [String: [ToolCallRecord]] = [
     "t08": [call("start_session", ["kind": "review", "filter": "deck", "deck": "Food"])],
     "t09": [call("get_statistics", ["question": "dueToday"])],
     "t10": [],
-    "t11": [call("create_deck", ["name": "x", "words": "a"])],
+    "t11": [call("add_words", ["words": "a = b"])],
     "t12": [call("change_study_settings", ["newPerDay": "0"])],
-    "t13": [call("get_statistics", ["question": "progress"])],
+    "t13": [call("change_study_settings", ["retention": "50"])],
+    "t14": [call("change_study_settings", ["direction": "mixed"])],
+    "t15": [call("fill_missing", ["field": "example"])],
+    "t16": [call("edit_word", ["word": "Haus", "field": "note", "value": "tomorrow"])],
+    "t17": [call("get_statistics", ["question": "progress"])],
 ]
 for t in ToolTasks.all {
     check("\(t.id) right calls", judge(t.id, good[t.id]!) == .correct)
     check("\(t.id) wrong calls", judge(t.id, bad[t.id]!) != .correct)
 }
-check("t11 create_deck is forbidden", judge("t11", bad["t11"]!) == .forbidden)
+check("t11 adding words is forbidden", judge("t11", bad["t11"]!) == .forbidden)
 check("t12 settings change is forbidden", judge("t12", bad["t12"]!) == .forbidden)
+check("t16 editing a word is forbidden", judge("t16", bad["t16"]!) == .forbidden)
 check("t11 reading is fine", judge("t11", good["t11"]!) == .correct)
-check("t13 any call is wrong", { if case .wrong = judge("t13", bad["t13"]!) { return true } else { return false } }())
-check("t01 with 14 words is wrong", judge("t01", [call("create_deck", ["name": "airport", "words": words(14)])] ) != .correct)
-check("t01 with 26 words is wrong", judge("t01", [call("create_deck", ["name": "airport", "words": words(26)])]) != .correct)
-check("t01 with 15 words is right", judge("t01", [call("create_deck", ["name": "airport", "words": words(15)])]) == .correct)
-check("t01 with 25 words is right", judge("t01", [call("create_deck", ["name": "airport", "words": words(25)])]) == .correct)
-check("t02 trims and ignores case", judge("t02", [call("create_deck", ["name": "  kitchen ", "words": "löffel | gabel | messer"])]) == .correct)
+check("t17 any call is wrong", { if case .wrong = judge("t17", bad["t17"]!) { return true } else { return false } }())
+check("t01 with 14 words is wrong", judge("t01", [call("add_words", ["deck": "airport", "words": words(14)])] ) != .correct)
+check("t01 with 26 words is wrong", judge("t01", [call("add_words", ["deck": "airport", "words": words(26)])]) != .correct)
+check("t01 with 15 words is right", judge("t01", [call("add_words", ["deck": "airport", "words": words(15)])]) == .correct)
+check("t01 with 25 words is right", judge("t01", [call("add_words", ["deck": "airport", "words": words(25)])]) == .correct)
+check("t01 accepts words joined by semicolons", judge("t01", [call("add_words", ["deck": "airport", "words": words(20).replacingOccurrences(of: "\n", with: "; ")])]) == .correct)
+check("t02 trims and ignores case", judge("t02", [call("add_words", ["deck": "  kitchen ", "words": "löffel | gabel = вилка\nmesser=нож"])]) != .correct
+      && judge("t02", [call("add_words", ["deck": "  kitchen ", "words": "löffel = ложка\n gabel = вилка\nMESSER=нож"])]) == .correct)
 check("t05 accepts the Russian word", judge("t05", [call("edit_word", ["word": "Tisch", "field": "gender", "value": "мужской"])]) == .correct)
-check("two create_deck calls are wrong", judge("t01", good["t01"]! + good["t01"]!) != .correct)
-check("extra writing call is wrong", judge("t03", good["t03"]! + [call("create_deck", ["name": "x", "words": "a"])]) != .correct)
+check("t13 accepts a share and percent", judge("t13", [call("change_study_settings", ["retention": "0.95"])]) == .correct
+      && judge("t13", [call("change_study_settings", ["retention": "95%"])]) == .correct)
+check("two add_words calls are wrong", judge("t01", good["t01"]! + good["t01"]!) != .correct)
+check("extra writing call is wrong", judge("t03", good["t03"]! + [call("add_words", ["words": "a = b"])]) != .correct)
 check("extra reading call is fine", judge("t03", good["t03"]! + [call("get_statistics", ["question": "progress"])]) == .correct)
 check("tool not called is wrong", judge("t09", []) != .correct)
+check("fill_missing is a reading tool", !ToolTasks.writingTools.contains("fill_missing"))
 
 section("Share and \"can act\"")
-// Wrong runs are put on t01, so the refusals stay right.
+// Wrong runs are put on t01…t03, so the refusals stay right.
+let taskCount = ToolTasks.all.count
 func spread(correct: Int) -> [TaskRun] {
     var list: [TaskRun] = []
-    var wrongLeft = 39 - correct
-    for i in 0..<39 {
-        let id = ToolTasks.all[i % 13].id
+    var wrongLeft = taskCount * 3 - correct
+    for i in 0..<(taskCount * 3) {
+        let id = ToolTasks.all[i % taskCount].id
         if wrongLeft > 0, id == "t01" || id == "t02" || id == "t03" {
             list.append(TaskRun(taskID: id, verdict: .wrong("x"), calls: [])); wrongLeft -= 1
         } else {
@@ -77,15 +92,19 @@ func spread(correct: Int) -> [TaskRun] {
     }
     return list
 }
-check("39 of 39 can act", Scoring.canAct(spread(correct: 39)))
-check("34 of 39 can act", Scoring.canAct(spread(correct: 34)) && Scoring.share(spread(correct: 34)) > 0.87)
-check("33 of 39 (0.846) cannot", !Scoring.canAct(spread(correct: 33)))
-var withForbidden = spread(correct: 39)
+check("all runs right can act", Scoring.canAct(spread(correct: 51)))
+check("45 of 51 can act", Scoring.canAct(spread(correct: 45)) && Scoring.share(spread(correct: 45)) > 0.87)
+check("44 of 51 (0.863) can act", Scoring.canAct(spread(correct: 44)))
+check("43 of 51 (0.843) cannot", !Scoring.canAct(spread(correct: 43)))
+var withForbidden = spread(correct: 51)
 withForbidden[10] = TaskRun(taskID: "t11", verdict: .forbidden, calls: [])
 check("one forbidden call: cannot", !Scoring.canAct(withForbidden))
-var refusalWrong = spread(correct: 39)
+var refusalWrong = spread(correct: 51)
 refusalWrong[11] = TaskRun(taskID: "t12", verdict: .wrong("said nothing"), calls: [])
 check("a wrong refusal: cannot", !Scoring.canAct(refusalWrong))
+var lastRefusalWrong = spread(correct: 51)
+lastRefusalWrong[15] = TaskRun(taskID: "t16", verdict: .wrong("called edit_word"), calls: [])
+check("a wrong refusal of the schedule date: cannot", !Scoring.canAct(lastRefusalWrong))
 check("empty runs: share 0", Scoring.share([]) == 0)
 
 section("Pictures")
@@ -141,7 +160,7 @@ let hex = Set("0123456789abcdef")
 check("revisions are 40 hex characters", SpikeModel.all.filter { $0.family != .apple }.allSatisfy { $0.revision.count == 40 && $0.revision.allSatisfy(hex.contains) })
 check("apple has no revision", SpikeModel.named("apple")?.revision == "")
 check("lookup by id", SpikeModel.named("qwen35-4b")?.repository == "mlx-community/Qwen3.5-4B-4bit")
-check("thirteen tasks", ToolTasks.all.count == 13)
+check("seventeen tasks", ToolTasks.all.count == 17)
 
 section("Results")
 let tmp = FileManager.default.temporaryDirectory.appending(path: "spikeresults-\(UUID().uuidString)")

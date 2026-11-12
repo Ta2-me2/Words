@@ -9,14 +9,33 @@ struct GamesView: View {
     let profile: LanguageProfile
 
     @Environment(LibraryStore.self) private var store
+    @Environment(Router.self) private var router
 
     @State private var playing: GameKind?
+    /// The words Wordy picked for the game being played, if it did.
+    @State private var chosen: StudySelection?
 
     var body: some View {
+        content
+            // Wordy offered a game with words it picked: the Games section
+            // opens straight on it.
+            .onChange(of: router.gameLaunch, initial: true) {
+                guard let launch = router.gameLaunch, launch.profileID == profile.id else { return }
+                chosen = launch.selection
+                playing = .wordFall
+                router.gameLaunch = nil
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         if let playing {
             switch playing {
             case .wordFall:
-                WortfallScreen(profile: profile) { self.playing = nil }
+                WortfallScreen(profile: profile, chosen: chosen) {
+                    self.playing = nil
+                    self.chosen = nil
+                }
             case .dictation:
                 DictationScreen(profile: profile) { self.playing = nil }
             }

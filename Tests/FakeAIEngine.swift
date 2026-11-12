@@ -11,6 +11,8 @@ struct FakeScript {
     /// Called before chunk `i` is sent, so a check can look at the caller
     /// between two pieces.
     var beforeChunk: (@MainActor (Int) async -> Void)?
+    /// Tools the model calls before it answers, as a model with tools would.
+    var toolCalls: [WordyToolCall] = []
 }
 
 /// An engine that answers from a script, for checking everything that sits on
@@ -65,6 +67,8 @@ final class FakeAISession: AISession {
     private(set) var prewarmed = false
     private(set) var wasCancelled = false
     private(set) var sent = 0
+    /// What each tool call returned, in order.
+    private(set) var toolOutputs: [String] = []
 
     init(engine: FakeAIEngine, instructions: String, tools: [AITool], history: [AIHistoryEntry] = []) {
         self.history = history
@@ -84,6 +88,13 @@ final class FakeAISession: AISession {
         return AsyncThrowingStream { continuation in
             let task = Task { @MainActor in
                 do {
+                    for call in script.toolCalls {
+                        if let tool = self.tools.first(where: { $0.name == call.name }) {
+                            self.toolOutputs.append(try await tool.call(call.arguments))
+                        } else {
+                            self.toolOutputs.append("no such tool: \(call.name)")
+                        }
+                    }
                     for (index, chunk) in script.chunks.enumerated() {
                         await script.beforeChunk?(index)
                         try Task.checkCancellation()

@@ -93,6 +93,8 @@ final class StudySession {
                 remaining = store.library.queue(for: profile.id, deckID: deck?.id, asOf: now, calendar: calendar)
             case .practiceToday:
                 remaining = store.library.practiceQueue(for: profile.id, deckID: deck?.id, asOf: now, calendar: calendar)
+            case .chosen(let selection):
+                remaining = store.library.chosenQueue(for: profile.id, entryIDs: selection.entryIDs)
             case .endless(let pool):
                 let scope = EndlessDeck(cards: store.library.endlessQueue(for: profile.id, deckID: deck?.id, pool: pool))
                 plannedCount = scope.cards.count
@@ -222,7 +224,7 @@ final class StudySession {
                 finished.insert(card.cardID)
             }
 
-        case .practiceToday:
+        case .practiceToday, .chosen:
             store.practise(card, grade: grade, at: date, seconds: seconds)
             remaining.removeFirst()
 

@@ -41,47 +41,21 @@ public struct ModelWeights: Hashable, Sendable {
 
 public enum CompanionError: LocalizedError {
     case notInstalled(String)
-    case badRepository(String)
 
     public var errorDescription: String? {
         switch self {
         case .notInstalled(let name): "\(name) isn’t installed. Install it in Settings."
-        case .badRepository(let id): "“\(id)” is not a model this app knows how to fetch."
         }
     }
 }
 
-/// Downloading models and handing them to Foundation Models. Where they live
-/// and whether they count as installed is the app's business (`ModelFolder`).
+/// Handing installed models to Foundation Models. Fetching them, and where they
+/// live and whether they count as installed, is the app's business
+/// (`ModelDownloader`, `ModelFolder`).
 public enum CompanionStore {
-
-    /// What a model is made of: its weights, its configuration and tokenizer,
-    /// and its chat template. Nothing else in the repository is needed.
-    static let files = ["*.safetensors", "*.json", "*.jinja"]
 
     static func cache(_ directory: URL) -> HubCache {
         HubCache(cacheDirectory: directory)
-    }
-
-    /// Downloads a model into `directory`. A download that was interrupted
-    /// picks up where it stopped: finished files are kept and a half-written
-    /// one is continued.
-    public static func download(
-        _ weights: ModelWeights,
-        into directory: URL,
-        progress: @escaping @MainActor @Sendable (Progress) -> Void
-    ) async throws {
-        guard let repo = Repo.ID(rawValue: weights.repository) else {
-            throw CompanionError.badRepository(weights.repository)
-        }
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let client = HubClient(host: HubClient.defaultHost, tokenProvider: .none, cache: cache(directory))
-        _ = try await client.downloadSnapshot(
-            of: repo,
-            revision: weights.revision,
-            matching: files,
-            progressHandler: progress
-        )
     }
 
     /// Lets go of every model in memory — gigabytes of it — until one is asked

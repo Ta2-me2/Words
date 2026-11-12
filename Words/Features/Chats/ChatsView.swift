@@ -239,6 +239,7 @@ private struct ChatConversation: View {
     @Environment(AIHub.self) private var ai
     @Environment(AppClock.self) private var clock
     @Environment(CompanionInstaller.self) private var installer
+    @Environment(Router.self) private var router
 
     @State private var assistant: CardAssistant?
     @State private var escapeMonitor = EscapeMonitor()
@@ -253,6 +254,7 @@ private struct ChatConversation: View {
                     alternatives: AIAlternatives.live(besides: assistant.engine, installer: installer),
                     answerWith: { answer(again: assistant, with: $0) },
                     saveAnswer: saver,
+                    start: { router.launch($0) },
                     fullPage: true
                 )
             }
@@ -341,7 +343,11 @@ private struct ChatConversation: View {
             chats: chats,
             memory: memory,
             profileID: profile.id,
-            trends: LearnerTrends.make(library: store.library, profile: profile, asOf: clock.now)
+            trends: LearnerTrends.make(library: store.library, profile: profile, asOf: clock.now),
+            actions: WordyToolSource(
+                profileID: profile.id,
+                library: { [store] in store.library },
+                now: { [clock] in clock.now })
         )
     }
 

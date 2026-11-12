@@ -13,6 +13,8 @@ import WortfallKit
 /// and a place to keep what the game learns, one file per language.
 struct WortfallScreen: View {
     let profile: LanguageProfile
+    /// The words Wordy picked for this game, played as a collection of their own.
+    var chosen: StudySelection?
     let close: () -> Void
 
     @Environment(LibraryStore.self) private var store
@@ -65,7 +67,11 @@ struct WortfallScreen: View {
 
     /// The language's collections, in the shape the game asks for.
     private var decks: [WortfallDeck] {
-        GameVocabulary.collections(for: profile, in: store.library).map { collection in
+        var collections = GameVocabulary.collections(for: profile, in: store.library)
+        if let chosen, let picked = GameVocabulary.chosen(chosen, profile: profile, in: store.library) {
+            collections.insert(picked, at: 0)
+        }
+        return collections.map { collection in
             WortfallDeck(
                 id: collection.id,
                 name: collection.name,
@@ -83,7 +89,11 @@ struct WortfallScreen: View {
         // that one has gone or has grown too small.
         let available = decks.map(\.id)
         let remembered = WortfallHost.shared.selectedDeck[profile.id]
-        deckID = remembered.flatMap { available.contains($0) ? $0 : nil } ?? available.first
+        if chosen != nil, available.contains(GameVocabulary.wordyCollectionID) {
+            deckID = GameVocabulary.wordyCollectionID
+        } else {
+            deckID = remembered.flatMap { available.contains($0) ? $0 : nil } ?? available.first
+        }
 
         do {
             progress = try await WortfallHost.shared.progress(for: profile.id)

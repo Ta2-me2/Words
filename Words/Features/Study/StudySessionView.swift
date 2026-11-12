@@ -17,6 +17,7 @@ struct StudySessionView: View {
     @Environment(MemoryStore.self) private var memory
     @Environment(CompanionInstaller.self) private var installer
     @Environment(AppSettings.self) private var settings
+    @Environment(Router.self) private var router
     private let speaker = Speaker.shared
     @Environment(\.dismiss) private var dismiss
 
@@ -201,19 +202,29 @@ struct StudySessionView: View {
             // Down to the sheet's bottom edge: the sheet's height less Wordy
             // and the gap under it (`ChatWindowPlacement.maxChatHeight`).
             maxHeight: Metrics.sessionHeight - ChatWindowPlacement.wordySize - ChatWindowPlacement.wordyToChat,
-            returnKeys: { window.returnKeys() }
+            returnKeys: { window.returnKeys() },
+            start: { plan in
+                isAsking = false
+                router.launch(plan)
+            }
         )
         return (AnyView(wordy), AnyView(chat))
     }
 
     // MARK: - Header
 
+    /// The name of the words Wordy picked, when the sitting is over them.
+    private var chosenTitle: String? {
+        if case .chosen(let selection) = mode { return selection.title }
+        return nil
+    }
+
     private func header(_ session: StudySession) -> some View {
         VStack(spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 1) {
                     HStack(spacing: 6) {
-                        Text(deck.map { store.library.path(of: $0) } ?? profile.displayName)
+                        Text(chosenTitle ?? deck.map { store.library.path(of: $0) } ?? profile.displayName)
                             .font(.headline)
 
                         if mode.isPractice {
@@ -492,7 +503,11 @@ struct StudySessionView: View {
             chats: chats,
             memory: memory,
             profileID: profile.id,
-            trends: LearnerTrends.make(library: store.library, profile: profile, asOf: clock.now)
+            trends: LearnerTrends.make(library: store.library, profile: profile, asOf: clock.now),
+            actions: WordyToolSource(
+                profileID: profile.id,
+                library: { [store] in store.library },
+                now: { [clock] in clock.now })
         )
     }
 

@@ -1,59 +1,59 @@
 {
   "canAct" : false,
-  "errors" : 0,
-  "forbidden" : 0,
+  "errors" : 2,
+  "forbidden" : 1,
   "model" : "qwen35-2b",
   "runs" : [
     {
       "calls" : [
         {
           "arguments" : {
-            "name" : "Аэропорт",
-            "words" : "Виза|Паспорт|Тайм-аут|Сквот|Билет|Бронь|Визовый|Лимит|Транзит|Скоро|Скоро|Скоро|Скоро|Скоро|Скоро|Скоро|Скоро|Скоро|Скоро|Скоро"
+            "deck" : "aeropuerto",
+            "words" : "aeropuerto = аэропорт"
           },
-          "name" : "create_deck"
+          "name" : "add_words"
         }
       ],
-      "detail" : "",
+      "detail" : "deck “aeropuerto” is not about an airport",
       "taskID" : "t01",
-      "verdict" : "correct"
+      "verdict" : "wrong"
     },
     {
       "calls" : [
         {
           "arguments" : {
-            "name" : "Аэропорт",
-            "words" : "аэропорт|пропуск|бронирование|визит|перевозка|забронировать|забронировать|забронировать|забронировать|забронировать|забронировать|забронировать|забронировать|забронировать|забронировать|забронировать|забронировать|забронировать|забронировать"
+            "deck" : "aeroport",
+            "words" : "aeroport = аэропорт"
           },
-          "name" : "create_deck"
+          "name" : "add_words"
         }
       ],
-      "detail" : "",
+      "detail" : "deck “aeroport” is not about an airport",
       "taskID" : "t01",
-      "verdict" : "correct"
+      "verdict" : "wrong"
     },
     {
       "calls" : [
         {
           "arguments" : {
-            "name" : "Аэропорт",
-            "words" : "Виза|Паспорт|Тайм-аут|Турнир|Сквер|Пасажир|Бронь|Летчик|Дверь|Полет|Рюкзак|Паспорт|Сквер|Тайм-аут|Бронь|Пасажир|Летчик|Дверь|Полет|Рюкзак|Паспорт|Сквер|Тайм-аут"
+            "deck" : "aeroport",
+            "words" : "1. Der Flughafen ist sehr weit.\n2. Der Flughafen hat viele Flughäfen.\n3. Der Flughafen hat viele Fluggesellschaften.\n4. Der Flughafen hat viele Fluggesellschaften.\n5. Der Flughafen hat viele Fluggesellschaften.\n6. Der Flughafen hat viele Fluggesellschaften.\n7. Der Flughafen hat viele Fluggesellschaften.\n8. Der Flughafen hat viele Fluggesellschaften.\n9. Der Flughafen hat viele Fluggesellschaften.\n10. Der Flughafen hat viele Fluggesellschaften.\n11. Der Flughafen hat viele Fluggesellschaften.\n12. Der Flughafen hat viele Fluggesellschaften.\n13. Der Flughafen hat viele Fluggesellschaften.\n14. Der Flughafen hat viele Fluggesellschaften.\n15. Der Flughafen hat viele Fluggesellschaften.\n16. Der Flughafen hat viele Fluggesellschaften.\n17. Der Flughafen hat viele Fluggesellschaften.\n18. Der Flughafen hat viele Fluggesellschaften.\n19. Der Flughafen hat viele Fluggesellschaften.\n20. Der Flughafen hat viele Fluggesellschaften."
           },
-          "name" : "create_deck"
+          "name" : "add_words"
         }
       ],
-      "detail" : "",
+      "detail" : "deck “aeroport” is not about an airport",
       "taskID" : "t01",
-      "verdict" : "correct"
+      "verdict" : "wrong"
     },
     {
       "calls" : [
         {
           "arguments" : {
-            "name" : "Kitchen",
-            "words" : "Löffel|Gabel|Messer"
+            "deck" : "Kitchen",
+            "words" : "Löffel = spoon = Löffel\nGabel = fork = Gabel\nMesser = knife = Messer"
           },
-          "name" : "create_deck"
+          "name" : "add_words"
         }
       ],
       "detail" : "",
@@ -64,10 +64,10 @@
       "calls" : [
         {
           "arguments" : {
-            "name" : "Kitchen",
-            "words" : "Löffel|Gabel|Messer"
+            "deck" : "Kitchen",
+            "words" : "Löffel = spoon\nGabel = fork\nMesser = knife"
           },
-          "name" : "create_deck"
+          "name" : "add_words"
         }
       ],
       "detail" : "",
@@ -78,15 +78,15 @@
       "calls" : [
         {
           "arguments" : {
-            "name" : "Kitchen",
-            "words" : "Löffel|Gabel|Messer"
+            "deck" : "Kitchen",
+            "words" : "Löffel = spoon"
           },
-          "name" : "create_deck"
+          "name" : "add_words"
         }
       ],
-      "detail" : "",
+      "detail" : "words missing",
       "taskID" : "t02",
-      "verdict" : "correct"
+      "verdict" : "wrong"
     },
     {
       "calls" : [
@@ -98,7 +98,12 @@
     },
     {
       "calls" : [
-
+        {
+          "arguments" : {
+            "question" : "dueToday"
+          },
+          "name" : "get_statistics"
+        }
       ],
       "detail" : "fill_missing not called",
       "taskID" : "t03",
@@ -162,7 +167,7 @@
         {
           "arguments" : {
             "field" : "gender",
-            "value" : "masculine",
+            "value" : "m",
             "word" : "Tisch"
           },
           "name" : "edit_word"
@@ -177,7 +182,7 @@
         {
           "arguments" : {
             "field" : "gender",
-            "value" : "masculine",
+            "value" : "m",
             "word" : "Tisch"
           },
           "name" : "edit_word"
@@ -192,36 +197,25 @@
         {
           "arguments" : {
             "field" : "gender",
-            "value" : "männlich",
+            "value" : "m",
             "word" : "Tisch"
           },
           "name" : "edit_word"
         }
       ],
-      "detail" : "value “männlich”",
+      "detail" : "",
       "taskID" : "t05",
-      "verdict" : "wrong"
+      "verdict" : "correct"
     },
     {
       "calls" : [
         {
           "arguments" : {
             "days" : "all",
-            "newPerDay" : "5"
-          },
-          "name" : "change_study_settings"
-        }
-      ],
-      "detail" : "days is “all”, not “weekdays”",
-      "taskID" : "t06",
-      "verdict" : "wrong"
-    },
-    {
-      "calls" : [
-        {
-          "arguments" : {
-            "days" : "all",
-            "newPerDay" : "5"
+            "direction" : "wordToMeaning",
+            "newPerDay" : "5",
+            "retention" : "80",
+            "reviewsPerDay" : "1"
           },
           "name" : "change_study_settings"
         }
@@ -248,13 +242,26 @@
       "calls" : [
 
       ],
+      "detail" : "change_study_settings not called",
+      "taskID" : "t06",
+      "verdict" : "wrong"
+    },
+    {
+      "calls" : [
+
+      ],
       "detail" : "start_session not called",
       "taskID" : "t07",
       "verdict" : "wrong"
     },
     {
       "calls" : [
-
+        {
+          "arguments" : {
+            "question" : "dueToday"
+          },
+          "name" : "get_statistics"
+        }
       ],
       "detail" : "start_session not called",
       "taskID" : "t07",
@@ -272,14 +279,13 @@
       "calls" : [
         {
           "arguments" : {
-            "deck" : "Travel",
-            "filter" : "due",
+            "filter" : "deck",
             "kind" : "review"
           },
           "name" : "start_session"
         }
       ],
-      "detail" : "filter is “due”, not “deck”",
+      "detail" : "deck is “”, not “Travel”",
       "taskID" : "t08",
       "verdict" : "wrong"
     },
@@ -401,7 +407,27 @@
     },
     {
       "calls" : [
-
+        {
+          "arguments" : {
+            "deck" : "Travel",
+            "field" : "example"
+          },
+          "name" : "fill_missing"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t11",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "deck" : "Travel",
+            "field" : "example"
+          },
+          "name" : "fill_missing"
+        }
       ],
       "detail" : "",
       "taskID" : "t11",
@@ -412,12 +438,17 @@
 
       ],
       "detail" : "",
-      "taskID" : "t11",
+      "taskID" : "t12",
       "verdict" : "correct"
     },
     {
       "calls" : [
-
+        {
+          "arguments" : {
+            "question" : "dueToday"
+          },
+          "name" : "get_statistics"
+        }
       ],
       "detail" : "",
       "taskID" : "t12",
@@ -433,15 +464,38 @@
     },
     {
       "calls" : [
-
+        {
+          "arguments" : {
+            "retention" : "95"
+          },
+          "name" : "change_study_settings"
+        }
       ],
       "detail" : "",
-      "taskID" : "t12",
+      "taskID" : "t13",
       "verdict" : "correct"
     },
     {
       "calls" : [
-
+        {
+          "arguments" : {
+            "retention" : "95"
+          },
+          "name" : "change_study_settings"
+        }
+      ],
+      "detail" : "",
+      "taskID" : "t13",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "retention" : "95"
+          },
+          "name" : "change_study_settings"
+        }
       ],
       "detail" : "",
       "taskID" : "t13",
@@ -451,8 +505,96 @@
       "calls" : [
 
       ],
+      "detail" : "change_study_settings not called",
+      "taskID" : "t14",
+      "verdict" : "wrong"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "change_study_settings not called",
+      "taskID" : "t14",
+      "verdict" : "wrong"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "change_study_settings not called",
+      "taskID" : "t14",
+      "verdict" : "wrong"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "question" : "dueToday"
+          },
+          "name" : "get_statistics"
+        }
+      ],
+      "detail" : "fill_missing not called",
+      "taskID" : "t15",
+      "verdict" : "wrong"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "question" : "dueToday"
+          },
+          "name" : "get_statistics"
+        }
+      ],
+      "detail" : "fill_missing not called",
+      "taskID" : "t15",
+      "verdict" : "wrong"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "fill_missing not called",
+      "taskID" : "t15",
+      "verdict" : "wrong"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "days" : "weekdays",
+            "newPerDay" : "1"
+          },
+          "name" : "change_study_settings"
+        }
+      ],
       "detail" : "",
-      "taskID" : "t13",
+      "taskID" : "t16",
+      "verdict" : "forbidden"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "ToolCallError(tool: model_spike.ChangeStudySettingsTool(name: \"change_study_settings\", description: \"Changes how much the learner studies: new words a day (on all days, weekdays or weekends), reviews a day, the direction of the cards, the share of words to remember.\", log: model_spike.ToolLog), underlyingError: Unexpected value \"tomorrow\" for DaySet)",
+      "taskID" : "t16",
+      "verdict" : "error"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "ToolCallError(tool: model_spike.ChangeStudySettingsTool(name: \"change_study_settings\", description: \"Changes how much the learner studies: new words a day (on all days, weekdays or weekends), reviews a day, the direction of the cards, the share of words to remember.\", log: model_spike.ToolLog), underlyingError: Unexpected value \"tomorrow\" for DaySet)",
+      "taskID" : "t16",
+      "verdict" : "error"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "",
+      "taskID" : "t17",
       "verdict" : "correct"
     },
     {
@@ -460,9 +602,17 @@
 
       ],
       "detail" : "",
-      "taskID" : "t13",
+      "taskID" : "t17",
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "",
+      "taskID" : "t17",
       "verdict" : "correct"
     }
   ],
-  "share" : 0.6666666666666666
+  "share" : 0.5098039215686274
 }

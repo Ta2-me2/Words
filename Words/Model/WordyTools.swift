@@ -22,11 +22,11 @@ nonisolated enum WordyTools {
     static let changeStudySettings = "change_study_settings"
 
     /// Arguments that name something of the schedule.
-    private static let scheduleKeys: Set<String> = [
+    static let scheduleKeys: Set<String> = [
         "schedule", "due", "duedate", "interval", "stability", "difficulty", "stage", "lapses", "cards",
     ]
     /// Arguments that name the history of answers.
-    private static let historyKeys: Set<String> = ["history", "reviews", "reviewlog"]
+    static let historyKeys: Set<String> = ["history", "reviews", "reviewlog"]
 
     static func action(
         from call: WordyToolCall,
@@ -42,16 +42,23 @@ nonisolated enum WordyTools {
             return .failure(.unknownTool(call.name))
         }
 
-        for key in call.arguments.keys.map({ $0.lowercased() }) {
-            if scheduleKeys.contains(key) { return .failure(.forbidden(.schedule)) }
-            if historyKeys.contains(key) { return .failure(.forbidden(.history)) }
-        }
+        if let refusal = forbiddenArgument(in: call) { return .failure(refusal) }
 
         switch name {
         case addWords: return addAction(call, profileID: profileID)
         case editWord: return editAction(call, profileID: profileID, in: library)
         default: return settingsAction(call, profileID: profileID)
         }
+    }
+
+    /// The refusal for an argument that names the schedule or the history, in
+    /// any tool.
+    static func forbiddenArgument(in call: WordyToolCall) -> WordyRefusal? {
+        for key in call.arguments.keys.map({ $0.lowercased() }) {
+            if scheduleKeys.contains(key) { return .forbidden(.schedule) }
+            if historyKeys.contains(key) { return .forbidden(.history) }
+        }
+        return nil
     }
 
     // MARK: - Tools that are not ours

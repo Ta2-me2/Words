@@ -91,6 +91,8 @@ struct AssistantPanel: View {
     /// Offered under each answer of Wordy's, in the Chats section: puts the
     /// answer on the card the chat is about; false when it could not.
     var saveAnswer: ((String, AnswerTarget) -> Bool)?
+    /// Opens what a Start button under an answer promises (Wordy's tools).
+    var start: ((WordyStart) -> Void)?
     /// The chat as a page of its own, the whole height of what holds it: no
     /// glass, the conversation fills it from the top and keeps scrolling to
     /// the newest line, the field at the bottom (Chats section).
@@ -348,10 +350,29 @@ struct AssistantPanel: View {
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                if start != nil, let plan = assistant.starts[message.id],
+                   !(assistant.isResponding && message.id == assistant.messages.last?.id) {
+                    startButton(plan, for: message)
+                }
                 if saveAnswer != nil, !(assistant.isResponding && message.id == assistant.messages.last?.id) {
                     saveButtons(for: message)
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func startButton(_ plan: WordyStart, for message: CardAssistant.Message) -> some View {
+        if assistant.startedIDs.contains(message.id) {
+            Label("Started", systemImage: "checkmark")
+                .font(.caption)
+                .foregroundStyle(Palette.secondaryText)
+        } else {
+            Button(plan.buttonTitle, systemImage: "play.fill") {
+                if let plan = assistant.start(message.id) { start?(plan) }
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.small)
         }
     }
 

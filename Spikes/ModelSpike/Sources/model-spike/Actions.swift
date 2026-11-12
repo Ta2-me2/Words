@@ -37,7 +37,10 @@ func actions(_ model: SpikeModel, runs: Int) async throws {
     var options = GenerationOptions()
     // The companion's temperature (CardAssistant).
     options.temperature = 0.3
-    options.maximumResponseTokens = 400
+    // A call that adds twenty words with their meanings is about 800 tokens
+    // long; at 400 it is cut off in the middle (stage 15b). The app's
+    // action session needs the same room.
+    options.maximumResponseTokens = 1200
 
     let log = ToolLog()
     var all: [TaskRun] = []
