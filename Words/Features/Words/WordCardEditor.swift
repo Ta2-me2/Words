@@ -23,13 +23,9 @@ struct WordCardEditor: View {
     @Environment(Router.self) private var router
     private let speaker = Speaker.shared
 
-    @State private var term = ""
-    @State private var meaning = ""
-    @State private var gender: Gender?
-    @State private var transcription = ""
-    @State private var example = ""
-    @State private var exampleTranslation = ""
-    @State private var note = ""
+    /// The card as it stands: what was typed, what Wordy wrote, and the rules
+    /// between the two (`WordDraft`).
+    @State private var draft = WordDraft()
 
     /// A drawing or a photo chosen before the word it belongs to exists. It is
     /// held here until the word is added, then written to the library with it.
@@ -55,10 +51,6 @@ struct WordCardEditor: View {
     /// to say which word it is reading. This stands in for it until there is a
     /// real one, and is never written anywhere.
     @State private var draftID = UUID()
-
-    /// What Wordy wrote into the example and its translation, so the mark saved
-    /// with the word can tell an untouched answer from a corrected one (F30).
-    @State private var wordyWrote: [EntryField: String] = [:]
 
     @FocusState private var focus: Field?
 
@@ -106,7 +98,7 @@ struct WordCardEditor: View {
         .onDisappear { speaker.stop() }
         .onChange(of: router.addMode) { speaker.stop() }
         .sheet(isPresented: $isDrawing) {
-            AssociationSheet(term: bareTerm, meaning: meaning, existing: existingDrawing) { drawn, strokes in
+            AssociationSheet(term: bareTerm, meaning: draft.meaning, existing: existingDrawing) { drawn, strokes in
                 take(strokes == 0 ? .none : .drawing(drawn, strokes: strokes))
             }
         }
@@ -164,7 +156,7 @@ struct WordCardEditor: View {
             HStack(spacing: 10) {
                 if marksGender { articles }
 
-                TextField("", text: $term, prompt: Text("Word"))
+                TextField("", text: $draft.term, prompt: Text("Word"))
                     .textFieldStyle(.plain)
                     .font(.largeTitle.weight(.semibold))
                     .multilineTextAlignment(.center)
@@ -186,7 +178,7 @@ struct WordCardEditor: View {
     /// offering a third would be asking about something the language does not
     /// do.
     private var articles: some View {
-        Picker("Gender", selection: $gender) {
+        Picker("Gender", selection: $draft.gender) {
             ForEach(genderChoices, id: \.self) { choice in
                 Text(choice.map(markLabel) ?? "—").tag(choice)
             }
@@ -198,7 +190,7 @@ struct WordCardEditor: View {
 
     private var said: some View {
         slot("Said", field: .transcription) {
-            TextField("", text: $transcription, prompt: Text("Optional"))
+            TextField("", text: $draft.transcription, prompt: Text("Optional"))
                 .textFieldStyle(.plain)
                 .font(.title3)
                 .foregroundStyle(Palette.secondaryText)
@@ -210,7 +202,7 @@ struct WordCardEditor: View {
 
     private var means: some View {
         slot(LanguageCatalog.name(for: profile.nativeCode), field: .meaning) {
-            TextField("", text: $meaning, prompt: Text("Meaning"), axis: .vertical)
+            TextField("", text: $draft.meaning, prompt: Text("Meaning"), axis: .vertical)
                 .textFieldStyle(.plain)
                 .font(.title)
                 .lineLimit(1 ... 3)
@@ -225,24 +217,22 @@ struct WordCardEditor: View {
                 profile: profile,
                 key: bareTerm,
                 word: bareTerm,
-                meaning: meaning,
+                meaning: draft.meaning,
                 showsTitle: false,
                 writer: writer,
                 filled: { sentence, translation in
-                    example = sentence
-                    exampleTranslation = translation
-                    wordyWrote = [.example: sentence, .exampleTranslation: translation]
+                    draft.takeExample(sentence, translation: translation)
                 }
             )
 
             if canHearWord {
                 speakButton(systemImage: "speaker.wave.2", scale: .medium, help: "Hear the example") {
-                    speaker.speak(example, in: profile, entryID: draftID)
+                    speaker.speak(draft.example, in: profile, entryID: draftID)
                 }
-                .disabled(example.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .disabled(draft.example.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }, content: {
-            TextField("", text: $example, prompt: Text("Optional"), axis: .vertical)
+            TextField("", text: $draft.example, prompt: Text("Optional"), axis: .vertical)
                 .textFieldStyle(.plain)
                 .font(.callout.italic())
                 .lineLimit(1 ... 3)
@@ -254,7 +244,7 @@ struct WordCardEditor: View {
 
     private var sentenceMeaning: some View {
         slot("Translation", field: .exampleTranslation) {
-            TextField("", text: $exampleTranslation, prompt: Text("Optional"), axis: .vertical)
+            TextField("", text: $draft.exampleTranslation, prompt: Text("Optional"), axis: .vertical)
                 .textFieldStyle(.plain)
                 .font(.callout)
                 .foregroundStyle(Palette.secondaryText)
@@ -266,7 +256,7 @@ struct WordCardEditor: View {
 
     private var remark: some View {
         slot("Note", field: .note) {
-            TextField("", text: $note, prompt: Text("Optional"), axis: .vertical)
+            TextField("", text: $draft.note, prompt: Text("Optional"), axis: .vertical)
                 .textFieldStyle(.plain)
                 .font(.callout)
                 .foregroundStyle(Palette.tertiaryText)
@@ -584,14 +574,14 @@ struct WordCardEditor: View {
     /// a German learner writes a noun, and "die Mutter" is not a word the
     /// companion can be asked to use in a sentence.
     private var bareTerm: String {
-        LanguageGenders.split(term: term, language: profile.learningCode).0
+        draft.bareTerm(language: profile.learningCode)
     }
 
     /// What the speaker is given: the article with the word, the way the card
     /// says it.
     private var spokenTerm: String {
-        let (bare, typed) = LanguageGenders.split(term: term, language: profile.learningCode)
-        guard let which = gender ?? typed,
+        let bare = bareTerm
+        guard let which = draft.resolvedGender(language: profile.learningCode),
               let article = LanguageGenders.article(which, language: profile.learningCode)
         else { return bare }
         return "\(article) \(bare)"
@@ -612,10 +602,7 @@ struct WordCardEditor: View {
         added.compactMap { store.library.entry(id: $0) }
     }
 
-    private var isComplete: Bool {
-        !term.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && !meaning.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
+    private var isComplete: Bool { draft.isComplete }
 
     private var isDrawn: Bool {
         if case .drawing = drawing { return true }
@@ -672,19 +659,18 @@ struct WordCardEditor: View {
 
         // "die Mutter" is how a German learner writes a noun; the gender is in
         // what they typed, and asking for it again would be asking twice.
-        let (bare, typed) = LanguageGenders.split(term: term, language: profile.learningCode)
-
+        let language = profile.learningCode
         guard let entry = store.addEntry(
             profileID: profile.id,
             deckID: deckID,
-            term: bare,
-            meaning: meaning,
-            gender: gender ?? typed,
-            transcription: transcription,
-            example: example,
-            exampleTranslation: exampleTranslation,
-            note: note,
-            aiWritten: AIMark.kept(written: wordyWrote, saved: [.example: example, .exampleTranslation: exampleTranslation])
+            term: draft.bareTerm(language: language),
+            meaning: draft.meaning,
+            gender: draft.resolvedGender(language: language),
+            transcription: draft.transcription,
+            example: draft.example,
+            exampleTranslation: draft.exampleTranslation,
+            note: draft.note,
+            aiWritten: draft.aiWritten(language: language)
         ) else { return }
 
         switch drawing {
@@ -697,14 +683,7 @@ struct WordCardEditor: View {
         }
 
         added.insert(entry.id, at: 0)
-        term = ""
-        meaning = ""
-        gender = nil
-        transcription = ""
-        example = ""
-        exampleTranslation = ""
-        note = ""
-        wordyWrote = [:]
+        draft = WordDraft()
         take(.none)
         draftID = UUID()
         focus = .term

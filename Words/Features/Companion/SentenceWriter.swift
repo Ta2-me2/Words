@@ -104,6 +104,46 @@ final class SentenceWriter {
         }
     }
 
+    /// Asks for the parts of a card that are still empty — any of gender,
+    /// pronunciation and example (`CardFillPrompt.fillable`) — and hands back
+    /// what could be read (F33).
+    ///
+    /// The same one-at-a-time request as `write`, with the same refusals.
+    /// Asked for an example alone, it asks exactly what `write` asks.
+    func fill(
+        _ key: String,
+        word: String,
+        meaning: String,
+        wanted: Set<EntryField>,
+        for profile: LanguageProfile,
+        engine: any AIEngine,
+        filled: @escaping (CardFill) -> Void
+    ) {
+        let word = word.trimmingCharacters(in: .whitespacesAndNewlines)
+        let wanted = wanted.intersection(CardFillPrompt.fillable)
+        guard !isWriting, !word.isEmpty, !wanted.isEmpty else { return }
+        lastFailure = nil
+        if let problem = AIText.problem(engine.readiness) {
+            state = .refused(key, problem)
+            return
+        }
+        state = .writing(key)
+
+        work = Task { [weak self] in
+            do {
+                let made = try await Self.fill(word: word, meaning: meaning, wanted: wanted, for: profile, engine: engine)
+                guard let self, !Task.isCancelled else { return }
+                filled(made)
+                state = .idle
+            } catch is CancellationError {
+                self?.state = .idle
+            } catch {
+                self?.lastFailure = error as? AIFailure
+                self?.state = .refused(key, Self.reason(for: error, word: word))
+            }
+        }
+    }
+
     /// Lets go of a request in flight. Whatever the model does with it
     /// afterwards is its own business; none of it reaches the field.
     func cancel() {
@@ -140,6 +180,36 @@ final class SentenceWriter {
             throw SentenceError(reason: "What came back wasn’t a sentence using “\(word)”.")
         }
         return made
+    }
+
+    /// The missing parts of one card, asked for and read, or `SentenceError`
+    /// if nothing that came back could be used.
+    static func fill(
+        word: String,
+        meaning: String,
+        wanted: Set<EntryField>,
+        for profile: LanguageProfile,
+        engine: any AIEngine
+    ) async throws -> CardFill {
+        if wanted == [.example] {
+            let made = try await make(word: word, meaning: meaning, with: session(for: profile, engine: engine))
+            return CardFill(example: made.sentence, exampleTranslation: made.translation)
+        }
+
+        let session = engine.makeSession(
+            instructions: CardFillPrompt.instructions(for: profile, wanted: wanted),
+            tools: []
+        )
+        // Four short lines at most; the ceiling is for a model that does not
+        // stop.
+        let answer = try await session.respond(
+            AIPrompt(text: CardFillPrompt.ask(word: word, meaning: meaning)),
+            options: AIOptions(temperature: 0.3, maximumTokens: 300)
+        )
+        guard let fill = CardFillPrompt.read(answer, word: word, language: profile.learningCode, wanted: wanted) else {
+            throw SentenceError(reason: "What came back couldn’t be used for “\(word)”.")
+        }
+        return fill
     }
 
     /// What went wrong, said in a line that fits beside a field.

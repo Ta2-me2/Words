@@ -370,7 +370,7 @@ links: the package it arrived in was written by another program, and a
 `file:///` behind a friendly label is the oldest trick there is.
 
 A third field, `aiFields` (library format 5), says which text fields Wordy wrote
-and nobody has changed since: `example` and `exampleTranslation` today. It is
+and nobody has changed since. It is
 read through plain strings and forgiven if it is anything but a list, so a mark
 a later version invents never refuses the file, and it is written only when
 there is something to say. Code outside `Entry` reads and sets it as the set
@@ -1116,6 +1116,20 @@ closure; `SentenceMaker+Companion.swift` supplies it, so the rules are checked i
 `Tests/run.sh`). It stops when its sheet closes, gives up on four refusals in a row rather
 than four in all, and "Continue" takes the words still waiting. It asks through the same two calls;
 `SentencePrompt` holds what the model is told and what counts as an answer.
+
+One Word asks for more than a sentence. The card being made there is a
+`WordDraft` (`Model`): what was typed, what Wordy wrote, and the rules between
+the two — an article typed with the word is its gender (`LanguageGenders.split`),
+Wordy fills only what is empty (`wanted`, `take`), and a field is saved with
+Wordy's mark only while it still says what Wordy wrote (`aiWritten`). A gender
+typed as an article is the learner's and outranks Wordy's, even when typed
+afterwards. `SentenceWriter.fill` asks for the empty ones among gender,
+pronunciation and example in one request; `CardFillPrompt` holds what is asked —
+a few labelled lines, no tools, so any ready engine can answer — and reads each
+part on its own: the example through `SentencePrompt.read`, a gender only if the
+language has it, a pronunciation only if it is short and not the word again.
+Asked for an example alone, it is the same request as everywhere else. The
+screen itself still looks as it did; it changes in stage 19b.
 
 The reading is the part worth writing down, because it is what has to survive a
 model going wrong. Models answer tidily most of the time and then, every so
