@@ -92,7 +92,7 @@ struct WortfallScreen: View {
         if chosen != nil, available.contains(GameVocabulary.wordyCollectionID) {
             deckID = GameVocabulary.wordyCollectionID
         } else {
-            deckID = remembered.flatMap { available.contains($0) ? $0 : nil } ?? available.first
+            deckID = GameShelf.wordFallDeck(remembered: remembered, available: available)
         }
 
         do {

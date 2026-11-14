@@ -37,9 +37,10 @@ other language behind it. The five sections are:
   too.
 - **Statistics** — the long view: vocabulary by stage, reviews a day, the next
   fortnight's forecast, and how the answers went.
-- **Games** — a shelf of games played with the language's own words. One today,
-  WordFall; a game is played in the window's main area beside the sidebar, and
-  grows with the window.
+- **Games** — a shelf of games played with the language's own words: WordFall
+  and Dictation, each a cover with its own figures, a deck menu and Play. A
+  game is played in the window's main area beside the sidebar, and grows with
+  the window.
 
 The app's own preferences — how it looks, and which companion answers beside a
 card — are behind ⌘, and behind the button next to the sidebar toggle, which
@@ -1306,6 +1307,18 @@ learns:
   its way cannot bring it back; files left by languages that no longer exist
   are swept up when the library opens. Quitting waits for the game's last
   answers to be written, as the game asks.
+
+The shelf (`GamesView`) is two `GameCover`s, one per `GameKind`: a picture,
+the game's name and summary, three figures, a menu of the words it is played
+with, and Play. What the covers say is worked out in `Model/GameShelf` so it
+can be checked without a window: WordFall's figures come from its progress
+model (read through `WortfallHost`), Dictation's are counted exactly as its own
+screen counts them. The deck chosen on a cover is the deck the game opens on:
+WordFall reads it from `WortfallHost.selectedDeck` through
+`GameShelf.wordFallDeck`, the same function its screen uses; Dictation's is its
+own `deckID` setting. The shelf owns the one `DictationStore` of the language
+and hands it to `DictationScreen`, so the shelf and the game share the setting
+instead of copying it.
 
 A game changes no schedule and writes nothing into the review history. It is
 practice by another name, and its own statistics are its own.

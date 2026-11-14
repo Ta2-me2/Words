@@ -8,13 +8,14 @@ import SwiftUI
 /// from it.
 struct DictationScreen: View {
     let profile: LanguageProfile
+    /// Owned by the shelf, so the deck chosen there is this screen's deck.
+    let progress: DictationStore
     let close: () -> Void
 
     @Environment(LibraryStore.self) private var store
     @Environment(AIHub.self) private var ai
     @Environment(AppClock.self) private var clock
 
-    @State private var progress = DictationStore()
     @State private var session: DictationSession?
     @State private var sheet: Sheet?
 

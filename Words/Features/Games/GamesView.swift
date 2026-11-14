@@ -1,4 +1,5 @@
 import SwiftUI
+import WortfallKit
 
 /// The shelf of games — and the game itself, when one is being played.
 ///
@@ -10,13 +11,32 @@ struct GamesView: View {
 
     @Environment(LibraryStore.self) private var store
     @Environment(Router.self) private var router
+    @Environment(AppClock.self) private var clock
 
     @State private var playing: GameKind?
     /// The words Wordy picked for the game being played, if it did.
     @State private var chosen: StudySelection?
 
+    /// Dictation's progress, one copy for the shelf and for the game: the deck
+    /// chosen on the shelf is the deck on the game's own screen because it is
+    /// the same setting.
+    @State private var dictation = DictationStore()
+    /// The collection WordFall will open on, chosen on the shelf.
+    @State private var wordFallDeckID: String?
+    @State private var wordFallFigures: [ShelfFigure]?
+
     var body: some View {
         content
+            .task(id: profile.id) { await dictation.load(for: profile.id) }
+            // Read again each time the shelf comes back: playing changes both
+            // the figures and, for WordFall, the collection last played.
+            .task(id: ShelfKey(profile: profile.id, onShelf: playing == nil)) {
+                guard playing == nil else { return }
+                await readWordFall()
+            }
+            .onChange(of: wordFallDeckID) {
+                WortfallHost.shared.selectedDeck[profile.id] = wordFallDeckID
+            }
             // Wordy offered a game with words it picked: the Games section
             // opens straight on it.
             .onChange(of: router.gameLaunch, initial: true) {
@@ -25,6 +45,11 @@ struct GamesView: View {
                 playing = .wordFall
                 router.gameLaunch = nil
             }
+    }
+
+    private struct ShelfKey: Hashable {
+        var profile: UUID
+        var onShelf: Bool
     }
 
     @ViewBuilder
@@ -37,27 +62,26 @@ struct GamesView: View {
                     self.chosen = nil
                 }
             case .dictation:
-                DictationScreen(profile: profile) { self.playing = nil }
+                DictationScreen(profile: profile, progress: dictation) { self.playing = nil }
             }
         } else {
             shelf
         }
     }
 
-    private var shelf: some View {
-        let collections = GameVocabulary.collections(for: profile, in: store.library)
-        // Named by where they sit, so "A1" says which A1.
-        let tooSmall = GameVocabulary.tooSmall(for: profile, in: store.library).map { store.library.path(of: $0) }
+    // MARK: - The shelf
 
-        return ScrollView {
+    private var shelf: some View {
+        ScrollView {
             LazyVGrid(
-                columns: [GridItem(.adaptive(minimum: 280, maximum: 380), spacing: 16, alignment: .top)],
+                columns: [GridItem(.adaptive(minimum: 300, maximum: 400), spacing: 16, alignment: .top)],
                 alignment: .leading,
                 spacing: 16
             ) {
                 ForEach(GameKind.allCases) { game in
-                    GameTile(game: game, collections: collections, tooSmall: tooSmall) {
-                        playing = game
+                    switch game {
+                    case .wordFall: wordFallCover
+                    case .dictation: dictationCover
                     }
                 }
             }
@@ -68,95 +92,93 @@ struct GamesView: View {
         .navigationTitle(AppSection.games.title)
         .navigationSubtitle(profile.languagePair)
     }
-}
 
-/// One game on the shelf: what it is, what it would be played with, and the
-/// button that starts it.
-private struct GameTile: View {
-    let game: GameKind
-    let collections: [GameCollection]
-    let tooSmall: [String]
-    let play: () -> Void
+    // MARK: - WordFall
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .center, spacing: 14) {
-                icon
-                    .frame(width: 64, height: 64)
-                    .accessibilityHidden(true)
+    private var wordFallCover: some View {
+        let collections = GameVocabulary.collections(for: profile, in: store.library)
+        // Named by where they sit, so "A1" says which A1.
+        let tooSmall = GameVocabulary.tooSmall(for: profile, in: store.library).map { store.library.path(of: $0) }
+        let figures = wordFallFigures
+            ?? GameShelf.wordFallFigures(points: 0, levelsCleared: 0, answers: 0, correctRate: 0)
 
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(game.title)
-                        .font(.title3.weight(.semibold))
-                    Text(game.summary)
-                        .font(.callout)
-                        .foregroundStyle(Palette.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
+        return GameCover(
+            game: .wordFall,
+            figures: figures,
+            missing: collections.isEmpty ? "Needs at least \(GameVocabulary.minimumWords) words" : nil,
+            note: tooSmall.isEmpty ? nil : tooSmallNote(tooSmall),
+            canPlay: !collections.isEmpty,
+            picker: {
+                Picker("Words", selection: $wordFallDeckID) {
+                    ForEach(collections) { collection in
+                        Text(collection.name).tag(Optional(collection.id))
+                    }
                 }
-            }
-
-            Divider()
-
-            HStack(alignment: .center, spacing: 8) {
-                Text(status)
-                    .font(.callout)
-                    .monospacedDigit()
-                    .foregroundStyle(Palette.secondaryText)
-
-                Spacer(minLength: 8)
-
-                Button("Play", action: play)
-                    .buttonStyle(.borderedProminent)
-                    .disabled(collections.isEmpty && game.needsWordsToOpen)
-            }
-
-            if !tooSmall.isEmpty, game.picksDecksOnTheShelf {
-                Text(tooSmallNote)
-                    .font(.caption)
-                    .foregroundStyle(Palette.tertiaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(Metrics.cardPadding)
-        .background(Palette.card, in: .rect(cornerRadius: Metrics.cardRadius, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous)
-                .strokeBorder(Palette.separator)
-        }
+            },
+            play: { playing = .wordFall }
+        )
     }
 
-    @ViewBuilder
-    private var icon: some View {
-        switch game.icon {
-        case .artwork(let name):
-            Image(name)
-                .resizable()
-                .interpolation(.high)
-        case .symbol(let name):
-            Image(systemName: name)
-                .font(.system(size: 28, weight: .regular))
-                .foregroundStyle(Palette.selection)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Palette.selection.opacity(0.12), in: .rect(cornerRadius: 14, style: .continuous))
-        }
-    }
-
-    /// "42 words · 3 decks", or what is missing before it can be played.
-    private var status: String {
-        guard let everything = collections.first(where: { $0.deckID == nil }) else {
-            return "Needs at least \(game.minimumWords) \(game.minimumWords == 1 ? "word" : "words")"
-        }
-        let words = "\(everything.words.count) words"
-        guard game.picksDecksOnTheShelf else { return words }
-        let decks = collections.count - 1
-        return decks == 0 ? words : "\(words) · \(decks) \(decks == 1 ? "deck" : "decks")"
-    }
-
-    private var tooSmallNote: String {
+    private func tooSmallNote(_ names: [String]) -> String {
         let reason = "a deck needs at least \(GameVocabulary.minimumWords) words to be played."
-        if tooSmall.count == 1, let name = tooSmall.first {
+        if names.count == 1, let name = names.first {
             return "“\(name)” isn’t offered: \(reason)"
         }
-        return "\(tooSmall.count) decks aren’t offered: \(reason)"
+        return "\(names.count) decks aren’t offered: \(reason)"
+    }
+
+    /// The collection to open on and the figures, read from where the game
+    /// keeps them.
+    private func readWordFall() async {
+        let available = GameVocabulary.collections(for: profile, in: store.library).map(\.id)
+        wordFallDeckID = GameShelf.wordFallDeck(
+            remembered: WortfallHost.shared.selectedDeck[profile.id],
+            available: available
+        )
+
+        guard let progress = try? await WortfallHost.shared.progress(for: profile.id) else {
+            // The game's own screen says why; the shelf shows dashes.
+            wordFallFigures = nil
+            return
+        }
+        let snapshot = progress.snapshot
+        wordFallFigures = GameShelf.wordFallFigures(
+            points: snapshot.earnedPoints,
+            levelsCleared: snapshot.totalCompletedLevels,
+            answers: snapshot.totalAttempts,
+            correctRate: snapshot.correctAnswerRate
+        )
+    }
+
+    // MARK: - Dictation
+
+    private var dictationCover: some View {
+        let unreadable = dictation.failure != nil
+
+        return GameCover(
+            game: .dictation,
+            figures: unreadable
+                ? GameShelf.dictationUnknown()
+                : GameShelf.dictationFigures(profile: profile, library: store.library, progress: dictation.progress, now: clock.now),
+            note: unreadable ? "Your progress couldn’t be read. Open Dictation to see why." : nil,
+            picker: {
+                Picker("Words", selection: dictationDeck) {
+                    Text("The whole language").tag(UUID?.none)
+                    Divider()
+                    ForEach(store.library.decks(in: profile.id)) { deck in
+                        Text(store.library.path(of: deck)).tag(Optional(deck.id))
+                    }
+                }
+                .disabled(!dictation.isLoaded)
+            },
+            play: { playing = .dictation }
+        )
+    }
+
+    private var dictationDeck: Binding<UUID?> {
+        Binding(
+            get: { dictation.progress.settings.deckID },
+            set: { id in dictation.update { $0.deckID = id } }
+        )
     }
 }
