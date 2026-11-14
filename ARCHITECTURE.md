@@ -1123,13 +1123,58 @@ the two — an article typed with the word is its gender (`LanguageGenders.split
 Wordy fills only what is empty (`wanted`, `take`), and a field is saved with
 Wordy's mark only while it still says what Wordy wrote (`aiWritten`). A gender
 typed as an article is the learner's and outranks Wordy's, even when typed
-afterwards. `SentenceWriter.fill` asks for the empty ones among gender,
-pronunciation and example in one request; `CardFillPrompt` holds what is asked —
+afterwards. `SentenceWriter.fill` asks for what `wanted` names — since
+DECISIONS 161 only the example; `CardFillPrompt` can still ask for a gender or a
+pronunciation and holds what is asked —
 a few labelled lines, no tools, so any ready engine can answer — and reads each
 part on its own: the example through `SentencePrompt.read`, a gender only if the
 language has it, a pronunciation only if it is short and not the word again.
-Asked for an example alone, it is the same request as everywhere else. The
-screen itself still looks as it did; it changes in stage 19b.
+Asked for an example alone, it is the same request as everywhere else.
+
+The screen (`WordCardEditor`) is that card, drawn with what `CardFace` is drawn
+with. `CardStyle` (`Features/Study`) holds a card's gaps, fonts, the width of
+its rule, the rule for how a meaning is set by its length, and how a gender mark
+is set; both views read it and neither has a number of its own. A field is an
+invisible `Text` — the same string in the same font — with a `TextField` laid
+over it, because a text field takes all the width it is offered and a card's
+text is no wider than itself; that is what puts the article beside the word.
+Each field has 6 pt of room for the cursor on either side, taken back out of the
+gaps next to it. The frame a field gets under the pointer and while it has the
+cursor is drawn outside it and takes no part in layout, and neither do Wordy's
+marks or the pale "—" where a gender would be.
+
+Every part of the card is on it from the start, in its own place, so the empty
+card shows what a card is made of: the pronunciation field under the word (set
+like the card's, smaller than the word), a drop box where the picture will be
+(Photo…, Paste, Draw an Association…, or a photo dropped anywhere on the card),
+and the example, its translation and the note under the meaning. Tab is handled
+by the card, through the fields from the top. An article typed with the word
+stays in the draft's `term`; once the cursor has left, the view shows the word
+without it and the article as the gender. A gender chosen from the menu takes
+the article off the word. That menu is an AppKit menu opened under a view
+(`PopUpMenu`, on a `ViewAnchor`).
+
+One Wordy in the card's corner (⌘G) calls `SentenceWriter.fill` with
+`draft.wanted` — the example, if it is empty — and the answer goes through
+`draft.take`. While it writes, dots stand where the example will be; a refusal
+is a line under the card. With no engine able to answer, Wordy sleeps, dimmed.
+No field wears Wordy's mark on this screen; what Wordy wrote is still tracked in
+`draft.aiWritten` and saved with the word (F30).
+
+The picture box is two halves — a photograph (choose, Paste, or drop one on the
+card) and a drawing — and the word and the example each have a speaker and a
+microphone. The speaker reads the text in the Mac's voice, or plays the take
+once there is one; the microphone opens a small popover over the shared
+`Recorder`: Record, then Stop. A finished take is drawn as a waveform
+(`TakeTrimView`, peaks from `WaveformPeaks`) with a handle at each end; pulling
+one in dims that part, pulling it out gives it back, so nothing is lost until
+the word is added. `TakeTrim` (`Model`) holds the rules — never past the
+recording, never shorter than a word, the ends never crossing. Play and the
+speaker play only the part that is kept, through `TakePlayer`, whose position
+moves a line across the waveform. A take is a temporary file held in the editor
+until the word is added; then `TakeExporter` cuts it if it was trimmed, and it
+is attached with `LibraryStore.attachAudio` (`toExample` for the sentence) and
+the temporary files removed.
 
 The reading is the part worth writing down, because it is what has to survive a
 model going wrong. Models answer tidily most of the time and then, every so

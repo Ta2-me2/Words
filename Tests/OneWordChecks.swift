@@ -40,15 +40,16 @@ func checkOneWord() async {
 
     section("One Word — what Wordy is asked for")
 
-    check("an empty German card wants all three", draft("Haus").wanted(language: "de") == all)
+    check("an empty card wants an example, never a gender or a pronunciation",
+          draft("Haus").wanted(language: "de") == [.example])
     check("a language with no gender is not asked for one",
-          draft("house").wanted(language: "en") == [.transcription, .example])
-    check("a typed article answers the gender", draft("die Mutter").wanted(language: "de") == [.transcription, .example])
-    check("and so does a chosen one", draft("Mutter", gender: .feminine).wanted(language: "de") == [.transcription, .example])
+          draft("house").wanted(language: "en") == [.example])
+    check("a typed article changes nothing", draft("die Mutter").wanted(language: "de") == [.example])
+    check("and neither does a chosen gender", draft("Mutter", gender: .feminine).wanted(language: "de") == [.example])
     var typedOver = draft("Haus")
     typedOver.transcription = "haʊs"
     typedOver.example = "Mein Haus."
-    check("what is filled in is not asked for", typedOver.wanted(language: "de") == [.gender])
+    check("what is filled in is not asked for", typedOver.wanted(language: "de") .isEmpty)
 
     let asked = CardFillPrompt.instructions(for: german, wanted: all)
     check("the instructions name the four lines",
@@ -104,11 +105,11 @@ func checkOneWord() async {
     let whole = CardFill(gender: .neuter, transcription: "haʊs", example: "Das Haus ist groß.", exampleTranslation: "The house is big.")
     var empty = draft("Haus", meaning: "house")
     let filled = empty.take(whole, language: "de")
-    check("an empty card takes all four", filled == [.gender, .transcription, .example, .exampleTranslation])
+    check("an empty card takes the example and its translation only", filled == [.example, .exampleTranslation])
     check("and holds them",
-          empty.gender == .neuter && empty.transcription == "haʊs"
+          empty.gender == nil && empty.transcription.isEmpty
             && empty.example == "Das Haus ist groß." && empty.exampleTranslation == "The house is big.")
-    check("all four are Wordy's", empty.aiWritten(language: "de") == [.gender, .transcription, .example, .exampleTranslation])
+    check("those two are Wordy's", empty.aiWritten(language: "de") == [.example, .exampleTranslation])
     check("and nothing is left to ask for", empty.wanted(language: "de").isEmpty)
     check("the word and the meaning are never Wordy's",
           empty.aiWritten(language: "de").isDisjoint(with: [.term, .meaning, .note]))
@@ -117,10 +118,10 @@ func checkOneWord() async {
     mine.transcription = "hous"
     mine.example = "Mein Haus."
     mine.exampleTranslation = "My house."
-    check("a card filled in by hand takes only the gender", mine.take(whole, language: "de") == [.gender])
+    check("a card filled in by hand takes nothing", mine.take(whole, language: "de") .isEmpty)
     check("what was typed stays",
           mine.transcription == "hous" && mine.example == "Mein Haus." && mine.exampleTranslation == "My house.")
-    check("and is not marked", mine.aiWritten(language: "de") == [.gender])
+    check("and is not marked", mine.aiWritten(language: "de") .isEmpty)
 
     var halfMine = draft("Haus", meaning: "house")
     halfMine.exampleTranslation = "My own words."
@@ -141,11 +142,11 @@ func checkOneWord() async {
     var corrected = empty
     corrected.example = "Das Haus ist alt."
     check("a corrected example loses its mark, the rest keep theirs",
-          corrected.aiWritten(language: "de") == [.gender, .transcription, .exampleTranslation])
-    corrected.transcription = " haʊs \n"
-    check("spaces around are not a correction", corrected.aiWritten(language: "de").contains(.transcription))
-    corrected.transcription = ""
-    check("an erased field has none", !corrected.aiWritten(language: "de").contains(.transcription))
+          corrected.aiWritten(language: "de") == [.exampleTranslation])
+    corrected.exampleTranslation = " The house is big. \n"
+    check("spaces around are not a correction", corrected.aiWritten(language: "de").contains(.exampleTranslation))
+    corrected.exampleTranslation = ""
+    check("an erased field has none", !corrected.aiWritten(language: "de").contains(.exampleTranslation))
     corrected.gender = .masculine
     check("another gender chosen is the learner's", !corrected.aiWritten(language: "de").contains(.gender))
     corrected.gender = nil
@@ -155,13 +156,13 @@ func checkOneWord() async {
     check("with an article typed, Wordy's gender is not taken",
           !articled.take(CardFill(gender: .neuter, transcription: "ˈmʊtɐ"), language: "de").contains(.gender))
     check("the article's gender stays", articled.resolvedGender(language: "de") == .feminine)
-    check("and is not marked", articled.aiWritten(language: "de") == [.transcription])
+    check("and is not marked", articled.aiWritten(language: "de").isEmpty)
 
     var later = draft("Mutter", meaning: "mother")
-    later.take(CardFill(gender: .neuter), language: "de")
+    check("a gender in Wordy's answer is not taken", later.take(CardFill(gender: .neuter), language: "de").isEmpty && later.gender == nil)
     later.term = "die Mutter"
-    check("an article typed after Wordy answered wins", later.resolvedGender(language: "de") == .feminine)
-    check("and takes the mark with it", !later.aiWritten(language: "de").contains(.gender))
+    check("an article typed is the gender", later.resolvedGender(language: "de") == .feminine)
+    check("and is not Wordy's", !later.aiWritten(language: "de").contains(.gender))
 
     var again = draft("Haus", meaning: "house")
     again.takeExample("Das Haus ist groß.", translation: "The house is big.")
@@ -186,18 +187,19 @@ func checkOneWord() async {
     }
 
     let engine = FakeAIEngine()
-    engine.scripts = [FakeScript(chunks: [tidy])]
+    engine.scripts = [FakeScript(chunks: ["Das Haus ist groß.\nThe house is big."])]
     var card = draft("Haus", meaning: "house")
     var got: CardFill?
     let writer = await fill(engine, card) { got = $0 }
-    check("the answer comes back read", got == whole)
+    check("the answer comes back read, without a pronunciation",
+          got == CardFill(example: "Das Haus ist groß.", exampleTranslation: "The house is big."))
     check("and the writer is idle", writer.state == .idle && writer.lastFailure == nil)
     let session = engine.sessions.first
-    check("told what to fill in for this pair", session?.instructions == CardFillPrompt.instructions(for: german, wanted: all))
-    check("with no tools", session?.tools.isEmpty == true)
+    check("told what to fill in for this pair", session?.instructions == SentencePrompt.instructions(for: german))
+        check("with no tools", session?.tools.isEmpty == true)
     check("asked about the bare word and its meaning", session?.prompts.first?.text == "Word: Haus (house)")
     check("with a low temperature and a short answer",
-          session?.options.first == AIOptions(temperature: 0.3, maximumTokens: 300))
+          session?.options.first == AIOptions(temperature: 0.3, maximumTokens: 200))
 
     let root = FileManager.default.temporaryDirectory.appending(path: "words-oneword-checks-\(UUID().uuidString)")
     try! FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -223,25 +225,25 @@ func checkOneWord() async {
     if let got { card.take(got, language: "de") }
     let saved = add(card)
     check("the word is added with what Wordy wrote",
-          saved?.gender == .neuter && saved?.transcription == "haʊs" && saved?.example == "Das Haus ist groß.")
-    check("and with Wordy's mark on each of the four",
-          saved?.aiWritten == [.gender, .transcription, .example, .exampleTranslation])
+          saved?.gender == nil && saved?.transcription == "" && saved?.example == "Das Haus ist groß.")
+    check("and with Wordy's mark on both",
+          saved?.aiWritten == [.example, .exampleTranslation])
     await store.saveNow()
     let reopened = LibraryStore(persistence: FileLibraryPersistence(fileURL: root.appending(path: "Library.json")))
     await reopened.load()
     check("the marks are in the file",
-          reopened.library.entry(id: saved?.id ?? UUID())?.aiWritten == [.gender, .transcription, .example, .exampleTranslation])
+          reopened.library.entry(id: saved?.id ?? UUID())?.aiWritten == [.example, .exampleTranslation])
 
     var touched = draft("Tisch", meaning: "table")
     touched.take(CardFill(gender: .masculine, transcription: "tɪʃ", example: "Der Tisch ist neu.", exampleTranslation: "The table is new."),
                  language: "de")
     touched.exampleTranslation = "The table is brand new."
     check("a field corrected before adding is saved without the mark",
-          add(touched)?.aiWritten == [.gender, .transcription, .example])
+          add(touched)?.aiWritten == [.example])
 
     var withArticle = draft("die Lampe", meaning: "lamp")
     let articleEngine = FakeAIEngine()
-    articleEngine.scripts = [FakeScript(chunks: ["Gender: das\nPronunciation: ˈlampə\nExample: Die Lampe ist hell.\nTranslation: The lamp is bright."])]
+    articleEngine.scripts = [FakeScript(chunks: ["Die Lampe ist hell.\nThe lamp is bright."])]
     var articleFill: CardFill?
     _ = await fill(articleEngine, withArticle) { articleFill = $0 }
     check("with an article typed the gender is not asked for",
@@ -249,7 +251,7 @@ func checkOneWord() async {
     if let articleFill { withArticle.take(articleFill, language: "de") }
     let lampe = add(withArticle)
     check("the article is still the gender of the saved word", lampe?.term == "Lampe" && lampe?.gender == .feminine)
-    check("which is the learner's, not Wordy's", lampe?.aiWritten == [.transcription, .example, .exampleTranslation])
+    check("which is the learner's, not Wordy's", lampe?.aiWritten == [.example, .exampleTranslation])
 
     var onlyExample = draft("der Stuhl", meaning: "chair")
     onlyExample.transcription = "ʃtuːl"
@@ -269,6 +271,28 @@ func checkOneWord() async {
     _ = await fill(complete, nothingWanted)
     check("a card with nothing empty asks nothing", complete.sessions.isEmpty)
 
+    section("One Word — trimming a recording")
+
+    var trim = TakeTrim(duration: 4)
+    check("a recording starts whole", trim.isWhole && trim.length == 4)
+    trim.moveStart(to: 1)
+    trim.moveEnd(to: 3)
+    check("either end pulls in", trim.start == 1 && trim.end == 3 && trim.length == 2 && !trim.isWhole)
+    trim.moveStart(to: 0.4)
+    trim.moveEnd(to: 3.6)
+    check("and pulls back out", trim.start == 0.4 && trim.end == 3.6)
+    trim.moveStart(to: -5)
+    trim.moveEnd(to: 99)
+    check("never past the ends of the recording", trim.isWhole)
+    trim.moveStart(to: 3.9)
+    check("the start stops a word short of the end", abs(trim.end - trim.start - TakeTrim.shortest) < 0.0001 && trim.end == 4)
+    trim.moveEnd(to: 0)
+    check("so does the end", abs(trim.end - trim.start - TakeTrim.shortest) < 0.0001)
+    var tiny = TakeTrim(duration: 0.1)
+    tiny.moveStart(to: 0.05)
+    tiny.moveEnd(to: 0.01)
+    check("a recording shorter than a word stays as it is", tiny.start == 0 && tiny.end == 0.1)
+
     section("One Word — when Wordy cannot")
 
     for failure in AIFailure.examples {
@@ -287,7 +311,7 @@ func checkOneWord() async {
     var nonsenseCalled = false
     let refused = await fill(nonsense, draft("Haus", meaning: "house")) { _ in nonsenseCalled = true }
     check("an answer with nothing in it is a refusal, not a failure of the engine",
-          refused.lastFailure == nil && refused.refusal(for: "Haus")?.hasPrefix("What came back couldn’t be used") == true
+          refused.lastFailure == nil && refused.refusal(for: "Haus")?.hasPrefix("What came back") == true
             && !nonsenseCalled)
 
     let missing = FakeAIEngine()

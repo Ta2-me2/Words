@@ -56,12 +56,11 @@ nonisolated struct WordDraft: Equatable, Sendable {
 
     // MARK: - Wordy
 
-    /// What Wordy can still be asked for: the empty ones among gender,
-    /// pronunciation and example. A gender only where the language marks one.
+    /// What Wordy can still be asked for: the example, if it is empty. Never
+    /// the gender or the pronunciation (DECISIONS 161): those are the
+    /// learner's, typed or chosen.
     func wanted(language code: String) -> Set<EntryField> {
         var wanted: Set<EntryField> = []
-        if LanguageGenders.marksGender(code), resolvedGender(language: code) == nil { wanted.insert(.gender) }
-        if Self.trimmed(transcription).isEmpty { wanted.insert(.transcription) }
         if Self.trimmed(example).isEmpty { wanted.insert(.example) }
         return wanted
     }

@@ -57,7 +57,7 @@ struct CardFace<BeforeAnswer: View, AfterAnswer: View>: View {
     private func content(fitting height: CGFloat) -> some View {
         // Not a VStack: the photo is the one part of a card that can give way,
         // and a stack cannot be told so. See `CardColumn`.
-        CardColumn(spacing: 16, fits: height) {
+        CardColumn(spacing: CardStyle.spacing, fits: height) {
             switch prompt {
             case .word: word
             case .meaning: meaning
@@ -67,7 +67,7 @@ struct CardFace<BeforeAnswer: View, AfterAnswer: View>: View {
                 Image(nsImage: picture)
                     .resizable()
                     .aspectRatio(contentMode: .fit)
-                    .clipShape(.rect(cornerRadius: 8, style: .continuous))
+                    .clipShape(.rect(cornerRadius: CardStyle.pictureRadius, style: .continuous))
                     .layoutValue(key: GivesWay.self, value: true)
             }
 
@@ -75,9 +75,9 @@ struct CardFace<BeforeAnswer: View, AfterAnswer: View>: View {
                 beforeAnswer()
             } else {
                 Divider()
-                    .frame(width: 96)
+                    .frame(width: CardStyle.ruleWidth)
 
-                VStack(spacing: 8) {
+                VStack(spacing: CardStyle.answerSpacing) {
                     switch prompt {
                     case .word: meaning
                     case .meaning: word
@@ -88,11 +88,10 @@ struct CardFace<BeforeAnswer: View, AfterAnswer: View>: View {
                     if canHearWord { listenButton }
 
                     if !entry.example.isEmpty {
-                        VStack(spacing: 2) {
-                            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        VStack(spacing: CardStyle.exampleSpacing) {
+                            HStack(alignment: .firstTextBaseline, spacing: CardStyle.exampleButtonSpacing) {
                                 Text(entry.example)
-                                    .font(.callout)
-                                    .italic()
+                                    .font(CardStyle.example)
                                     .multilineTextAlignment(.center)
 
                                 if canHearExample { exampleButton }
@@ -103,12 +102,12 @@ struct CardFace<BeforeAnswer: View, AfterAnswer: View>: View {
 
                             if !entry.exampleTranslation.isEmpty {
                                 Text(entry.exampleTranslation)
-                                    .font(.callout)
+                                    .font(CardStyle.translation)
                                     .foregroundStyle(Palette.secondaryText)
                                     .multilineTextAlignment(.center)
                             }
                         }
-                        .padding(.top, 2)
+                        .padding(.top, CardStyle.exampleSpacing)
                     }
 
                     afterAnswer()
@@ -120,7 +119,7 @@ struct CardFace<BeforeAnswer: View, AfterAnswer: View>: View {
                 // shrink the picture to a stamp to make room for itself.
                 if !entry.note.isEmpty {
                     Text(entry.note)
-                        .font(.caption)
+                        .font(CardStyle.note)
                         .foregroundStyle(Palette.tertiaryText)
                         .multilineTextAlignment(.center)
                         .textSelection(.enabled)
@@ -155,8 +154,7 @@ struct CardFace<BeforeAnswer: View, AfterAnswer: View>: View {
     /// to look at, not two — and the usual gap after everything else. The
     /// mark itself knows which, so French is not named here.
     private var markSpacing: CGFloat {
-        guard let mark = entry.genderMark(in: profile) else { return 12 }
-        return mark.spacer.isEmpty ? 0 : 12
+        CardStyle.spacing(after: entry.genderMark(in: profile))
     }
 
     /// The word, with its gender showing once the answer is out.
@@ -175,16 +173,16 @@ struct CardFace<BeforeAnswer: View, AfterAnswer: View>: View {
     /// without. On a card turned around the word is itself the answer, and has
     /// its mark from the moment it appears.
     private var word: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: CardStyle.wordSpacing) {
             HStack(alignment: .firstTextBaseline, spacing: markSpacing) {
                 if isRevealed, let mark = entry.genderMark(in: profile) {
                     Text(mark.text)
-                        .font(mark.isSpoken ? .largeTitle.weight(.semibold) : .callout)
+                        .font(CardStyle.font(for: mark))
                         .foregroundStyle(Palette.secondaryText)
                 }
 
                 Text(entry.term)
-                    .font(.largeTitle.weight(.semibold))
+                    .font(CardStyle.word)
                     .textSelection(.enabled)
                     // A selectable text is offered its half of the row first and
                     // cut short to "Ha…" before the article has taken its share;
@@ -197,7 +195,7 @@ struct CardFace<BeforeAnswer: View, AfterAnswer: View>: View {
             // gives nothing away that the word has not given away first.
             if !entry.transcription.isEmpty {
                 Text(entry.transcription)
-                    .font(.title3)
+                    .font(CardStyle.transcription)
                     .foregroundStyle(Palette.secondaryText)
                     .textSelection(.enabled)
             }
@@ -211,22 +209,17 @@ struct CardFace<BeforeAnswer: View, AfterAnswer: View>: View {
     /// paragraph, or a table brought in from a deck, is set to be read instead.
     @ViewBuilder
     private var meaning: some View {
-        let lines = entry.meaning.split(separator: "\n").count
-        if entry.meaning.count <= 40 && lines <= 1 {
+        let size = CardStyle.meaningSize(of: entry.meaning)
+        if size == .text {
             Text(entry.meaning)
-                .font(.largeTitle)
-                .multilineTextAlignment(.center)
-                .textSelection(.enabled)
-        } else if entry.meaning.count <= 140 && lines <= 3 {
-            Text(entry.meaning)
-                .font(.title2)
-                .multilineTextAlignment(.center)
+                .font(size.font)
+                .multilineTextAlignment(size.alignment)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .textSelection(.enabled)
         } else {
             Text(entry.meaning)
-                .font(.body)
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .font(size.font)
+                .multilineTextAlignment(size.alignment)
                 .textSelection(.enabled)
         }
     }
@@ -295,8 +288,8 @@ private struct CardColumn: Layout {
     /// The height the column tries to fit into.
     var fits: CGFloat
 
-    var pictureHeights: ClosedRange<CGFloat> = 64...240
-    var pictureMaxWidth: CGFloat = 360
+    var pictureHeights: ClosedRange<CGFloat> = CardStyle.pictureHeights
+    var pictureMaxWidth: CGFloat = CardStyle.pictureMaxWidth
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let sizes = measure(width: proposal.width, subviews: subviews)

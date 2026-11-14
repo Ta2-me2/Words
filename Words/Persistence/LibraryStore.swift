@@ -776,18 +776,30 @@ final class LibraryStore {
         persistence.mediaURL(for: relativePath)
     }
 
-    /// Takes a recording into the library and hangs it on a word.
+    /// Takes a recording into the library and hangs it on a word — or, with
+    /// `toExample`, on the word's example sentence.
     @discardableResult
-    func attachAudio(from source: URL, to entryID: UUID, kind: AudioClip.Source, seconds: Double? = nil) async -> Bool {
+    func attachAudio(
+        from source: URL,
+        to entryID: UUID,
+        kind: AudioClip.Source,
+        seconds: Double? = nil,
+        toExample: Bool = false
+    ) async -> Bool {
         guard let entry = library.entry(id: entryID) else { return false }
 
         let name = "\(entryID.uuidString)-\(UUID().uuidString.prefix(6)).\(source.pathExtension.isEmpty ? "m4a" : source.pathExtension)"
         do {
             let path = try await persistence.importMedia(from: source, as: name)
-            let previous = entry.audio?.file
+            let previous = toExample ? entry.exampleAudio?.file : entry.audio?.file
             update { library in
                 guard let index = library.entries.firstIndex(where: { $0.id == entryID }) else { return }
-                library.entries[index].audio = AudioClip(file: path, source: kind, seconds: seconds)
+                let clip = AudioClip(file: path, source: kind, seconds: seconds)
+                if toExample {
+                    library.entries[index].exampleAudio = clip
+                } else {
+                    library.entries[index].audio = clip
+                }
             }
             // Only once the new one is safely in place.
             if let previous { discard([previous]) }
