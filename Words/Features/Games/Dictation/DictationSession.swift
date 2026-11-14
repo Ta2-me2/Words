@@ -31,6 +31,10 @@ final class DictationSession {
 
     private(set) var replays = 0
 
+    /// Hints asked of Wordy for the phrase in front. Any number counts as one
+    /// more hearing: help given is worth no more than hearing it again.
+    private(set) var hints = 0
+
     /// Whether the answer was looked up before it was given.
     private(set) var revealed = false
 
@@ -42,6 +46,10 @@ final class DictationSession {
     /// Answered without a single mistake, one after another.
     private(set) var run = 0
     private(set) var bestRun = 0
+
+    /// Phrases graded `again` in this sitting, by key: one that comes round
+    /// again and falls apart again is still one.
+    private(set) var missed: Set<String> = []
 
     /// How long the phrase in front took, measured when it was checked rather
     /// than when it is written down: the answer screen is for reading, and
@@ -99,6 +107,16 @@ final class DictationSession {
     }
 
     var item: DictationItem? { queue.current }
+
+    /// How far along the sitting is, for the bar in the header.
+    var progress: Double? {
+        queue.total == 0 ? nil : min(1, Double(queue.done) / Double(queue.total))
+    }
+
+    var summary: DictationSummary {
+        DictationSummary(phrases: queue.done, accuracy: accuracy, perfect: perfect, bestRun: bestRun, missed: missed.count)
+    }
+
     var isFinished: Bool { queue.isFinished }
 
     var accuracy: Double {
@@ -118,6 +136,29 @@ final class DictationSession {
         replays += 1
     }
 
+    /// One more letter of the first word that is not right yet, put in its box.
+    /// Returns the box, or nil when there was nothing to give.
+    @discardableResult
+    func giveLetter() -> Int? { give(DictationHelp.letter(boxes: boxes, phrase: item?.text ?? "")) }
+
+    /// The first word that is not right yet, whole, put in its box.
+    @discardableResult
+    func giveWord() -> Int? { give(DictationHelp.word(boxes: boxes, phrase: item?.text ?? "")) }
+
+    /// The meaning was asked for. Nothing is typed for the learner, but it
+    /// is help all the same.
+    func gaveMeaning() {
+        guard phase == .typing else { return }
+        hints += 1
+    }
+
+    private func give(_ fill: DictationHelp.Fill?) -> Int? {
+        guard phase == .typing, let fill, boxes.indices.contains(fill.index) else { return nil }
+        boxes[fill.index] = fill.text
+        hints += 1
+        return fill.index
+    }
+
     /// Gives the answer away. The phrase comes round again whatever is typed
     /// after it: a phrase read is not a phrase heard.
     func reveal() {
@@ -131,8 +172,10 @@ final class DictationSession {
     func check() -> (result: DictationResult, grade: ReviewGrade, seconds: Double)? {
         guard phase == .typing, let item else { return nil }
         let result = DictationCheck.mark(boxes: boxes, against: item.text)
-        let grade = DictationCheck.grade(result, replays: replays, revealed: revealed)
+        let grade = DictationCheck.grade(result, replays: replays + (hints > 0 ? 1 : 0), revealed: revealed)
         lastSeconds = max(0, Date.now.timeIntervalSince(startedAt))
+
+        if grade == .again { missed.insert(item.key) }
 
         wordsWanted += result.words.count
         wordsRight += result.words.count { !$0.isFaulty }
@@ -159,6 +202,7 @@ final class DictationSession {
         let counted = queue.finish(grade)
         emptyTheBoxes()
         replays = 0
+        hints = 0
         revealed = false
         phase = .typing
         startedAt = .now
@@ -171,6 +215,7 @@ final class DictationSession {
         queue.skip()
         emptyTheBoxes()
         replays = 0
+        hints = 0
         revealed = false
         phase = .typing
         startedAt = .now

@@ -12,12 +12,15 @@ nonisolated struct DictationSentence: Identifiable, Codable, Hashable, Sendable 
     var text: String
     var meaning: String
     var createdAt: Date
+    /// Written by Wordy (F30). Optional in the file.
+    var aiWritten = false
 
-    init(id: UUID = UUID(), text: String, meaning: String = "", createdAt: Date = .now) {
+    init(id: UUID = UUID(), text: String, meaning: String = "", createdAt: Date = .now, aiWritten: Bool = false) {
         self.id = id
         self.text = text
         self.meaning = meaning
         self.createdAt = createdAt
+        self.aiWritten = aiWritten
     }
 
     init(from decoder: any Decoder) throws {
@@ -26,6 +29,7 @@ nonisolated struct DictationSentence: Identifiable, Codable, Hashable, Sendable 
         text = try container.decode(String.self, forKey: .text)
         meaning = try container.decodeIfPresent(String.self, forKey: .meaning) ?? ""
         createdAt = try container.decodeIfPresent(Date.self, forKey: .createdAt) ?? .now
+        aiWritten = try container.decodeIfPresent(Bool.self, forKey: .aiWritten) ?? false
     }
 }
 

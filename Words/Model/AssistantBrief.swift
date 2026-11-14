@@ -34,6 +34,9 @@ nonisolated struct CardBrief: Hashable, Sendable {
     var shows: CardPrompt
     var isRevealed: Bool
     var hasPicture: Bool
+    /// The card is a phrase being dictated: `word` is what was said and has to
+    /// be typed, `isRevealed` says whether it has been marked or shown.
+    var isDictation = false
 }
 
 /// One word of the learner's library, as the library search tool reports it.
@@ -99,6 +102,7 @@ nonisolated enum AssistantText {
     /// come from a deck somebody else wrote, and the instructions are the one
     /// place only the app writes to.
     static func card(_ card: CardBrief) -> String {
+        if card.isDictation { return dictationCard(card) }
         var lines = ["The card on screen:"]
         lines.append("- Word: \(card.word)" + (card.gender.map { " (\($0))" } ?? ""))
         lines.append("- Meaning: \(card.meaning)")
@@ -117,8 +121,23 @@ nonisolated enum AssistantText {
         return lines.joined(separator: "\n")
     }
 
+    /// A phrase of the dictation, given with the first question. The phrase is
+    /// the secret until it has been marked: see `withheld`.
+    private static func dictationCard(_ card: CardBrief) -> String {
+        var lines = ["The dictation on screen: a phrase is read aloud and the learner types it back."]
+        lines.append("- Phrase: \(card.word)")
+        if !card.meaning.isEmpty { lines.append("- Translation: \(card.meaning)") }
+        lines.append(revealState(card))
+        return lines.joined(separator: "\n")
+    }
+
     /// Said again when the card is turned over part-way through a conversation.
     static func revealState(_ card: CardBrief) -> String {
+        if card.isDictation {
+            return card.isRevealed
+                ? "The phrase has been typed and marked, or shown; the learner can see it now."
+                : "The learner is still listening and typing the phrase."
+        }
         let answer = card.shows == .meaning ? "word" : "meaning"
         if card.isRevealed {
             return "The learner has turned the card over and can see the \(answer)."
@@ -135,6 +154,9 @@ nonisolated enum AssistantText {
     /// marks — and repeated next to the question, it holds.
     static func withheld(_ card: CardBrief) -> String? {
         guard !card.isRevealed else { return nil }
+        if card.isDictation {
+            return "Your reply must not contain the phrase (“\(card.word)”), or any word of it, or a translation of it, unless the learner asks for it outright. Hints about sounds, length and grammar are fine."
+        }
         let (name, text) = card.shows == .meaning ? ("word", card.word) : ("meaning", card.meaning)
         return "Your reply must not contain the \(name) (“\(text)”) or a translation of it in any language, unless the learner asks for the \(name) outright. Hints are fine."
     }
@@ -199,6 +221,11 @@ nonisolated enum AssistantText {
 
     /// Questions worth one click, for the card as it stands.
     static func suggestions(for card: CardBrief) -> [String] {
+        if card.isDictation {
+            return card.isRevealed
+                ? ["Explain this phrase", "Break down the grammar", "Give me another example"]
+                : ["Give me a hint"]
+        }
         guard card.isRevealed else {
             return ["Give me a hint", "What kind of word is it?"]
         }

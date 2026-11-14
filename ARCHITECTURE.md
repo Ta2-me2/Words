@@ -1212,8 +1212,24 @@ many words, and what each begins with — and the learner types it back.
   it pointed at its own deck.
 - **The screen.** Laid out like Home — what today asks for, what the game is
   played with, how it has been going, a year of days — and the sitting itself
-  is a sheet, like a review. A box per word, with that word's shape under it,
-  and the typing goes into the boxes themselves.
+  is a sheet the size of a review (`Metrics.session*`) with the same header
+  and bottom bar. A box per word, with that word's shape under it, and the
+  typing goes into the boxes themselves. Wordy sits in the top right corner, as
+  small as beside a review card, and answers with its face only (`DictationWordy`); a sitting ends on
+  a summary (`DictationSummary`) instead of closing.
+- **Wordy in the game.** With an AI to ask, Wordy in the corner is the button
+  that opens the same chat window as beside a review card; the phrase is the
+  card (`CardBrief.isDictation`) and stays hidden from the replies until it has
+  been marked or shown. The chat is kept as a `dictation` chat. After each
+  phrase the app writes Wordy's line (`DictationLines`); at the end the model
+  is asked for a remark from the sitting's figures (`DictationSummaryText`),
+  and the app's own template stands in when it cannot answer.
+  On request Wordy also helps while typing (`DictationHelp`: a letter or a
+  word, worked out by the app and worth one more hearing; the meaning and the
+  explanation of mistakes, asked of the model), and writes new phrases from
+  the learner's words at the level it remembers (`DictationPhrases`), offered
+  on a card with Apply and Undo and kept in the game's own sentences, marked
+  as Wordy's.
 - **Why the boxes are AppKit.** A box has to hand the keyboard to its
   neighbour inside the keystroke that asked for it. SwiftUI's own focus cannot:
   `@FocusState` is applied on the next pass through the view tree, and a space

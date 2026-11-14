@@ -192,6 +192,18 @@ nonisolated enum DictationMaterial {
         return (reviews, min(settings.dailyNew, untouched))
     }
 
+    /// What `tomorrow` says, in words.
+    static func tomorrowText(_ plan: (reviews: Int, new: Int)) -> String {
+        var parts: [String] = []
+        if plan.reviews > 0 {
+            parts.append("\(plan.reviews) to go over")
+        }
+        if plan.new > 0 {
+            parts.append("\(plan.new) new")
+        }
+        return parts.isEmpty ? "nothing waiting" : parts.joined(separator: " · ")
+    }
+
     /// How many of today's new phrases are still owed.
     static func allowance(_ settings: DictationSettings, done: DictationDay) -> Int {
         max(0, settings.dailyNew - done.newDone)

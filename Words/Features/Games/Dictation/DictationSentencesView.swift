@@ -69,7 +69,10 @@ struct DictationSentencesView: View {
                         List(selection: $chosen) {
                             ForEach(store.progress.sentences.reversed()) { sentence in
                                 VStack(alignment: .leading, spacing: 1) {
-                                    Text(sentence.text)
+                                    HStack(spacing: 5) {
+                                        Text(sentence.text)
+                                        if sentence.aiWritten { WordyMark(fields: [.example]) }
+                                    }
                                     if !sentence.meaning.isEmpty {
                                         Text(sentence.meaning)
                                             .font(.caption)

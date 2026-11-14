@@ -238,6 +238,21 @@ nonisolated struct Chat: Codable, Identifiable, Sendable {
         )
     }
 
+    /// A new, empty conversation about a phrase of the dictation. A phrase
+    /// that belongs to a word remembers the word; one the learner wrote in the
+    /// game belongs to none, and the chat is kept without a card.
+    static func dictation(profile: LanguageProfile, item: DictationItem, at now: Date = .now) -> Chat {
+        Chat(
+            origin: .dictation,
+            profileID: profile.id,
+            learningCode: profile.learningCode,
+            nativeCode: profile.nativeCode,
+            card: item.entryID.map { ChatCard(entryID: $0, word: item.text, meaning: item.meaning) },
+            createdAt: now,
+            updatedAt: now
+        )
+    }
+
     /// The same card, profile and origin, a conversation of its own.
     func restarted(at now: Date = .now) -> Chat {
         var again = self

@@ -16,7 +16,55 @@ struct DictationPlayView: View {
     let canSlowDown: Bool
     let speak: (DictationItem, Bool) -> Void
     let answered: (DictationItem, DictationResult, ReviewGrade, Double, Bool) -> Void
+    /// What tomorrow asks for, said in words, for the end screen.
+    let tomorrow: () -> String
     let finish: () -> Void
+
+    @Environment(AppSettings.self) private var settings
+    @Environment(LibraryStore.self) private var store
+    @Environment(AppClock.self) private var clock
+    @Environment(AIHub.self) private var ai
+    @Environment(ChatStore.self) private var chats
+    @Environment(MemoryStore.self) private var memory
+    @Environment(CompanionInstaller.self) private var installer
+    @Environment(Router.self) private var router
+
+    /// Wordy's face where there is no chat to open (no AI to ask), and at the
+    /// end of the sitting.
+    @State private var wordy = WordyDriver()
+    @State private var reaction: WordyReaction?
+    @State private var reactionCount = 0
+    @State private var tomorrowLine = ""
+
+    /// What Wordy says after the phrase just marked, and how many phrases
+    /// have gone by (for choosing between lines).
+    @State private var line: String?
+    @State private var phraseCount = 0
+
+    /// Help Wordy gave for this phrase: the meaning while typing, the
+    /// explanation of the mistakes once marked. Both need an AI to ask.
+    @State private var meaningHint: String?
+    @State private var explanation: String?
+    @State private var isAskingModel = false
+
+    /// Wordy's closing remark on the sitting; the model writes it when there
+    /// is one to ask.
+    @State private var summaryLine: String?
+    @State private var isWritingSummary = false
+
+    // The chat beside the phrase works as it does beside a card in a review
+    // (`StudySessionView`): its own window, and Wordy flies out to it.
+    @State private var assistant: CardAssistant?
+    @State private var isAsking = false
+    @State private var assistantReadiness: AIReadiness?
+    @State private var chatWindow = WordyChatWindow()
+    @State private var isWordyOut = false
+    @State private var isTypingInChat = false
+    @State private var wordyAnchor = ViewAnchor()
+    @State private var headerAnchor = ViewAnchor()
+    @State private var isShowingWordyMenu = false
+    @State private var hidesAfterClosing = false
+    @Namespace private var wordyNamespace
 
     /// The row of boxes being typed into, and which of them has the keyboard.
     @State private var boxes = WordBoxes()
@@ -26,31 +74,333 @@ struct DictationPlayView: View {
             header
             Divider()
 
-            if let item = session.item {
-                ScrollView {
-                    VStack(spacing: 26) {
-                        listen
-                        switch session.phase {
-                        case .typing:
-                            typing
-                        case .marked(let result, _):
-                            marked(result, item: item)
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 28)
-                    .padding(.horizontal, Metrics.gutter)
-                }
+            if session.isFinished {
+                summaryView
+                finishBar
             } else {
-                Spacer()
+                if let item = session.item {
+                    phrase(item)
+                } else {
+                    Spacer()
+                }
+                footer
             }
-
-            Divider()
-            footer
         }
-        .frame(width: 680, height: 560)
+        .frame(width: Metrics.sessionWidth, height: Metrics.sessionHeight)
         .onAppear { begin() }
-        .onChange(of: session.item?.key) { begin() }
+        .onChange(of: session.item?.key) {
+            // The conversation belongs to the phrase and goes when it does;
+            // it is kept in Chats.
+            isAsking = false
+            assistant = nil
+            line = nil
+            meaningHint = nil
+            explanation = nil
+            begin()
+        }
+        .onChange(of: session.phase) { assistant?.update(isRevealed: isMarked) }
+        .onChange(of: isAsking) {
+            showChat(isAsking)
+            // The chat is shut: the keyboard goes back to the boxes.
+            if !isAsking, case .typing = session.phase { Task { await takeTheKeyboard() } }
+        }
+        .onChange(of: assistant.map(ObjectIdentifier.init)) { refreshChat() }
+        .onChange(of: assistantReadiness) { refreshChat() }
+        .onChange(of: session.isFinished) {
+            guard session.isFinished else { return }
+            // A chat about the sitting is a new one, not the last phrase's.
+            isAsking = false
+            assistant = nil
+            tomorrowLine = tomorrow()
+            if let state = DictationWordy.reaction(to: session.summary) { react(state) }
+        }
+        .task { assistantReadiness = ai.engine.readiness }
+        .task(id: session.isFinished) { await writeSummary() }
+        .onDisappear {
+            chatWindow.close(animated: false)
+            // An installed model holds gigabytes while it is loaded; the
+            // sitting is over.
+            let engine = ai.engine
+            Task { await engine.unload() }
+        }
+    }
+
+    private var isMarked: Bool {
+        if case .marked = session.phase { return true }
+        return false
+    }
+
+    /// Wordy's face answers; the button beside the phrase and the plain
+    /// Wordy are the same Wordy, so both are told.
+    private func react(_ state: WordyState) {
+        reactionCount += 1
+        reaction = WordyReaction(state: state, id: reactionCount)
+        wordy.react(state)
+    }
+
+    /// What is heard and typed. Wordy sits in the corner of it, the size it
+    /// is beside a card in a review.
+    private func phrase(_ item: DictationItem) -> some View {
+        ScrollView {
+            VStack(spacing: 26) {
+                listen
+                switch session.phase {
+                case .typing:
+                    typing
+                case .marked(let result, _):
+                    marked(result, item: item)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 28)
+            .padding(.horizontal, Metrics.cardPadding)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .topTrailing) { wordyCorner }
+    }
+
+    /// Wordy, as small as beside a card (`ChatWindowPlacement.wordyIconSize`):
+    /// the button that opens the chat when there is an AI to ask, a plain
+    /// Wordy when there is not. Right click hides it.
+    @ViewBuilder
+    private var wordyCorner: some View {
+        if settings.showsWordyInSittings {
+            Group {
+                if let readiness = assistantReadiness, readiness != .unsupported {
+                    AssistantButton(
+                        layer: assistant?.wordyLayer ?? WordyLayer(readiness: readiness),
+                        subject: session.isFinished ? "sitting" : "phrase",
+                        reaction: reaction,
+                        hide: hideWordy
+                    ) {
+                        openAssistant()
+                    }
+                    .background(ViewAnchor.Reader(anchor: wordyAnchor))
+                    .environment(\.wordyHovers, !isWordyOut)
+                    .opacity(isWordyOut ? 0 : 1)
+                    .allowsHitTesting(!isWordyOut)
+                    .matchedGeometryEffect(id: "wordy", in: wordyNamespace, properties: .position)
+                } else {
+                    WordyView(state: wordy.state, size: ChatWindowPlacement.wordyIconSize)
+                        .contextMenu {
+                            Button("Hide Wordy") { setWordyShown(false) }
+                        }
+                }
+            }
+            .padding(10)
+            .transition(.scale(scale: 0.3).combined(with: .opacity))
+        }
+    }
+
+    private func setWordyShown(_ shown: Bool) {
+        withAnimation(.smooth(duration: 0.45)) {
+            settings.showsWordyInSittings = shown
+        }
+    }
+
+    // MARK: - The chat
+
+    /// The chat is about the phrase on screen, or, once the sitting is over,
+    /// about the sitting.
+    private func openAssistant() {
+        assistantReadiness = ai.engine.readiness
+        if assistant == nil {
+            assistant = makeAssistant(for: session.item)
+        } else if assistant?.engine !== ai.engine {
+            assistant = makeAssistant(for: session.item, chat: assistant?.chatRecord)
+        }
+        isAsking.toggle()
+    }
+
+    private func makeAssistant(for item: DictationItem?, chat: Chat? = nil) -> CardAssistant {
+        var brief = item.map(CardBrief.init(dictating:))
+        brief?.isRevealed = isMarked
+        let made = CardAssistant(
+            entryID: item?.entryID,
+            // The game keeps its own schedule: nothing said here moves a card's.
+            learner: LearnerBrief(profile: profile, library: store.library, streakAsOf: clock.now, isPractice: true),
+            card: brief,
+            picture: nil,
+            library: store.library.wordFacts(in: profile),
+            languageCodes: [profile.learningCode, profile.nativeCode],
+            engine: ai.engine,
+            chat: chat ?? item.map { Chat.dictation(profile: profile, item: $0) }
+                ?? Chat(origin: .dictation, profileID: profile.id, learningCode: profile.learningCode, nativeCode: profile.nativeCode),
+            chats: chats,
+            memory: memory,
+            profileID: profile.id,
+            trends: LearnerTrends.make(library: store.library, profile: profile, asOf: clock.now),
+            actions: WordyToolSource(profileID: profile.id, store: store, now: { [clock] in clock.now })
+        )
+        if item == nil, chat == nil { made.addNote(DictationSummaryText.sittingNote(session.summary)) }
+        return made
+    }
+
+    /// Opens the chat's window, with Wordy flying out to it, or closes it.
+    private func showChat(_ show: Bool) {
+        guard show else {
+            chatWindow.close(animated: true)
+            return
+        }
+        let flies = settings.showsWordyInSittings
+        guard !chatWindow.isOpen,
+              let anchor = (flies ? wordyAnchor : headerAnchor).view,
+              let content = chatContent()
+        else { return }
+        chatWindow.keyChanged = { isTypingInChat = $0 }
+        chatWindow.departed = { if flies { isWordyOut = true } }
+        chatWindow.closed = {
+            isWordyOut = false
+            isAsking = false
+            if hidesAfterClosing {
+                hidesAfterClosing = false
+                setWordyShown(false)
+            }
+        }
+        chatWindow.open(from: anchor, flies: flies, wordy: content.wordy, chat: content.chat)
+    }
+
+    private func refreshChat() {
+        guard chatWindow.isOpen, let content = chatContent() else { return }
+        chatWindow.update(wordy: content.wordy, chat: content.chat)
+    }
+
+    private func chatContent() -> (wordy: AnyView, chat: AnyView)? {
+        guard let assistant, let readiness = assistantReadiness else { return nil }
+        let window = chatWindow
+        let wordy = ChatWordy(assistant: assistant, hide: settings.showsWordyInSittings ? { hideWordy() } : nil) { isAsking = false }
+        let chat = AssistantPanel(
+            assistant: assistant,
+            readiness: readiness,
+            alternatives: AIAlternatives.live(besides: assistant.engine, installer: installer),
+            answerWith: { answer(again: assistant, with: $0) },
+            maxHeight: Metrics.sessionHeight - ChatWindowPlacement.wordySize - ChatWindowPlacement.wordyToChat,
+            returnKeys: { window.returnKeys() },
+            start: { plan in
+                isAsking = false
+                router.launch(plan)
+            }
+        )
+        return (AnyView(wordy), AnyView(chat))
+    }
+
+    /// Under an error: another AI takes over this conversation and is asked
+    /// again.
+    private func answer(again old: CardAssistant, with alternative: AIAlternative) {
+        let question = old.lastQuestion
+        ai.select(alternative.choice)
+        if alternative.choice == .api { ai.refresh() }
+        assistantReadiness = ai.engine.readiness
+        let fresh = makeAssistant(for: session.item, chat: old.chatRecord)
+        assistant = fresh
+        if let question, assistantReadiness == .ready { fresh.ask(question) }
+    }
+
+    /// Right click → Hide Wordy. With the chat open, Wordy flies home first.
+    private func hideWordy() {
+        if chatWindow.isOpen {
+            hidesAfterClosing = true
+            isAsking = false
+        } else {
+            setWordyShown(false)
+        }
+    }
+
+    // MARK: - Help
+
+    /// Wordy can be asked: its functions are not shown without an AI that
+    /// can answer.
+    private var canAsk: Bool { assistantReadiness == .ready }
+
+    private func giveLetter() {
+        if let index = session.giveLetter() { boxes.focus(index, caretAtEnd: true) }
+    }
+
+    private func giveWord() {
+        if let index = session.giveWord() { boxes.focus(index, caretAtEnd: true) }
+    }
+
+    /// The translation the phrase already has, or one the model writes.
+    private func giveMeaning(of item: DictationItem) {
+        session.gaveMeaning()
+        guard item.meaning.isEmpty else {
+            meaningHint = item.meaning
+            return
+        }
+        ask(
+            DictationHelp.meaningInstructions(meanings: LanguageCatalog.englishName(for: profile.nativeCode)),
+            DictationHelp.meaningRequest(phrase: item.text),
+            sentences: 1, for: item.key
+        ) { meaningHint = $0 }
+    }
+
+    private func explain(_ result: DictationResult, item: DictationItem) {
+        ask(
+            DictationHelp.explainInstructions(
+                learning: LanguageCatalog.englishName(for: profile.learningCode),
+                meanings: LanguageCatalog.englishName(for: profile.nativeCode)
+            ),
+            DictationHelp.explainRequest(result, phrase: item.text),
+            sentences: 3, for: item.key
+        ) { explanation = $0 }
+    }
+
+    /// One question to the model apart from the chat. An answer that arrives
+    /// after the phrase has gone is dropped; a failure is said in a line.
+    private func ask(
+        _ instructions: String, _ request: String, sentences: Int, for key: String,
+        done: @escaping (String) -> Void
+    ) {
+        isAskingModel = true
+        let engine = ai.engine
+        Task {
+            defer { isAskingModel = false }
+            let text: String
+            do {
+                let worker = engine.makeSession(instructions: instructions, tools: [])
+                let answer = try await worker.respond(
+                    AIPrompt(text: request),
+                    options: AIOptions(temperature: 0.3, maximumTokens: 220)
+                )
+                text = DictationHelp.read(answer, sentences: sentences) ?? "Wordy couldn’t put that into words. Try again."
+            } catch {
+                text = "Wordy couldn’t answer just now."
+            }
+            guard session.item?.key == key else { return }
+            done(text)
+        }
+    }
+
+    // MARK: - The closing remark
+
+    /// The model's words on the sitting when there is one to ask; the app's
+    /// own when there is not or it fails.
+    private func writeSummary() async {
+        guard session.isFinished else { return }
+        let summary = session.summary
+        let fallback = DictationSummaryText.fallback(summary)
+        summaryLine = nil
+        guard summary.phrases > 0, ai.engine.readiness == .ready else {
+            summaryLine = fallback
+            return
+        }
+        isWritingSummary = true
+        defer { isWritingSummary = false }
+        do {
+            let worker = ai.engine.makeSession(
+                instructions: DictationSummaryText.instructions(meanings: LanguageCatalog.englishName(for: profile.nativeCode)),
+                tools: []
+            )
+            let answer = try await worker.respond(
+                AIPrompt(text: DictationSummaryText.request(summary)),
+                options: AIOptions(temperature: 0.5, maximumTokens: 120)
+            )
+            summaryLine = DictationSummaryText.read(answer) ?? fallback
+        } catch is CancellationError {
+            return
+        } catch {
+            summaryLine = fallback
+        }
     }
 
     private func begin() {
@@ -74,44 +424,90 @@ struct DictationPlayView: View {
     // MARK: - Above
 
     private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(GameKind.dictation.title)
-                    .font(.headline)
-                Text(progressText)
-                    .font(.caption)
-                    .monospacedDigit()
-                    .foregroundStyle(Palette.secondaryText)
+        VStack(spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(GameKind.dictation.title)
+                        .font(.headline)
+                    Text(session.isFinished ? "Finished" : progressText)
+                        .font(.caption)
+                        .monospacedDigit()
+                        .foregroundStyle(Palette.secondaryText)
+                }
+
+                Spacer(minLength: 12)
+
+                if !settings.showsWordyInSittings {
+                    hiddenWordyButton
+                }
+
+                // None while the chat has the keyboard: Esc there goes back to
+                // the boxes, it does not end the sitting.
+                Button(session.isFinished ? "Done" : "Stop for Now", action: finish)
+                    .keyboardShortcut(isTypingInChat ? nil : KeyboardShortcut.cancelAction)
             }
 
-            Spacer(minLength: 12)
-
-            if session.wordsWanted > 0 {
-                figure("\(Int((session.accuracy * 100).rounded()))%", "accurate")
+            if let progress = session.progress {
+                ProgressView(value: progress)
+                    .progressViewStyle(.linear)
+                    .animation(.easeInOut(duration: 0.2), value: progress)
             }
-            if session.run > 1 {
-                figure("\(session.run)", "in a row")
-            }
-
-            Button("End", action: finish)
-                .padding(.leading, 6)
         }
         .padding(.horizontal, Metrics.cardPadding)
         .padding(.vertical, 12)
+    }
+
+    /// Wordy hidden: a chat button in the header, with a menu as in a review:
+    /// ask about the phrase, or bring Wordy back. The first is there whenever
+    /// a phrase is on screen; without an AI to ask it is greyed, with the way
+    /// to get one in its tooltip.
+    private var hiddenWordyButton: some View {
+        let canAsk = assistantReadiness.map { $0 != .unsupported } ?? false
+        return Button {
+            isShowingWordyMenu.toggle()
+        } label: {
+            Image(systemName: "bubble.left.and.bubble.right")
+        }
+        .buttonStyle(QuietIconButtonStyle())
+        .help("Wordy")
+        .background(ViewAnchor.Reader(anchor: headerAnchor))
+        .matchedGeometryEffect(id: "wordy", in: wordyNamespace, properties: .position)
+        .transition(.scale(scale: 2.4).combined(with: .opacity))
+        .popover(isPresented: $isShowingWordyMenu, arrowEdge: .bottom) {
+            VStack(alignment: .leading, spacing: 2) {
+                menuRow(session.isFinished ? "Ask About This Sitting" : "Ask About This Phrase", systemImage: "bubble.left") {
+                    isShowingWordyMenu = false
+                    openAssistant()
+                }
+                .disabled(!canAsk)
+                .help(canAsk ? "" : "Choose an AI in Settings first.")
+                menuRow("Show Wordy", systemImage: "eye") {
+                    isShowingWordyMenu = false
+                    isAsking = false
+                    setWordyShown(true)
+                }
+            }
+            .padding(6)
+        }
+    }
+
+    private func menuRow(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: systemImage)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 5)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 
     private var progressText: String {
         var parts = ["\(session.queue.done) of \(session.queue.total)"]
         if session.queue.dueCount > 0 { parts.append("\(session.queue.dueCount) to go over") }
         if session.queue.newCount > 0 { parts.append("\(session.queue.newCount) new") }
+        if session.run > 1 { parts.append("\(session.run) in a row") }
         return parts.joined(separator: " · ")
-    }
-
-    private func figure(_ value: String, _ label: String) -> some View {
-        VStack(spacing: 1) {
-            Text(value).font(.headline).monospacedDigit()
-            Text(label).font(.caption2).foregroundStyle(Palette.secondaryText)
-        }
     }
 
     // MARK: - The sound
@@ -155,9 +551,14 @@ struct DictationPlayView: View {
             }
             .frame(maxWidth: .infinity)
 
-            Text("Space moves to the next word · Return checks · ⌥← and ⌥→ go back and forth")
-                .font(.caption)
-                .foregroundStyle(Palette.tertiaryText)
+            if let meaningHint {
+                Text(meaningHint)
+                    .font(.callout)
+                    .foregroundStyle(Palette.secondaryText)
+                    .multilineTextAlignment(.center)
+            } else if isAskingModel {
+                ThinkingDots()
+            }
         }
     }
 
@@ -235,6 +636,30 @@ struct DictationPlayView: View {
             }
 
             verdict(result)
+
+            if let line {
+                Text(line)
+                    .font(.callout)
+                    .italic()
+                    .foregroundStyle(Palette.secondaryText)
+                    .multilineTextAlignment(.center)
+            }
+
+            if canAsk, !result.isPerfect, !session.revealed {
+                if let explanation {
+                    Text(explanation)
+                        .font(.callout)
+                        .foregroundStyle(Palette.secondaryText)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else if isAskingModel {
+                    ThinkingDots()
+                } else {
+                    Button("Explain My Mistakes", systemImage: "questionmark.bubble") { explain(result, item: item) }
+                        .buttonStyle(.borderless)
+                        .foregroundStyle(Palette.secondaryText)
+                }
+            }
         }
     }
 
@@ -302,46 +727,125 @@ struct DictationPlayView: View {
 
     // MARK: - Below
 
-    @ViewBuilder
     private var footer: some View {
-        HStack(spacing: 10) {
-            Button("Hear It Again", systemImage: "arrow.clockwise") { replay(slowly: false) }
-                .keyboardShortcut("r", modifiers: .command)
+        VStack(spacing: 8) {
+            HStack(spacing: 10) {
+                Button("Hear It Again", systemImage: "arrow.clockwise") { replay(slowly: false) }
+                    .keyboardShortcut("r", modifiers: .command)
 
-            Button("Slower", systemImage: "tortoise") { replay(slowly: true) }
-                .keyboardShortcut("l", modifiers: .command)
-                .disabled(!canSlowDown)
-                .help(canSlowDown
-                      ? "Hear it read slowly (⌘L)"
-                      : "macOS has no voice for \(LanguageCatalog.name(for: profile.learningCode)) to slow down.")
+                Button("Slower", systemImage: "tortoise") { replay(slowly: true) }
+                    .keyboardShortcut("l", modifiers: .command)
+                    .disabled(!canSlowDown)
+                    .help(canSlowDown
+                          ? "Hear it read slowly (⌘L)"
+                          : "macOS has no voice for \(LanguageCatalog.name(for: profile.learningCode)) to slow down.")
 
-            if case .typing = session.phase {
-                Button("Show Me", systemImage: "eye") { session.reveal() }
-                    .keyboardShortcut("h", modifiers: .command)
+                if case .typing = session.phase {
+                    if canAsk, let item = session.item {
+                        Menu("Hint", systemImage: "lightbulb") {
+                            Button("A Letter") { giveLetter() }
+                            Button("A Word") { giveWord() }
+                            Button("What It Means") { giveMeaning(of: item) }
+                        }
+                        .fixedSize()
+                        .help("Wordy helps. Counts as hearing it once more.")
+                    }
+                    Button("Show Me", systemImage: "eye") { session.reveal() }
+                        .keyboardShortcut("h", modifiers: .command)
+                }
+
+                Spacer(minLength: 8)
+
+                switch session.phase {
+                case .typing:
+                    Button("Check", action: check)
+                        .buttonStyle(.borderedProminent)
+                        .disabled(session.isEmpty)
+
+                case .marked:
+                    Button("Next", action: next)
+                        .buttonStyle(.borderedProminent)
+                        .keyboardShortcut(.defaultAction)
+                }
             }
 
-            Spacer(minLength: 8)
-
-            switch session.phase {
-            case .typing:
-                Text("Return to check")
-                    .font(.caption)
-                    .foregroundStyle(Palette.tertiaryText)
-                Button("Check", action: check)
-                    .buttonStyle(.borderedProminent)
-                    .disabled(session.isEmpty)
-
-            case .marked:
-                Text("Return to carry on")
-                    .font(.caption)
-                    .foregroundStyle(Palette.tertiaryText)
-                Button("Next", action: next)
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut(.defaultAction)
-            }
+            Text(keyHint)
+                .font(.caption)
+                .foregroundStyle(Palette.tertiaryText)
         }
         .padding(.horizontal, Metrics.cardPadding)
-        .padding(.vertical, 12)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity)
+        .background(.bar)
+        .overlay(alignment: .top) { Divider() }
+    }
+
+    private var keyHint: String {
+        switch session.phase {
+        case .typing: "Space moves to the next word · Return checks · ⌘R hears it again"
+        case .marked: "Return to carry on · ⌘R hears it again"
+        }
+    }
+
+    // MARK: - The end
+
+    private var summaryView: some View {
+        let summary = session.summary
+
+        return VStack(alignment: .leading, spacing: 18) {
+                Text("Dictation Finished")
+                    .font(.title2.weight(.semibold))
+
+                HStack(alignment: .center, spacing: 26) {
+                    StatTile(value: summary.phrases, label: "Phrases")
+                    LabelledValue(
+                        value: summary.phrases > 0 ? "\(Int((summary.accuracy * 100).rounded()))%" : "—",
+                        label: "Accurate"
+                    )
+                    StatTile(value: summary.perfect, label: "Every word")
+                    StatTile(value: summary.bestRun, label: "Best run")
+                    StatTile(value: summary.missed, label: "Come back")
+                }
+
+                HStack(spacing: 6) {
+                    Text("Tomorrow")
+                        .foregroundStyle(Palette.secondaryText)
+                    Text(tomorrowLine)
+                        .monospacedDigit()
+                }
+                .font(.callout)
+
+                if isWritingSummary {
+                    ThinkingDots()
+                } else if let summaryLine {
+                    Text(summaryLine)
+                        .font(.callout)
+                        .foregroundStyle(Palette.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+        }
+        .padding(.top, 28)
+        .padding(.horizontal, Metrics.cardPadding)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .overlay(alignment: .topTrailing) { wordyCorner }
+    }
+
+    private var finishBar: some View {
+        VStack(spacing: 8) {
+            Button("Done", action: finish)
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .keyboardShortcut(.defaultAction)
+
+            Text("Return to finish")
+                .font(.caption)
+                .foregroundStyle(Palette.tertiaryText)
+        }
+        .padding(.horizontal, Metrics.cardPadding)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity)
+        .background(.bar)
+        .overlay(alignment: .top) { Divider() }
     }
 
     // MARK: - Doing
@@ -359,6 +863,12 @@ struct DictationPlayView: View {
         guard session.revealed || !session.isEmpty else { return }
         session.check()
         boxes.release()
+        if case .marked(let result, _) = session.phase {
+            line = DictationLines.reaction(
+                to: result, revealed: session.revealed, run: session.run, variant: phraseCount
+            )
+            if let state = DictationWordy.reaction(to: result, revealed: session.revealed) { react(state) }
+        }
     }
 
     /// Written down here and nowhere else: an answer is recorded once, when
@@ -368,6 +878,10 @@ struct DictationPlayView: View {
         let seconds = session.lastSeconds
         let counted = session.advance()
         answered(item, result, grade, seconds, counted)
-        if session.item == nil { finish() }
+        phraseCount += 1
+        // The same phrase can come straight back when it is the last one.
+        line = nil
+        meaningHint = nil
+        explanation = nil
     }
 }

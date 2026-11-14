@@ -279,6 +279,12 @@ final class CardAssistant {
         memoryTask?.cancel()
     }
 
+    /// Something the model should know with the next question, said by the
+    /// app (the dictation's figures at the end of a sitting).
+    func addNote(_ text: String) {
+        outcomeNotes.append(text)
+    }
+
     /// Forgets the conversation; the card stays.
     func startOver() {
         task?.cancel()

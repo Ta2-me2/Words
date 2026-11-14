@@ -101,6 +101,15 @@ extension CardBrief {
         )
     }
 
+    /// A phrase of the dictation, as it is at the moment it is heard.
+    init(dictating item: DictationItem) {
+        self.init(
+            word: item.text, gender: nil, meaning: item.meaning, example: "", exampleTranslation: "",
+            note: "", deck: nil, stage: .new, lapses: 0, isStruggling: false, shows: .word,
+            isRevealed: false, hasPicture: false, isDictation: true
+        )
+    }
+
     /// A word since deleted: all that the chat remembers of it.
     init(remembered card: ChatCard) {
         self.init(

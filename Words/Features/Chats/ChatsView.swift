@@ -329,8 +329,16 @@ private struct ChatConversation: View {
 
     private func make(chat: Chat) -> CardAssistant {
         let entry = chat.card.flatMap { store.library.entry(id: $0.entryID) }
-        let brief = entry.map { CardBrief(entry: $0, profile: profile, library: store.library) }
-            ?? chat.card.map(CardBrief.init(remembered:))
+        // A dictation chat is about the phrase, which the chat remembers; the
+        // word it came from is not what was asked about.
+        let brief: CardBrief? = chat.origin == .dictation
+            ? chat.card.map { remembered in
+                var phrase = CardBrief(remembered: remembered)
+                phrase.isDictation = true
+                return phrase
+            }
+            : (entry.map { CardBrief(entry: $0, profile: profile, library: store.library) }
+                ?? chat.card.map(CardBrief.init(remembered:)))
         return CardAssistant(
             entryID: chat.card?.entryID,
             learner: LearnerBrief(profile: profile, library: store.library, streakAsOf: clock.now, isPractice: false),

@@ -58,3 +58,10 @@ final class WordyDriver {
         }
     }
 }
+
+/// A reaction a screen asks of the Wordy it shows. Each one carries its own
+/// number, so that the same reaction twice in a row is two reactions.
+struct WordyReaction: Equatable {
+    let state: WordyState
+    let id: Int
+}

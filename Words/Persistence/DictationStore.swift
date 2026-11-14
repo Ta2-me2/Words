@@ -164,18 +164,26 @@ final class DictationStore {
     /// Adds sentences, leaving out the ones already there word for word.
     @discardableResult
     func add(_ sentences: [DictationSentence]) -> Int {
+        addSentences(sentences).count
+    }
+
+    /// The same, saying which were added, so that they can be taken back.
+    @discardableResult
+    func addSentences(_ sentences: [DictationSentence]) -> [UUID] {
         var here = Set(progress.sentences.map { Self.key($0.text) })
-        var added = 0
+        var added: [UUID] = []
         for sentence in sentences {
             let text = sentence.text.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty, here.insert(Self.key(text)).inserted else { continue }
-            progress.sentences.append(DictationSentence(
+            let kept = DictationSentence(
                 text: text,
-                meaning: sentence.meaning.trimmingCharacters(in: .whitespacesAndNewlines)
-            ))
-            added += 1
+                meaning: sentence.meaning.trimmingCharacters(in: .whitespacesAndNewlines),
+                aiWritten: sentence.aiWritten
+            )
+            progress.sentences.append(kept)
+            added.append(kept.id)
         }
-        if added > 0 { scheduleSave() }
+        if !added.isEmpty { scheduleSave() }
         return added
     }
 

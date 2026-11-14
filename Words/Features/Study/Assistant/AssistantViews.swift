@@ -12,6 +12,10 @@ struct AssistantButton: View {
     var size: CGFloat = ChatWindowPlacement.wordyIconSize
     /// The model's name, for the tooltip: the chat itself carries no caption.
     var modelName: String?
+    /// What the chat is about, for the tooltip: "card", "phrase".
+    var subject = "card"
+    /// A reaction the screen asks of Wordy (the dictation's cheer).
+    var reaction: WordyReaction?
     /// Set once there is a conversation to throw away; offered on right click
     /// so the chat needs no button for it.
     var startOver: (() -> Void)?
@@ -34,6 +38,9 @@ struct AssistantButton: View {
         .animation(.spring(duration: 0.3, bounce: 0.4), value: isHovering && hovers)
         .onHover { isHovering = $0 }
         .onChange(of: layer, initial: true) { _, new in wordy.update(layer: new) }
+        .onChange(of: reaction) { _, new in
+            if let new { wordy.react(new.state) }
+        }
         .contextMenu {
             if let startOver {
                 Button("Start a New Conversation", action: startOver)
@@ -42,8 +49,8 @@ struct AssistantButton: View {
                 Button("Hide Wordy", action: hide)
             }
         }
-        .help(modelName.map { "Ask about this card · \($0), which can make mistakes" } ?? "Ask about this card")
-        .accessibilityLabel("Ask about this card")
+        .help(modelName.map { "Ask about this \(subject) · \($0), which can make mistakes" } ?? "Ask about this \(subject)")
+        .accessibilityLabel("Ask about this \(subject)")
     }
 }
 

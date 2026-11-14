@@ -21,7 +21,7 @@ struct DictationScreen: View {
     private let speaker = Speaker.shared
 
     private enum Sheet: String, Identifiable {
-        case sentences, companion
+        case sentences, companion, phrases
         var id: String { rawValue }
     }
 
@@ -58,6 +58,14 @@ struct DictationScreen: View {
                 canSlowDown: Speaker.voice(for: profile) != nil,
                 speak: say,
                 answered: record,
+                tomorrow: {
+                    DictationMaterial.tomorrowText(DictationMaterial.tomorrow(
+                        items: items,
+                        records: progress.progress.records,
+                        settings: progress.progress.settings,
+                        now: clock.now
+                    ))
+                },
                 finish: { self.session = nil; speaker.stop(); Task { await progress.flush() } }
             )
         }
@@ -67,6 +75,8 @@ struct DictationScreen: View {
                 DictationSentencesView(profile: profile, store: progress)
             case .companion:
                 MakeSentencesView(profile: profile, deckID: progress.progress.settings.deckID)
+            case .phrases:
+                DictationPhrasesSheet(profile: profile, store: progress)
             }
         }
     }
@@ -163,7 +173,7 @@ struct DictationScreen: View {
                     HStack(spacing: 6) {
                         Text("Tomorrow")
                             .foregroundStyle(Palette.secondaryText)
-                        Text(sentence(for: next))
+                        Text(DictationMaterial.tomorrowText(next))
                             .monospacedDigit()
                         Spacer(minLength: 0)
                     }
@@ -171,17 +181,6 @@ struct DictationScreen: View {
                 }
             }
         }
-    }
-
-    private func sentence(for plan: (reviews: Int, new: Int)) -> String {
-        var parts: [String] = []
-        if plan.reviews > 0 {
-            parts.append("\(plan.reviews) to go over")
-        }
-        if plan.new > 0 {
-            parts.append("\(plan.new) new")
-        }
-        return parts.isEmpty ? "nothing waiting" : parts.joined(separator: " · ")
     }
 
     // MARK: - What it plays
@@ -247,11 +246,16 @@ struct DictationScreen: View {
 
             HStack(spacing: 10) {
                 Button("Write Sentences…") { sheet = .sentences }
-                Button("Make Sentences with \(companionName)…") { sheet = .companion }
+                Button("Ask Wordy for Phrases…") { sheet = .phrases }
                     .disabled(!companionReady)
                     .help(companionReady
-                          ? "The companion writes an example for each word that has none."
-                          : "Choose a companion in Settings first.")
+                          ? "Wordy writes new sentences from your words, at your level."
+                          : "Choose an AI in Settings first.")
+                Button("Ask Wordy for Sentences…") { sheet = .companion }
+                    .disabled(!companionReady)
+                    .help(companionReady
+                          ? "Wordy writes an example for each word that has none."
+                          : "Choose an AI in Settings first.")
                 Spacer(minLength: 0)
             }
         }
@@ -381,8 +385,6 @@ struct DictationScreen: View {
     }
 
     // MARK: - The companion
-
-    private var companionName: String { ai.engine.name }
 
     private var companionReady: Bool { ai.engine.readiness == .ready }
 

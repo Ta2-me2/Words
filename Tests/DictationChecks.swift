@@ -552,3 +552,340 @@ func checkDictationStoreEditing() async {
           again.progress.settings.dailyNew == 7 && again.progress.sentences.map(\.text) == ["Good morning"]
               && again.progress.records[wordKey]?.attempts == 1)
 }
+
+/// The sitting as the screen shows it: how far along, what it came to, and
+/// how Wordy's face answers. None of it changes how a phrase is marked.
+@MainActor
+func checkDictationSitting() {
+    section("A sitting, start to end")
+
+    let day = Date(timeIntervalSince1970: 1_780_000_000)
+    func sitting(_ phrases: [String]) -> DictationSession {
+        DictationSession(queue: DictationQueue(
+            items: phrases.enumerated().map {
+                DictationItem(key: "written:s\($0.offset)", text: $0.element, meaning: "", source: .written, entryID: nil)
+            },
+            records: [:], allowance: phrases.count, now: day, shuffle: false
+        ))
+    }
+    func answer(_ session: DictationSession, _ words: [String]) {
+        session.fill(from: 0, with: words)
+        session.check()
+        session.advance()
+    }
+
+    check("tomorrow, nothing waiting", DictationMaterial.tomorrowText((0, 0)) == "nothing waiting")
+    check("tomorrow, only repeats", DictationMaterial.tomorrowText((2, 0)) == "2 to go over")
+    check("tomorrow, only new", DictationMaterial.tomorrowText((0, 3)) == "3 new")
+    check("tomorrow, both", DictationMaterial.tomorrowText((2, 3)) == "2 to go over · 3 new")
+
+    let run = sitting(["one two three four", "red green blue", "up down", "left right"])
+    check("the bar starts empty", run.progress == 0)
+    check("and nothing is summed up yet", run.summary.phrases == 0 && run.summary.missed == 0)
+
+    // Two words wrong: again.
+    run.fill(from: 0, with: ["one", "xx", "yy", "four"])
+    let first = run.check()
+    check("two words out is graded again", first?.grade == .again)
+    check("and the same grade as the marking alone gives",
+          first?.grade == DictationCheck.grade(DictationCheck.mark(boxes: ["one", "xx", "yy", "four"], against: "one two three four"),
+                                               replays: 0, revealed: false))
+    run.advance()
+    check("a quarter of the day is done", run.progress == 0.25)
+    check("the phrase is counted as missed", run.missed.count == 1)
+
+    // One word wrong: hard, not missed.
+    answer(run, ["red", "green", "bleu"])
+    check("one word out is not missed", run.missed.count == 1)
+
+    // Revealed: again.
+    run.reveal()
+    run.check()
+    run.advance()
+    check("a phrase looked up is missed", run.missed.count == 2)
+
+    answer(run, ["left", "right"])
+    check("a perfect phrase is not missed", run.missed.count == 2)
+    check("the phrase that fell apart comes back", run.item?.text == "one two three four")
+
+    // It comes round again, and falls apart again: still one.
+    answer(run, ["one", "no", "no", "four"])
+    check("falling apart twice is still one phrase", run.missed.count == 2)
+    check("the other one that was looked up is asked meanwhile", run.item?.text == "up down")
+    answer(run, ["up", "down"])
+    check("it comes back once more", run.item?.text == "one two three four")
+    answer(run, ["one", "two", "three", "four"])
+
+    check("a sitting is over when its phrases are", run.isFinished)
+    check("the bar is full", run.progress == 1)
+
+    let summary = run.summary
+    check("four phrases were answered", summary.phrases == 4)
+    check("the summary counts the phrases heard and typed perfectly", summary.perfect == run.perfect)
+    check("the best run is the session's", summary.bestRun == run.bestRun)
+    check("the missed ones are the two that fell apart", summary.missed == 2)
+    check("the accuracy is the session's", summary.accuracy == run.accuracy && summary.accuracy > 0 && summary.accuracy < 1)
+
+    let empty = sitting([])
+    check("a sitting with nothing in it has no bar", empty.progress == nil)
+
+    section("Wordy's face")
+
+    func result(_ typed: [String], _ phrase: String) -> DictationResult {
+        DictationCheck.mark(boxes: typed, against: phrase)
+    }
+    check("every word is a cheer", DictationWordy.reaction(to: result(["das", "Haus"], "das Haus"), revealed: false) == .happy)
+    check("only almost is no reaction", DictationWordy.reaction(to: result(["gross"], "groß"), revealed: false) == nil)
+    check("a word wrong is sympathy", DictationWordy.reaction(to: result(["das", "Hous"], "das Haus"), revealed: false) == .sympathy)
+    check("a phrase looked up is sympathy, however it was typed",
+          DictationWordy.reaction(to: result(["das", "Haus"], "das Haus"), revealed: true) == .sympathy)
+    check("a sitting with phrases ends happily", DictationWordy.reaction(to: summary) == .happy)
+    check("one with none says nothing", DictationWordy.reaction(to: empty.summary) == nil)
+}
+
+/// What Wordy says in the game, and what the chat beside a phrase is told.
+@MainActor
+func checkDictationWordy() {
+    section("Wordy's lines in the dictation")
+
+    func result(_ typed: [String], _ phrase: String) -> DictationResult {
+        DictationCheck.mark(boxes: typed, against: phrase)
+    }
+    let perfect = result(["das", "Haus"], "das Haus")
+
+    check("a clean phrase is told so",
+          !DictationLines.reaction(to: perfect, revealed: false, run: 1, variant: 0).isEmpty)
+    check("a different phrase, a different line",
+          DictationLines.reaction(to: perfect, revealed: false, run: 1, variant: 0)
+              != DictationLines.reaction(to: perfect, revealed: false, run: 1, variant: 1))
+    check("any number picks a line", !DictationLines.reaction(to: perfect, revealed: false, run: 1, variant: -7).isEmpty)
+    check("three in a row is counted",
+          DictationLines.reaction(to: perfect, revealed: false, run: 3, variant: 0) == "3 in a row. Keep going.")
+    check("a phrase shown says it will return",
+          DictationLines.reaction(to: perfect, revealed: true, run: 1, variant: 0).contains("come round again"))
+    check("only spelling off is called that",
+          DictationLines.reaction(to: result(["gross"], "groß"), revealed: false, run: 0, variant: 0).contains("spelling"))
+    check("one word wrong names the word",
+          DictationLines.reaction(to: result(["das", "Hous"], "das Haus"), revealed: false, run: 0, variant: 0) == "“Haus” is the one to catch.")
+    check("two words wrong are counted",
+          DictationLines.reaction(to: result(["dos", "Hous"], "das Haus"), revealed: false, run: 0, variant: 0).hasPrefix("2 words"))
+    check("words after the end are about the end",
+          DictationLines.reaction(to: result(["das", "Haus", "ist"], "das Haus"), revealed: false, run: 0, variant: 0).contains("where it ends"))
+
+    section("The closing remark")
+
+    let sum = DictationSummary(phrases: 12, accuracy: 0.87, perfect: 7, bestRun: 4, missed: 2)
+    let request = DictationSummaryText.request(sum, level: "A2")
+    check("the model is given the figures",
+          request.contains("12") && request.contains("87%") && request.contains("7") && request.contains("4") && request.contains("2"))
+    check("and the level when there is one", request.contains("A2"))
+    check("not a level when there is none", !DictationSummaryText.request(sum).contains("level"))
+    check("a chat at the end is told the figures",
+          DictationSummaryText.sittingNote(sum).contains("12 phrases") && DictationSummaryText.sittingNote(sum).contains("87%"))
+    check("the instructions ask for the learner's language", DictationSummaryText.instructions(meanings: "Russian").contains("Russian"))
+
+    check("an answer is read as it is",
+          DictationSummaryText.read("Good work today. Two to revisit.") == "Good work today. Two to revisit.")
+    check("quotes and line breaks are tidied",
+          DictationSummaryText.read("“Well done.\n\nSee you tomorrow.”") == "Well done. See you tomorrow.")
+    check("only two sentences are kept",
+          DictationSummaryText.read("One. Two. Three. Four.") == "One. Two.")
+    check("a long answer is cut", (DictationSummaryText.read(String(repeating: "a", count: 400))?.count ?? 0) <= 240)
+    check("an empty answer is nothing", DictationSummaryText.read("  \n ") == nil)
+
+    check("without a model the app writes it", DictationSummaryText.fallback(sum).contains("12 phrases at 87%"))
+    check("and says what comes back", DictationSummaryText.fallback(sum).contains("2 will come round again"))
+    check("a clean sitting is called one",
+          DictationSummaryText.fallback(DictationSummary(phrases: 5, accuracy: 1, perfect: 5, bestRun: 5, missed: 0)).contains("clean"))
+    check("a sitting with nothing in it says so",
+          DictationSummaryText.fallback(DictationSummary(phrases: 0, accuracy: 0, perfect: 0, bestRun: 0, missed: 0)) == "Nothing was answered this time.")
+
+    section("The chat beside a phrase")
+
+    let item = DictationItem(key: "word:1", text: "das Haus", meaning: "the house", source: .word, entryID: UUID())
+    var brief = CardBrief(dictating: item)
+    check("the brief is a dictation phrase", brief.isDictation && brief.word == "das Haus" && !brief.isRevealed)
+    let told = AssistantText.card(brief)
+    check("the model is told the phrase", told.contains("das Haus") && told.contains("the house"))
+    check("and that it is not for the learner yet", told.contains("still listening"))
+    check("the phrase is kept from the reply while it is heard",
+          AssistantText.withheld(brief)?.contains("das Haus") == true)
+    check("hints are asked for first", AssistantText.suggestions(for: brief) == ["Give me a hint"])
+    brief.isRevealed = true
+    check("nothing is withheld once it is marked", AssistantText.withheld(brief) == nil)
+    check("then the model is told so", AssistantText.revealState(brief).contains("marked"))
+    check("and the questions are about the phrase", AssistantText.suggestions(for: brief).contains("Explain this phrase"))
+    check("an ordinary card is untouched", !AssistantText.card(CardBrief(remembered: ChatCard(entryID: UUID(), word: "Haus", meaning: "house"))).contains("dictation"))
+
+    let profile = LanguageProfile(name: "German", learningCode: "de", nativeCode: "en")
+    let chat = Chat.dictation(profile: profile, item: item)
+    check("a chat is the dictation's", chat.origin == .dictation)
+    check("and remembers the word's phrase", chat.card?.word == "das Haus" && chat.card?.entryID == item.entryID)
+    let written = DictationItem(key: "written:1", text: "Ich gehe", meaning: "", source: .written, entryID: nil)
+    check("a sentence of one's own has no card", Chat.dictation(profile: profile, item: written).card == nil)
+}
+
+/// Help on request while typing, and the words about the mistakes after it.
+@MainActor
+func checkDictationHelp() {
+    section("Hints, given by the app")
+
+    let phrase = "das Haus ist groß"
+    func session(_ text: String = phrase) -> DictationSession {
+        DictationSession(queue: DictationQueue(
+            items: [DictationItem(key: "written:h", text: text, meaning: "", source: .written, entryID: nil)],
+            records: [:], allowance: 1, now: Date(timeIntervalSince1970: 1_780_000_000), shuffle: false
+        ))
+    }
+
+    let empty = ["", "", "", ""]
+    check("a letter is the first letter of the first word",
+          DictationHelp.letter(boxes: empty, phrase: phrase) == DictationHelp.Fill(index: 0, text: "d"))
+    check("one more letter of a word begun",
+          DictationHelp.letter(boxes: ["da", "", "", ""], phrase: phrase) == DictationHelp.Fill(index: 0, text: "das"))
+    check("a letter is exactly one letter",
+          (DictationHelp.letter(boxes: empty, phrase: phrase)?.text.count ?? 0) == 1)
+    check("a word typed wrongly is given from where it went wrong",
+          DictationHelp.letter(boxes: ["das", "Hous", "", ""], phrase: phrase) == DictationHelp.Fill(index: 1, text: "Ha"))
+    check("words already right are passed over",
+          DictationHelp.letter(boxes: ["das", "haus", "", ""], phrase: phrase)?.index == 2)
+    check("case is not what is helped",
+          DictationHelp.letter(boxes: ["DAS", "", "", ""], phrase: phrase)?.index == 1)
+    check("a word typed too long is brought back to the word",
+          DictationHelp.letter(boxes: ["dasx", "", "", ""], phrase: phrase) == DictationHelp.Fill(index: 0, text: "das"))
+    check("the letter keeps the case of the phrase",
+          DictationHelp.letter(boxes: ["das", "", "", ""], phrase: phrase) == DictationHelp.Fill(index: 1, text: "H"))
+    check("a word is the word, whole",
+          DictationHelp.word(boxes: ["das", "", "", ""], phrase: phrase) == DictationHelp.Fill(index: 1, text: "Haus"))
+    check("nothing is left to give when every word is right",
+          DictationHelp.letter(boxes: ["das", "Haus", "ist", "groß"], phrase: phrase) == nil
+              && DictationHelp.word(boxes: ["das", "Haus", "ist", "gross"], phrase: phrase) == nil)
+
+    let typing = session()
+    check("the letter lands in its box", typing.giveLetter() == 0 && typing.box(0) == "d")
+    check("and only one box is touched", typing.boxes.dropFirst().allSatisfy(\.isEmpty))
+    check("a second letter is the next", typing.giveLetter() == 0 && typing.box(0) == "da")
+    check("the word fills the box", typing.giveWord() == 0 && typing.box(0) == "das")
+    check("help counts as asked", typing.hints == 3)
+
+    section("What a hint is worth")
+
+    func finished(hinted: Bool) -> ReviewGrade? {
+        let s = session()
+        if hinted { s.gaveMeaning() }
+        s.fill(from: 0, with: ["das", "Haus", "ist", "groß"])
+        return s.check()?.grade
+    }
+    check("without help it is easy", finished(hinted: false) == .easy)
+    check("with help it is good, like hearing it again", finished(hinted: true) == .good)
+
+    let given = session()
+    given.giveWord()
+    given.fill(from: 1, with: ["Haus", "ist", "groß"])
+    check("a word given is help too", given.check()?.grade == .good)
+    check("hints are not carried to the next phrase", {
+        given.advance()
+        return given.hints == 0
+    }())
+
+    let marked = session()
+    marked.fill(from: 0, with: ["das"])
+    marked.check()
+    check("nothing is given once it is marked", marked.giveLetter() == nil && marked.giveWord() == nil)
+
+    section("Asking a model")
+
+    let wrong = DictationCheck.mark(boxes: ["das", "Hous", "", "gross"], against: phrase)
+    let request = DictationHelp.explainRequest(wrong, phrase: phrase)
+    check("the explanation is asked about the phrase", request.contains(phrase))
+    check("with the word that went wrong", request.contains("expected “Haus”, typed “Hous”"))
+    check("and the word that is missing", request.contains("expected “ist”, typed nothing"))
+    check("and the spelling that only differs", request.contains("only the spelling differs"))
+    check("words that were right are not listed", !request.contains("expected “das”"))
+    check("extra words are named",
+          DictationHelp.explainRequest(DictationCheck.mark(boxes: ["das", "Haus", "ist", "groß", "und"], against: phrase), phrase: phrase)
+              .contains("typed after the end"))
+    check("the instructions name both languages",
+          DictationHelp.explainInstructions(learning: "German", meanings: "Russian").contains("German")
+              && DictationHelp.explainInstructions(learning: "German", meanings: "Russian").contains("Russian"))
+    check("the meaning is asked in the learner's language",
+          DictationHelp.meaningInstructions(meanings: "Russian").contains("Russian")
+              && DictationHelp.meaningRequest(phrase: phrase).contains(phrase))
+    check("an explanation keeps three sentences", DictationHelp.read("A. B. C. D.") == "A. B. C.")
+    check("and tidies the lines", DictationHelp.read("“One.\n\nTwo.”") == "One. Two.")
+    check("a meaning keeps one sentence", DictationHelp.read("The house is big. More.", sentences: 1) == "The house is big.")
+    check("a long answer is cut", (DictationHelp.read(String(repeating: "a", count: 900))?.count ?? 0) <= 360)
+    check("nothing is nothing", DictationHelp.read(" \n") == nil)
+}
+
+/// New phrases from Wordy: the level it remembers, what it is asked, and what
+/// of its answer goes to the card.
+func checkDictationPhrases() async {
+    section("New phrases from Wordy")
+
+    let profile = LanguageProfile(name: "German", learningCode: "de", nativeCode: "en")
+
+    check("the level is read from what Wordy remembers",
+          DictationPhrases.level(in: ["Learning German for travel.", "German level: Elementary (A2)."]) == .a2)
+    check("none when nothing says it", DictationPhrases.level(in: ["Learning German for travel."]) == nil)
+    check("or when it is not a level fact", DictationPhrases.level(in: ["Likes short answers (B2 bus)."]) == nil)
+
+    let request = DictationPhrases.request(level: .b1, words: ["Haus", "Brot"], profile: profile)
+    check("the model is asked for the level", request.contains("B1") && request.contains("German"))
+    check("on the learner's words", request.contains("Haus, Brot"))
+    check("a library with no words is not asked about", !DictationPhrases.request(level: .a1, words: [], profile: profile).contains("own words"))
+    check("only so many words are named",
+          !DictationPhrases.request(level: .a1, words: (1 ... 30).map { "w\($0)" }, profile: profile).contains("w13"))
+    check("the instructions say which languages",
+          DictationPhrases.instructions(for: profile).contains("German") && DictationPhrases.instructions(for: profile).contains("English"))
+
+    let answer = """
+    1. Das Haus ist groß; The house is big.
+    - Ich esse Brot; I eat bread.
+    • Wir gehen nach Hause
+
+    Das Haus ist groß; the same again
+    12
+    """
+    guard case .success(let made) = DictationPhrases.proposal(from: answer, existing: []) else {
+        check("the answer is read", false)
+        return
+    }
+    check("markers are taken off and the duplicate dropped", made.map(\.text) == ["Das Haus ist groß", "Ich esse Brot", "Wir gehen nach Hause"])
+    check("the translation is kept", made[0].meaning == "The house is big.")
+    check("a line without one has none", made[2].meaning.isEmpty)
+    check("every one is marked as Wordy's", made.allSatisfy(\.aiWritten))
+
+    check("a sentence already in the game is left out",
+          DictationPhrases.proposal(from: answer, existing: [DictationSentence(text: "das haus ist GROß")]).map { $0.map(\.text) }
+              == .success(["Ich esse Brot", "Wir gehen nach Hause"]))
+    check("everything already there is nothing new",
+          DictationPhrases.proposal(from: "Guten Tag", existing: [DictationSentence(text: "Guten tag")]) == .failure(.nothingNew))
+    check("an answer with no sentence is unreadable",
+          DictationPhrases.proposal(from: "123\n---", existing: []) == .failure(.unreadable))
+    let long = (1 ... 25).map { "Satz Nummer \(String(repeating: "x", count: $0))" }.joined(separator: "\n")
+    if case .success(let capped) = DictationPhrases.proposal(from: long, existing: []) {
+        check("no more than ten are offered", capped.count == DictationPhrases.count)
+    } else {
+        check("a long answer is read", false)
+    }
+
+    let fileManager = FileManager.default
+    let root = dictationFolder()
+    defer { try? fileManager.removeItem(at: root) }
+    let store = DictationStore(root: root)
+    await store.load(for: UUID())
+    let ids = store.addSentences(made)
+    check("applying adds them", ids.count == 3 && store.progress.sentences.count == 3)
+    check("with the mark kept", store.progress.sentences.allSatisfy(\.aiWritten))
+    check("adding again adds nothing", store.addSentences(made).isEmpty)
+    store.remove(sentences: Set(ids))
+    check("Undo takes them away", store.progress.sentences.isEmpty)
+
+    let encoder = JSONEncoder()
+    let decoder = JSONDecoder()
+    let round = try? decoder.decode(DictationSentence.self, from: encoder.encode(made[0]))
+    check("the mark survives the file", round?.aiWritten == true)
+    let old = try? decoder.decode(DictationSentence.self, from: Data(#"{"text": "Guten Tag"}"#.utf8))
+    check("a sentence written before it opens as the learner's", old != nil && old?.aiWritten == false)
+}
