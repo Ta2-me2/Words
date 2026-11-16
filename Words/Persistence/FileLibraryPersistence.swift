@@ -67,6 +67,16 @@ actor FileLibraryPersistence: LibraryPersistence {
         }
     }
 
+    /// The library as it is on disk, read and nothing else: no file is created,
+    /// set aside or rewritten. For answering the browser while the app has no
+    /// window; the one writer of the library stays `LibraryStore`.
+    nonisolated func peek() -> Library? {
+        guard let data = try? Data(contentsOf: fileURL) else { return nil }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try? decoder.decode(Library.self, from: data)
+    }
+
     func setAsideLibraries() async -> [SetAsideLibrary] {
         let names = (try? fileManager.contentsOfDirectory(atPath: folderURL.path(percentEncoded: false))) ?? []
         return names

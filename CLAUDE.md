@@ -41,6 +41,7 @@ xcodebuild -downloadComponent MetalToolchain   # если сборка пада�
 rm -rf build                                   # если падает на 'SwiftSyntax' после смены Xcode/SDK: кэш со старым prebuilt (DECISIONS п. 45)
 Scripts/make-dmg.sh                            # образ диска для релиза
 python3 Scripts/audit-check.py                  # формат docs/AUDIT.md и связь с ROADMAP
+python3 -I Scripts/bridge-ask.py status        # мост: ask / chat / status / hello через words-bridge, как из браузера (WORDS_DATA_FOLDER — своя папка; ask будит Words)
 ```
 
 - Новый файл проверок подключается в `Tests/run.sh` и `Tests/main.swift`.

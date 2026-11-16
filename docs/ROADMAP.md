@@ -4,7 +4,7 @@
 
 ## Статус
 
-Текущий этап: **23a. Мост: запросы к ИИ**.
+Текущий этап: **23b. Мост: перевод серии**.
 
 - [x] Этап 0. Правки импорта для Words EX
 - [x] Блок «Мост» — закрыт 05.11.2026 вместе с М5 Words EX
@@ -71,7 +71,7 @@
   - [x] 21. Полка Games
   - [x] 22a. Спайк: Words без окна, канал, замеры
   - [x] 22b. Контракт моста 2.0
-  - [ ] 23a. Мост: запросы к ИИ
+  - [x] 23a. Мост: запросы к ИИ
   - [ ] 23b. Мост: перевод серии
   - [ ] 24. Мост: стадии, общие настройки, память, чаты EX
   - [ ] 25a. Тексты: String Catalog
@@ -1013,6 +1013,18 @@
 **Готово, когда:** проверки: кадры потока, отказ при недоступном движке, ключ не появляется ни в одном ответе, посредник библиотеку не пишет. Вручную: Words закрыт — в EX объяснение реплики приходит от ИИ Words; в строке меню значок; через N минут модель выгружена (память в Activity Monitor).
 
 **Проверка:** авто + вручную.
+
+**Сделано (16.11.2026, авто).** Решения — DECISIONS п. 171. Код со спайка `spike/22` перенесён и доработан. Новые файлы: `Words/Bridge/BridgeSocket.swift` (сокет, `BridgeChunker`, `BridgeWake`), `BridgeAIResponder.swift` (`ai.ask` потоком, `ai.cancel`, `ai.status`), `BridgeRelay.swift` (посредник: stdin и сокет читаются раздельно), `BridgeIdle.swift` (правило N/M), `Words/Model/BridgeChat.swift` (чат EX без записи), `Words/App/BridgeHost.swift` (Words без окна, значок в строке меню), `Scripts/bridge-ask.py`, `Tests/BridgeAIChecks.swift`. Правки: `BridgeFrame` (`maxReply` = 900 000), `BridgeHandler` (`hello`: `bridge` 2.0, `features: ["ai"]`), `Bridge/main.swift`, `WordsApp.swift`, `FileLibraryPersistence.peek()`, `MemoryStore.peek(root:)`, `project.pbxproj` (цель `words-bridge`). Проверено: `Tests/run.sh` зелёный (в том числе 18 новых разделов моста), `xcodebuild` — `BUILD SUCCEEDED`. Агентом на своей папке данных: `ai.status` при закрытом Words — `running: false`, Words не запущен; `ask` и `chat` на Gemma 4 E4B — Words запустился без окна (`--bridge-host`, фоновое приложение, окон 0), первый кусок через 4,3 с, поток и финал пришли; библиотека не создана. Проверка в самом EX — вместе с М6.
+
+**Ждёт ручной проверки:**
+1. Words закрыт: `python3 -I Scripts/bridge-ask.py ask "Explain: break a leg"` — куски идут, ответ от ИИ, выбранного в Words; Dock-иконки и окна нет, в строке меню значок («Model: … · loaded»).
+2. `bridge-ask.py chat "What does kudos mean?" --learning en --native ru` — ответ Wordy; в «Chats» нового чата нет.
+3. Через 5 минут тишины модель выгружена (меню «unloaded»; память Words в Activity Monitor падает до ≈ 0,5 ГБ); через 30 минут Words ушёл сам.
+4. «Open Words» из значка — окно; закрыл окно — Words вышел. Words без окна + двойной щелчок по Words.app — открывается окно.
+5. Words открыт обычным образом: `ask` отвечает он же, второго процесса нет; модель через 5 минут не выгружается.
+6. В Settings → AI выбрать API без ключа — `ask` даёт `ai-unavailable`, `needs-setup`.
+
+**Закрыт (16.11.2026).** Ручная проверка подтверждена пользователем. Выгрузка модели агент проверил сам: через ≈ 288 с тишины `modelLoaded: false`, память Words 1,1 ГБ → 0,27 ГБ.
 
 ### Этап 23b. Мост: перевод серии
 *Спека: С13, F36, §8.7 п. 6. Контракт — BRIDGE.md «Мост 2.0», DECISIONS п. 170. Пара: М7 в ROADMAP Words EX.*

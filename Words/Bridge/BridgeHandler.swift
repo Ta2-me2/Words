@@ -8,7 +8,10 @@ import Foundation
 /// half of either; and it puts packages into `Inbox/`, which the app empties.
 nonisolated struct BridgeHandler {
 
-    static let bridgeVersion = "1.0"
+    static let bridgeVersion = "2.0"
+    /// What this Words can do beyond version 1 (BRIDGE.md, "Мост 2.0"); stage 24
+    /// adds "settings", "memory" and "stages".
+    static let features = ["ai"]
     static let maxPack = 60 * 1024 * 1024
 
     /// The folder the library lives in: `LibraryLocation.folder`, passed in so
@@ -72,6 +75,7 @@ nonisolated struct BridgeHandler {
                 "words": wordsVersion,
                 "libraryID": read.library.libraryID,
                 "changedAt": read.changedAt,
+                "features": Self.features,
             ])
         }
     }

@@ -50,6 +50,14 @@ final class MemoryStore {
 
     // MARK: - Reading
 
+    /// The memory as it is on disk, read and nothing else: a file that is
+    /// missing or cannot be read gives `nil` and stays where it is. For the
+    /// bridge while the app has no window; `load` is what the app uses.
+    nonisolated static func peek(root: URL) -> WordyMemory? {
+        guard let data = try? Data(contentsOf: url(root: root)) else { return nil }
+        return try? decoder.decode(WordyMemory.self, from: data)
+    }
+
     func load() async {
         guard !isLoaded else { return }
         let root = root

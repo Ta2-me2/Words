@@ -1558,6 +1558,35 @@ and anything it cannot find, is left alone, so asking twice is harmless. Decks
 are never removed. The file goes after the save, or straight away when nothing
 changed; one that cannot be read goes to `Inbox/Failed/` like a package.
 
+### Bridge 2.0: the AI over a socket
+
+`ai.ask`, `ai.cancel` and `ai.status` do not run in the broker. `words-bridge` hands
+them to `BridgeRelay` (`Words/Bridge`, Foundation and Darwin only), which keeps one
+connection to Words on the Unix socket `bridge.sock` in the data folder (mode 0600, at
+most 103 bytes of path) and passes frames on as they come. Reading the browser and
+reading Words are separate, so a stream coming back never holds up an `ai.cancel` going
+out. Only `ai.ask` may start Words: `BridgeWake` launches `Words.app --bridge-host`
+through `NSWorkspace` and waits up to 20 seconds for the socket (`no-words`
+otherwise); `ai.status` and `ai.cancel` answer for themselves when nobody listens. A
+connection that ends with requests unanswered turns each into `ai-failed` /
+`interrupted`; a frame over `BridgeFrame.maxReply` (900 000 bytes, under Chrome's
+1 MiB) becomes `ai-failed` / `other`. The commands of version 1 are still
+`BridgeHandler`'s, and `hello` now also says `bridge: "2.0"` and `features: ["ai"]`.
+
+In Words, `BridgeHost` (`App`) owns the `BridgeSocketServer` and the `AIHub` the app uses.
+`BridgeAIResponder` answers one ask at a time, in order: it checks the engine's
+readiness (`ai-unavailable` + `reason`), streams `chunk` / `reset` frames from the
+whole-answer-so-far that an `AISession` yields (`BridgeChunker`), and ends with one
+final frame; failures are `ai-failed` + `reason` (`AIFailure.bridgeReason`). The answer
+names the engine and, for an API, its provider, never the key. A `chat` ask gets
+Wordy's instructions and the memory block of its language from `BridgeChat` (`Model`),
+read with `FileLibraryPersistence.peek` and `MemoryStore.peek` when the app has not
+loaded them; nothing is written (saving the chat is stage 24). A Words the broker started
+runs as an accessory app with a `MenuBarExtra`; its window stays closed until "Open
+Words" (`WindowContent`), and `BridgeIdle` decides from the wall clock when to unload
+the model (5 minutes without a request) and to quit (30), but only while the window
+was never opened. `Scripts/bridge-ask.py` talks to the broker the way the browser does.
+
 ### Asking before words are lost, and photographs pointed at
 
 Deleting words or starting them again cannot be undone (a deletion takes history and

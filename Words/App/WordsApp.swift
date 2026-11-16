@@ -11,13 +11,13 @@ struct WordsApp: App {
     @State private var settings = AppSettings()
     @State private var clock = AppClock()
     @State private var installer = CompanionInstaller(folder: LibraryLocation.modelsURL, transport: .live)
-    @State private var ai = AIHub.live(modelsFolder: LibraryLocation.modelsURL)
+    @State private var ai = BridgeHost.shared.ai
 
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     var body: some Scene {
-        WindowGroup {
-            RootView()
+        WindowGroup(id: "main") {
+            WindowContent()
                 .environment(store)
                 .environment(chats)
                 .environment(memory)
@@ -40,13 +40,21 @@ struct WordsApp: App {
                     delegate.store = store
                     delegate.chats = chats
                     delegate.memory = memory
+                    BridgeHost.shared.currentLibrary = { [store] in store.loadState == .ready ? store.library : nil }
+                    BridgeHost.shared.currentMemory = { [memory] in memory.isLoaded ? memory.memory : nil }
                     await memory.load()
                 }
         }
+        .defaultLaunchBehavior(BridgeHost.launchedHeadless ? .suppressed : .automatic)
         .windowToolbarStyle(.unified)
         .defaultSize(width: 1040, height: 680)
         .commands {
             WordsCommands(store: store, router: router)
+        }
+
+        // The item of a Words the broker started: no window, no Dock icon.
+        MenuBarExtra("Words", systemImage: "text.book.closed", isInserted: .constant(BridgeHost.launchedHeadless)) {
+            BridgeMenu()
         }
 
         Settings {
@@ -72,6 +80,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var store: LibraryStore?
     var chats: ChatStore?
     var memory: MemoryStore?
+
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        if BridgeHost.launchedHeadless { NSApp.setActivationPolicy(.accessory) }
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        BridgeHost.shared.start()
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        BridgeHost.shared.stop()
+    }
+
+    /// The learner opens Words again while it runs for the browser, without a window.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        guard BridgeHost.launchedHeadless, !BridgeHost.shared.windowAllowed else { return true }
+        BridgeHost.shared.showWindow()
+        // With no way to open the window ourselves, let the system do it.
+        return BridgeHost.shared.openMainWindow == nil
+    }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let store else { return .terminateNow }
@@ -132,7 +160,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// One window, one library: closing it means the work is done.
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        !BridgeHost.launchedHeadless || BridgeHost.shared.windowWasOpened
+    }
 }
 
 /// The menu bar.

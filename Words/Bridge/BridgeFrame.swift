@@ -8,9 +8,10 @@ import Foundation
 /// can be built as a bare command-line tool.
 nonisolated enum BridgeFrame {
 
-    /// What Chrome accepts from a native host. Anything longer is cut off and
-    /// the connection dropped, so the broker answers with an error instead.
-    static let maxReply = 1_000_000
+    /// What the broker sends to the browser at most. Chrome drops the port above
+    /// about 1 MiB (spike 22a: 1 000 001 bytes passed, 1 100 000 did not); the
+    /// contract keeps 900 000, so the broker answers with an error instead.
+    static let maxReply = 900_000
 
     /// What Chrome sends at most, plus room for the envelope of a 60 MB pack in
     /// base64. A length beyond this is a stream that has lost its place.
