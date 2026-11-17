@@ -158,7 +158,7 @@ final class StudySession {
 
     /// What an answer button says for the card on screen.
     func title(for grade: ReviewGrade) -> String {
-        grade == .easy && isFirstSight ? "I Know This Word" : grade.title
+        grade == .easy && isFirstSight ? String(localized: "I Know This Word") : grade.title
     }
 
     /// An endless sitting is never finished; it is left.

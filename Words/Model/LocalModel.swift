@@ -32,7 +32,7 @@ nonisolated struct LocalModel: Identifiable, Hashable, Sendable {
 
     static let all: [LocalModel] = [
         LocalModel(
-            id: "qwen35-2b", name: "Qwen3.5-2B", maker: "Qwen",
+            id: "qwen35-2b", name: "Qwen3.5-2B", maker: "Qwen", // not UI: the maker's name
             repository: "mlx-community/Qwen3.5-2B-4bit",
             revision: "674aaa7240b91e8012fcad5d791b7dfe5ba90207",
             tier: .fast, downloadBytes: 1_749_102_592, peakBytes: 3_399_960_904,
@@ -41,7 +41,7 @@ nonisolated struct LocalModel: Identifiable, Hashable, Sendable {
             licenseURL: URL(string: "https://huggingface.co/Qwen/Qwen3.5-2B/blob/main/LICENSE")!
         ),
         LocalModel(
-            id: "gemma4-e4b", name: "Gemma 4 E4B", maker: "Google",
+            id: "gemma4-e4b", name: "Gemma 4 E4B", maker: "Google", // not UI: the maker's name
             repository: "mlx-community/gemma-4-e4b-it-4bit",
             revision: "475b9088d29754a3379866cf5aeb6b41acd313c2",
             tier: .medium, downloadBytes: 5_179_256_832, peakBytes: 6_453_711_552,
@@ -50,7 +50,7 @@ nonisolated struct LocalModel: Identifiable, Hashable, Sendable {
             licenseURL: URL(string: "https://ai.google.dev/gemma/docs/gemma_4_license")!
         ),
         LocalModel(
-            id: "qwen35-4b", name: "Qwen3.5-4B", maker: "Qwen",
+            id: "qwen35-4b", name: "Qwen3.5-4B", maker: "Qwen", // not UI: the maker's name
             repository: "mlx-community/Qwen3.5-4B-4bit",
             revision: "0e7ffd5c629ef7719d4cbc04069232580bfa9d9c",
             tier: .medium, downloadBytes: 3_061_153_792, peakBytes: 5_565_959_504,
@@ -59,7 +59,7 @@ nonisolated struct LocalModel: Identifiable, Hashable, Sendable {
             licenseURL: URL(string: "https://huggingface.co/Qwen/Qwen3.5-4B/blob/main/LICENSE")!
         ),
         LocalModel(
-            id: "qwen35-9b", name: "Qwen3.5-9B", maker: "Qwen",
+            id: "qwen35-9b", name: "Qwen3.5-9B", maker: "Qwen", // not UI: the maker's name
             repository: "mlx-community/Qwen3.5-9B-4bit",
             revision: "8b2b98c00a6b4d291155e4890773ca8f769aee53",
             tier: .heavy, downloadBytes: 5_977_100_288, peakBytes: 8_287_720_800,

@@ -139,7 +139,7 @@ final class ExportModel {
     /// The name to offer in the save panel: the one thing that was ticked, or
     /// the language, or just the app's name.
     func suggestedName(for plan: ExportPlan, in library: Library) -> String {
-        guard plan.profiles.count == 1, let profile = plan.profiles.first else { return "Words Library" }
+        guard plan.profiles.count == 1, let profile = plan.profiles.first else { return String(localized: "Words Library") }
 
         // One deck and nothing else is a deck being handed over, and it should
         // arrive under its own name. A deck plus the odd words that were in no

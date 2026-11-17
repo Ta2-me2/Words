@@ -20,9 +20,6 @@ What it checks:
 4. Files the words-bridge target compiles hold no localized calls: the helper
    has no catalog.
 5. Every human-readable INFOPLIST_KEY_* is in InfoPlist.xcstrings.
-6. Scripts/strings-baseline.txt, while it exists, lists known violations
-   ("path: literal"). They are counted, not reported; a new violation is an
-   error, and so is a baseline line that no longer matches (it only shrinks).
 
 Exit code 0 - fine; 1 - one error per line on stderr.
 """
@@ -39,7 +36,6 @@ CATALOG = "Words/Resources/Localizable.xcstrings"
 INFOPLIST_CATALOG = "Words/Resources/InfoPlist.xcstrings"
 PBXPROJ = "Words.xcodeproj/project.pbxproj"
 EXEMPT = "Scripts/strings-exempt.txt"
-BASELINE = "Scripts/strings-baseline.txt"
 FIXTURES = "Scripts/strings-fixtures"
 HUMAN_INFOPLIST = re.compile(
     r"INFOPLIST_KEY_(CFBundleDisplayName|CFBundleName|NSHumanReadableCopyright|NS\w+UsageDescription)\s*=")
@@ -285,7 +281,7 @@ def key_static(key):
     return FORMAT_SPEC.sub("\x00", key.replace("%%", "%"))
 
 
-# --- Exemptions and baseline ----------------------------------------------
+# --- Exemptions -----------------------------------------------------------
 
 def read_exempt(report, path):
     rules = []
@@ -325,11 +321,6 @@ def exempt(rel, rules):
     return any(fnmatch.fnmatch(rel, r) for r in rules)
 
 
-def baseline_line(lit):
-    shown = lit.text.replace("\x00", "\\(…)").replace("\n", "\\n")
-    return f"{lit.path}: {shown}"
-
-
 def bridge_files(root):
     path = root / PBXPROJ
     if not path.exists():
@@ -340,7 +331,7 @@ def bridge_files(root):
 
 # --- The check -------------------------------------------------------------
 
-def run(root, folder, baseline_path, report):
+def run(root, folder, report):
     rules = read_exempt(report, root / EXEMPT)
     strings = check_catalog(report, root / CATALOG, "Localizable.xcstrings")
     plist = check_catalog(report, root / INFOPLIST_CATALOG, "InfoPlist.xcstrings")
@@ -409,48 +400,9 @@ def run(root, folder, baseline_path, report):
                     continue
                 violations.append((lit, "text outside the catalog"))
 
-    known = []
-    if baseline_path is not None and baseline_path.exists():
-        known = [l for l in baseline_path.read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")]
-    remaining = list(known)
-    matched = 0
     for lit, why in violations:
-        line = baseline_line(lit)
-        if line in remaining:
-            remaining.remove(line)
-            matched += 1
-        else:
-            report.err(f"{lit.path}:{lit.line}", f"{why}: {lit.text.replace(chr(0), '…')!r}")
-    for line in remaining:
-        report.err(baseline_path.name if baseline_path else "baseline", f"no longer a violation, remove: {line}")
-    return matched, len(keys)
-
-
-def write_baseline(root, folder, path):
-    report = Report()
-    rules = read_exempt(report, root / EXEMPT)
-    places, _ = extracted(root, folder) if folder else ({}, set())
-    lines = []
-    for d in SOURCE_DIRS:
-        for f in sorted((root / d).rglob("*.swift")):
-            rel = f.relative_to(root).as_posix()
-            if exempt(rel, rules):
-                continue
-            source = f.read_text(encoding="utf-8")
-            debug = debug_lines(source)
-            for lit in literals(rel, source):
-                if lit.line in debug or MARKER.search(lit.line_text):
-                    continue
-                plural = PLURAL_TERNARY.search(lit.line_text) and any(ch.isalpha() for ch in lit.text)
-                if not plural:
-                    if not reads_like_text(lit.static) or QUIET_CALL.search(lit.line_text):
-                        continue
-                    if any(key_static(k) == lit.static for k in places.get((rel, lit.line), [])):
-                        continue
-                lines.append(baseline_line(lit))
-    path.write_text("# Known violations of strings-check.py; the list only shrinks (stage 25a).\n"
-                    + "\n".join(lines) + "\n", encoding="utf-8")
-    print(f"wrote {len(lines)} lines to {path}")
+        report.err(f"{lit.path}:{lit.line}", f"{why}: {lit.text.replace(chr(0), '…')!r}")
+    return len(keys)
 
 
 def selftest(root):
@@ -459,8 +411,7 @@ def selftest(root):
     for case in cases:
         expect = [l.strip() for l in (case / "expect.txt").read_text(encoding="utf-8").splitlines() if l.strip()]
         report = Report()
-        baseline = case / "baseline.txt"
-        run(case, case / "stringsdata", baseline if baseline.exists() else None, report)
+        run(case, case / "stringsdata", report)
         got = report.errors
         ok = (expect == ["ok"] and not got) or (
             expect != ["ok"] and len(got) == len(expect) and all(any(e in g for g in got) for e in expect))
@@ -473,7 +424,7 @@ def selftest(root):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", nargs="?", choices=["check", "selftest", "write-baseline"], default="check")
+    parser.add_argument("command", nargs="?", choices=["check", "selftest"], default="check")
     parser.add_argument("--build", default="build")
     parser.add_argument("--config", default="Debug")
     args = parser.parse_args()
@@ -482,16 +433,12 @@ def main():
     if args.command == "selftest":
         return selftest(root)
     folder = stringsdata_dir(root, args.build, args.config)
-    if args.command == "write-baseline":
-        write_baseline(root, folder, root / BASELINE)
-        return 0
     report = Report()
-    matched, keys = run(root, folder, root / BASELINE, report)
+    keys = run(root, folder, report)
     if report.errors:
         print("\n".join(report.errors), file=sys.stderr)
         return 1
-    tail = f", {matched} known violations in {BASELINE}" if matched else ""
-    print(f"ok: {keys} keys in the catalog{tail}")
+    print(f"ok: {keys} keys in the catalog")
     return 0
 
 

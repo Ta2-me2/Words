@@ -35,7 +35,7 @@ nonisolated struct FoundationTool: Tool {
 
     init?(_ tool: AITool) {
         let root = DynamicGenerationSchema(
-            name: tool.name + "Arguments",
+            name: tool.name + "Arguments", // not UI: a schema name for the model
             properties: tool.parameters.map {
                 DynamicGenerationSchema.Property(
                     name: $0.name,

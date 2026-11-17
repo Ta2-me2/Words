@@ -113,7 +113,7 @@ final class CompanionInstaller {
             } catch is CancellationError {
                 self?.finish(model, run: run, failure: nil)
             } catch ModelFolderError.incomplete {
-                self?.finish(model, run: run, failure: "The download ended before the whole model arrived. Try again to continue it.")
+                self?.finish(model, run: run, failure: String(localized: "The download ended before the whole model arrived. Try again to continue it."))
             } catch {
                 self?.finish(model, run: run, failure: Task.isCancelled ? nil : error.localizedDescription)
             }

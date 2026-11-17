@@ -4,7 +4,7 @@
 
 ## Статус
 
-Текущий этап: **25a3. Тексты: String Catalog — строки вне видов; проверка без базы**.
+Текущий этап: **25b. Тексты: вычитка экранов**.
 
 - [x] Этап 0. Правки импорта для Words EX
 - [x] Блок «Мост» — закрыт 05.11.2026 вместе с М5 Words EX
@@ -75,10 +75,10 @@
   - [x] 23b. Мост: перевод серии
   - [x] 24a. Мост: стадии, страницы, общие настройки, память
   - [x] 24b. Мост: чаты EX в «Chats»
-  - [ ] 25a. Тексты: String Catalog — делится на 25a1, 25a2, 25a3 (DECISIONS п. 177)
+  - [x] 25a. Тексты: String Catalog — делится на 25a1, 25a2, 25a3 (DECISIONS п. 177)
     - [x] 25a1. Каталог, проверка, DesignSystem и App
     - [x] 25a2. Виды Features
-    - [ ] 25a3. Строки вне видов; проверка без базы
+    - [x] 25a3. Строки вне видов; проверка без базы
   - [ ] 25b. Тексты: вычитка экранов
   - [ ] 25c. Профилирование на больших библиотеках
   - [ ] 25d. Wordy: настройка моделей на живом приложении
@@ -1105,6 +1105,8 @@
 
 **Готово, когда:** `strings-check.py` без базы зелёный; в `StringCatalogChecks` — формы множественного числа для строк `Model` и тексты как раньше (`IntervalText`, `ReviewGrade.title`, `AIText`), тексты для модели не зависят от каталога; снимки совпадают; Debug и Release собираются, в `Words.app/Contents/Resources/en.lproj/` есть каталог.
 
+**Сделано (17.11.2026, авто).** База `Scripts/strings-baseline.txt` удалена вместе с её поддержкой в `strings-check.py` (`write-baseline`, фикстуры `baseline-known`, `baseline-shrinks`): любое нарушение — ошибка. Строки `Model`, `Scheduling`, `Persistence`, `AI`, `Exchange`, `Anki`, `Services`, не-видов `Features` — `String(localized:)`; названия продуктов и папок, SQL, заголовки HTTP, ключи данных — `// not UI:`; промпты — файлы-исключения (`AssistantBrief`, `WordyProposal`, `DictationHelp`, новый `DictationSummaryPrompt`, `AnkiText`, `BridgeAIResponder`). Окну и модели разделены (п. 177): `EntryField`, `StudyDirection`, `LearnerLevel` получили английские `promptName`/`promptTitle`, `Gender` — в `CardFillPrompt`; `WordyRefusal.message` (окну) и `explanation` (модели); `WordyStart.readyLine` и `promptLine`; карточка изменений — `WordyCard.settingsRows`; подсказки-вопросы — подпись из каталога в `AssistantViews`, вопрос английский. Текст ошибок `ZipArchive` (его собирает `words-bridge`) вынесен в `ZipArchiveText.swift`. `CompanionError` в `WordsCompanion` не показывается (приложение говорит `AIText`) — `// not UI:`. `ActivityLayout` группирует недели по месяцу, а не по подписи. Ручные множественные числа (`WordyCard`, `WordyStart`, `DictationSummaryText.fallback`, подсабдеки Anki, README пакета, кнопки `WordActionPrompt`) — формы каталога (3 `one/other`, 8 `substitutions`). Проверено: `selftest` 23/23; проверка — `ok: 1197 keys in the catalog`, без базы; `Tests/run.sh` зелёный (4062 проверки, +46: тексты как раньше — `IntervalText`, `ReviewGrade.title`, `AIText`; формы множественного числа строк `Model`; второй прогон на выдуманном языке `zz`, где текст окна меняется, а текст для модели — нет); `swift test` WordFallSDK — 0 сбоев; Debug и Release — `BUILD SUCCEEDED`, в `Words.app/Contents/Resources/en.lproj/` — `Localizable.stringsdict` (строки, равные ключу, компилятор в `.strings` не пишет). Проба Words EX (`wordspack:probe`) собирается и читает эталон — если убрать из её `run.sh` устаревший путь `Features/Intro/Greeting/Greetings.swift` (файл давно в `Model/`; правка — в Words EX). Снимки «после» в `build/screens-25a/after-25a3/` (библиотека — копия `library-25a3`): Add Words (One Word, A List, From Anki), Library, Home до и после занятия, занятие (вопрос и ответ с оценками «Again 3 m … I Know This Word 30 d»), Statistics, Chats, Games, Export, Settings (3 вкладки) — тексты те же, что в `before/` (сверка OCR); разница — шум OCR на иконках, тёмное оформление и состояние библиотеки (серия, другая карточка, вторая ветка подсказки занятия). Интро, знакомство и диктант в 25a3 не переснимались: оттуда через каталог пошли только `LearnerLevel`, `LearnerGoal`, `DailyMinutes`, `FirstLaunch.farewell` и реплики `DictationLines` — ключи совпадают с прежним английским, но глазами не сверены.
+
 **Долг (не входит в 25a, п. 177):** строки игры `WordFallSDK` (≈70: «Game Sounds», «WELL DONE!», названия тем, `loadingStage`, ошибки `Vocabulary`/`Progress`) — до правки SDK.
 
 ### Этап 25b. Тексты: вычитка экранов
@@ -1125,6 +1127,12 @@
 - Интро: «Press P too. This is the system voice and it can sound flat — later, in Settings, you can download a much better one.» — длинно.
 - Ошибки Wordy в разных местах сказаны по-разному: «Wordy couldn’t answer just now.», «… Try again, or try another model.», «Wordy couldn’t put that into words. Try again.», «Wordy couldn’t write the list. Try again.» — свести к одному тону.
 - Подсказки таблицы слов: «Your recording — click to play» и «No recording; click to hear the system voice» — разная пунктуация; подписи в нижнем регистре («nothing scheduled», «today, not studied yet») рядом с заглавными.
+- (25a3) Ошибки ИИ: три набора одних и тех же причин в `AIText` (`connectionProblem`, `chatProblem`, `sentenceProblem`) — «Try again.», «Ask again.», «Try again later.», «Try again in a minute.» вразнобой; «Acts for you. Wordy can add words, fill in examples and change study settings, after you approve.» — длинно.
+- (25a3) Отказы Wordy (`WordyRefusal`) в окне звучат от первого лица («I can't delete words…»), а остальное окно — от третьего; «Put all the new words of one answer in one add_words call, with one deck.» — инструкция модели, попадает и в окно.
+- (25a3) Импорт Anki: пять фраз о записях («Words’ voice reads the word and the example. None of the deck’s recordings are imported.» и др.) — длинные и похожие; «Skipped: this word with this meaning is already in the library or earlier in the deck.» — длинно.
+- (25a3) Пакет: «Ask whoever sent it for another copy — a file that was cut short while it was being copied reads like this.» — длинно; README пакета пишется на языке интерфейса отправителя.
+- (25a3) Составные подписи, которые плохо переводятся: «Remembered, \<span.title.lowercased()>», «Only one field can be the \<slot.title.lowercased()>.», «Ready: today's review of \<title.lowercased()>» — строчные буквы и порядок слов английские; названия выборок Wordy («Difficult words», «Due today») приходят из инструментов по-английски и видны на кнопке Start.
+- (25a3) Подсказка-вопрос Wordy («Give me a hint») показывается из каталога, а в чат и модели уходит английский вопрос: после перевода интерфейса пузырь вопроса будет английским (п. 177, решение 3).
 
 **Готово, когда:** пользователь прошёл экраны и принял тексты.
 

@@ -11,8 +11,8 @@ nonisolated enum APIProvider: String, Codable, CaseIterable, Sendable {
     var title: String {
         switch self {
         case .openAICompatible: "OpenAI-compatible"
-        case .anthropic: "Anthropic"
-        case .gemini: "Google Gemini"
+        case .anthropic: "Anthropic" // not UI: product name
+        case .gemini: "Google Gemini" // not UI: product name
         }
     }
 
@@ -111,11 +111,11 @@ nonisolated struct APIPreset: Equatable, Sendable {
     static let all: [APIPreset] = [
         APIPreset(name: "OpenAI", provider: .openAICompatible, address: "https://api.openai.com/v1"),
         APIPreset(name: "OpenRouter", provider: .openAICompatible, address: "https://openrouter.ai/api/v1"),
-        APIPreset(name: "Groq", provider: .openAICompatible, address: "https://api.groq.com/openai/v1"),
+        APIPreset(name: "Groq", provider: .openAICompatible, address: "https://api.groq.com/openai/v1"), // not UI: product name
         APIPreset(name: "DeepSeek", provider: .openAICompatible, address: "https://api.deepseek.com/v1"),
-        APIPreset(name: "Ollama", provider: .openAICompatible, address: "http://localhost:11434/v1"),
-        APIPreset(name: "LM Studio", provider: .openAICompatible, address: "http://localhost:1234/v1"),
-        APIPreset(name: "Anthropic", provider: .anthropic, address: "https://api.anthropic.com"),
-        APIPreset(name: "Google Gemini", provider: .gemini, address: "https://generativelanguage.googleapis.com/v1beta"),
+        APIPreset(name: "Ollama", provider: .openAICompatible, address: "http://localhost:11434/v1"), // not UI: product name
+        APIPreset(name: "LM Studio", provider: .openAICompatible, address: "http://localhost:1234/v1"), // not UI: product name
+        APIPreset(name: "Anthropic", provider: .anthropic, address: "https://api.anthropic.com"), // not UI: product name
+        APIPreset(name: "Google Gemini", provider: .gemini, address: "https://generativelanguage.googleapis.com/v1beta"), // not UI: product name
     ]
 }

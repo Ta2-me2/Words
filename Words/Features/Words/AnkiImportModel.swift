@@ -30,7 +30,7 @@ final class AnkiImportModel {
     nonisolated static func prepare(_ package: AnkiPackage, profile: LanguageProfile, type chosen: Int64?) throws -> Prepared {
         let types = package.usedNoteTypes
         guard let type = types.first(where: { $0.id == chosen }) ?? types.first else {
-            throw AnkiPackage.Failure.unreadable("None of its notes has a note type Words can read.")
+            throw AnkiPackage.Failure.unreadable(String(localized: "None of its notes has a note type Words can read."))
         }
         let notes = package.notes(of: type.id).map(ParsedAnkiNote.init)
         return Prepared(
@@ -142,18 +142,18 @@ final class AnkiImportModel {
     /// How a style reads in the menu: what it makes, with the first names as
     /// an example, since "first level" means nothing until it is seen.
     func title(for style: AnkiSubdeckStyle) -> String {
-        guard style != .none else { return "No Subdecks" }
+        guard style != .none else { return String(localized: "No Subdecks") }
         if titles.version != planVersion { titles = (planVersion, [:]) }
         if let known = titles.byStyle[style] { return known }
 
         let names = layout.subdecks(for: plan.usableIDs, style: style).map(\.name)
         let title: String
         if names.isEmpty {
-            title = "No Subdecks"
+            title = String(localized: "No Subdecks")
         } else {
             let shown = names.prefix(2).joined(separator: ", ")
             let more = names.count > 2 ? ", …" : ""
-            title = "\(names.count) \(names.count == 1 ? "Subdeck" : "Subdecks"): \(shown)\(more)"
+            title = String(localized: "\(names.count) Subdecks: \(shown)\(more)")
         }
         titles.byStyle[style] = title
         return title
@@ -297,9 +297,9 @@ final class AnkiImportModel {
     /// Why the current note would not be imported, if it would not.
     var currentStatus: String? {
         guard let current else { return nil }
-        if current.term.isEmpty { return "Skipped: the word is empty in this note." }
-        if current.meaning.isEmpty { return "Skipped: the meaning is empty in this note." }
-        if current.isDuplicate { return "Skipped: this word with this meaning is already in the library or earlier in the deck." }
+        if current.term.isEmpty { return String(localized: "Skipped: the word is empty in this note.") }
+        if current.meaning.isEmpty { return String(localized: "Skipped: the meaning is empty in this note.") }
+        if current.isDuplicate { return String(localized: "Skipped: this word with this meaning is already in the library or earlier in the deck.") }
         return nil
     }
 
@@ -308,15 +308,15 @@ final class AnkiImportModel {
         let example = plan.words.contains { $0.exampleAudio != nil }
         switch (audio, word, example) {
         case (.ourVoice, _, _):
-            return "Words’ voice reads the word and the example. None of the deck’s recordings are imported."
+            return String(localized: "Words’ voice reads the word and the example. None of the deck’s recordings are imported.")
         case (.deck, true, true):
-            return "The deck’s recordings are used for the word and the example."
+            return String(localized: "The deck’s recordings are used for the word and the example.")
         case (.deck, true, false):
-            return "The deck has recordings of the word only. Words’ voice reads the examples."
+            return String(localized: "The deck has recordings of the word only. Words’ voice reads the examples.")
         case (.deck, false, true):
-            return "The deck has recordings of the example only. Words’ voice reads the word."
+            return String(localized: "The deck has recordings of the example only. Words’ voice reads the word.")
         case (.deck, false, false):
-            return "No recordings are assigned. Words’ voice reads everything."
+            return String(localized: "No recordings are assigned. Words’ voice reads everything.")
         }
     }
 }

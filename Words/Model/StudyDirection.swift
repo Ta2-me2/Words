@@ -23,9 +23,18 @@ nonisolated enum StudyDirection: String, Codable, CaseIterable, Identifiable, Se
 
     var title: String {
         switch self {
+        case .wordToMeaning: String(localized: "Word → Meaning")
+        case .meaningToWord: String(localized: "Meaning → Word")
+        case .mixed: String(localized: "Mixed")
+        }
+    }
+
+    /// The same name in English, for text a model reads (DECISIONS 177).
+    var promptName: String {
+        switch self {
         case .wordToMeaning: "Word → Meaning"
         case .meaningToWord: "Meaning → Word"
-        case .mixed: "Mixed"
+        case .mixed: "Mixed" // not UI: English for a model; the window shows `title`
         }
     }
 
@@ -74,8 +83,8 @@ nonisolated enum NewWordOrder: String, Codable, CaseIterable, Identifiable, Send
 
     var title: String {
         switch self {
-        case .added: "In the order added"
-        case .random: "In random order"
+        case .added: String(localized: "In the order added")
+        case .random: String(localized: "In random order")
         }
     }
 }

@@ -18,3 +18,9 @@ Words/Model/WordyToolSpecs.swift — tool descriptions for a model
 Words/Model/WordyReads.swift — tool results for a model
 Words/Model/ListPrompt.swift — prompt the learner copies into an outside AI; kept English (DECISIONS 177)
 Words/AI/APIProbe.swift — test requests sent to an AI service
+Words/Model/AssistantBrief.swift — text for the model, in English; the suggestion buttons take their titles from the catalog in AssistantViews (DECISIONS 177)
+Words/Model/WordyProposal.swift — summary lines for the model's tool answer; the card of changes says the same through the catalog in WordyCard
+Words/Model/DictationSummaryPrompt.swift — prompt for a model
+Words/Model/DictationHelp.swift — prompts for a model and the tidying of its answer; no interface text
+Words/Anki/AnkiText.swift — reads Anki's HTML: tag and entity names, no interface text
+Words/Bridge/BridgeAIResponder.swift — answers Words EX over the bridge: protocol errors and the JSON instruction for a model

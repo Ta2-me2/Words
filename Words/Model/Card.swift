@@ -15,8 +15,8 @@ nonisolated enum CardDirection: String, Codable, CaseIterable, Sendable {
 
     var title: String {
         switch self {
-        case .recognition: "Recognition"
-        case .production: "Production"
+        case .recognition: String(localized: "Recognition")
+        case .production: String(localized: "Production")
         }
     }
 }

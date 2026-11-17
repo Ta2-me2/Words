@@ -41,7 +41,7 @@ nonisolated struct ImportProblem: Identifiable, Hashable, Sendable {
 
         var message: String {
             switch self {
-            case .noMeaning: "No meaning"
+            case .noMeaning: String(localized: "No meaning")
             }
         }
     }

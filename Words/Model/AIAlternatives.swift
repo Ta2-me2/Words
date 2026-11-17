@@ -21,7 +21,7 @@ nonisolated enum AIAlternatives {
         apiTitle: String?
     ) -> [AIAlternative] {
         var result = installedModels.map { AIAlternative(choice: .local($0.id), title: $0.name) }
-        if appleReady { result.append(AIAlternative(choice: .apple, title: "Apple Intelligence")) }
+        if appleReady { result.append(AIAlternative(choice: .apple, title: "Apple Intelligence")) } // not UI: product name
         if let apiTitle { result.append(AIAlternative(choice: .api, title: apiTitle)) }
         return result.filter { $0.choice != current }
     }

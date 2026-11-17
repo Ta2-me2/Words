@@ -28,9 +28,9 @@ nonisolated struct BrowserRemoval: Equatable, Sendable {
 
         var errorDescription: String? {
             switch self {
-            case .notJSON: "It is not a list of words to remove."
-            case .unknownVersion: "It was written by a newer version of the bridge."
-            case .badItems: "Its list of words is not in the shape Words expects."
+            case .notJSON: String(localized: "It is not a list of words to remove.")
+            case .unknownVersion: String(localized: "It was written by a newer version of the bridge.")
+            case .badItems: String(localized: "Its list of words is not in the shape Words expects.")
             }
         }
     }

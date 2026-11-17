@@ -16,8 +16,8 @@ nonisolated struct AudioClip: Codable, Hashable, Sendable {
 
         var title: String {
             switch self {
-            case .recorded: "Recorded"
-            case .imported: "Imported"
+            case .recorded: String(localized: "Recorded")
+            case .imported: String(localized: "Imported")
             }
         }
     }

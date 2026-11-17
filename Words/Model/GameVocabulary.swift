@@ -43,7 +43,7 @@ nonisolated enum GameVocabulary {
     /// Library shows before a deck is chosen — but a game's picker has to call
     /// it something.
     static let allWordsID = "all"
-    static let allWordsName = "All Words"
+    static let allWordsName = String(localized: "All Words")
 
     /// Every collection that can actually be played, the whole language first
     /// and then the decks, each followed by the decks inside it. A deck plays

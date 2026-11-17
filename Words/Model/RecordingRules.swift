@@ -37,7 +37,7 @@ nonisolated enum RecordingRules {
     /// What to tell the learner about a take, if anything.
     static func note(for take: RecordingTake) -> String? {
         guard take.wasCutAtLimit else { return nil }
-        return "The recording reached \(Int(limit)) seconds and was cut there."
+        return String(localized: "The recording reached \(Int(limit)) seconds and was cut there.")
     }
 }
 

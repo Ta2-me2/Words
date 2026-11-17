@@ -42,7 +42,7 @@ nonisolated struct KeychainKeyStore: APIKeyStore {
         var item = query(account)
         item[kSecValueData as String] = data
         item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
-        item[kSecAttrLabel as String] = "Words API key (\(account))"
+        item[kSecAttrLabel as String] = "Words API key (\(account))" // not UI: the label stored with the Keychain item
         let added = SecItemAdd(item as CFDictionary, nil)
         guard added == errSecSuccess else { throw KeychainError(status: added) }
     }

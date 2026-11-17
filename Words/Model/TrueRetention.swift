@@ -165,12 +165,12 @@ nonisolated enum RetentionSpan: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .today: "Today"
-        case .yesterday: "Yesterday"
-        case .week: "Last week"
-        case .month: "Last month"
-        case .year: "Last year"
-        case .all: "All time"
+        case .today: String(localized: "Today")
+        case .yesterday: String(localized: "Yesterday")
+        case .week: String(localized: "Last week")
+        case .month: String(localized: "Last month")
+        case .year: String(localized: "Last year")
+        case .all: String(localized: "All time")
         }
     }
 }

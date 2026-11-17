@@ -300,7 +300,7 @@ struct AssistantPanel: View {
                 Button {
                     assistant.ask(question)
                 } label: {
-                    Text(question)
+                    Text(Self.title(ofSuggestion: question))
                         .font(.callout)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
@@ -308,6 +308,23 @@ struct AssistantPanel: View {
                 }
                 .buttonStyle(.plain)
             }
+        }
+    }
+
+    /// A suggested question is asked in English, as the model always is
+    /// (DECISIONS 177); its button says it from the String Catalog.
+    private static func title(ofSuggestion question: String) -> String {
+        switch question {
+        case "Explain this phrase": String(localized: "Explain this phrase") // not UI: matches the English question
+        case "Break down the grammar": String(localized: "Break down the grammar") // not UI: matches the English question
+        case "Give me another example": String(localized: "Give me another example") // not UI: matches the English question
+        case "Give me a hint": String(localized: "Give me a hint") // not UI: matches the English question
+        case "What kind of word is it?": String(localized: "What kind of word is it?") // not UI: matches the English question
+        case "Explain this word": String(localized: "Explain this word") // not UI: matches the English question
+        case "Use it in a sentence": String(localized: "Use it in a sentence") // not UI: matches the English question
+        case "Break down the example": String(localized: "Break down the example") // not UI: matches the English question
+        case "Help me remember it": String(localized: "Help me remember it") // not UI: matches the English question
+        default: question
         }
     }
 

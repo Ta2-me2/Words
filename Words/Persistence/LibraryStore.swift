@@ -635,7 +635,7 @@ final class LibraryStore {
             return true
         }
         guard !package.manifest.entries.isEmpty || !package.manifest.decks.isEmpty else {
-            setAside(file, in: folder, because: "There is nothing in it.")
+            setAside(file, in: folder, because: String(localized: "There is nothing in it."))
             return true
         }
 

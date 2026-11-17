@@ -59,7 +59,7 @@ actor FileLibraryPersistence: LibraryPersistence {
         } catch let error as Library.ReadError {
             // Perfectly good JSON, just not ours to rewrite: set aside intact,
             // under a name that says why, so a newer Words can be pointed at it.
-            try? quarantine(reason: "newer version")
+            try? quarantine(reason: "newer version") // not UI: part of a file name, matched when the folder is read
             throw LibraryError.unreadable(error.localizedDescription)
         } catch {
             try? quarantine()
@@ -82,7 +82,7 @@ actor FileLibraryPersistence: LibraryPersistence {
         return names
             .filter { $0.hasPrefix("Library (") && $0.hasSuffix(").json") }
             .sorted()
-            .map { SetAsideLibrary(url: folderURL.appending(path: $0), isFromNewerVersion: $0.contains("newer version")) }
+            .map { SetAsideLibrary(url: folderURL.appending(path: $0), isFromNewerVersion: $0.contains("newer version")) } // not UI: part of a file name, matched when the folder is read
     }
 
     func save(_ library: Library) async throws {

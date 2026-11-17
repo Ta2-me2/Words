@@ -58,7 +58,7 @@ final class PackageImportModel {
         do {
             let package = try WordsPackage(reading: url)
             guard !package.manifest.entries.isEmpty || !package.manifest.decks.isEmpty else {
-                state = .failed("There is nothing in this package.", nil)
+                state = .failed(String(localized: "There is nothing in this package."), nil)
                 return
             }
             destinations = Dictionary(package.manifest.profiles.map {
@@ -67,7 +67,7 @@ final class PackageImportModel {
             state = .read(package)
             replan(in: library)
         } catch let failure as WordsPackage.Failure {
-            state = .failed(failure.errorDescription ?? "It could not be read.", failure.recoverySuggestion)
+            state = .failed(failure.errorDescription ?? String(localized: "It could not be read."), failure.recoverySuggestion)
         } catch {
             state = .failed(error.localizedDescription, nil)
         }

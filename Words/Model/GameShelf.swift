@@ -13,15 +13,15 @@ nonisolated enum GameShelf {
     static func wordFallFigures(points: Int, levelsCleared: Int, answers: Int, correctRate: Double) -> [ShelfFigure] {
         guard answers > 0 else {
             return [
-                ShelfFigure(value: dash, label: "Points"),
-                ShelfFigure(value: dash, label: "Levels Cleared"),
-                ShelfFigure(value: dash, label: "Accurate"),
+                ShelfFigure(value: dash, label: String(localized: "Points")),
+                ShelfFigure(value: dash, label: String(localized: "Levels Cleared")),
+                ShelfFigure(value: dash, label: String(localized: "Accurate")),
             ]
         }
         return [
-            ShelfFigure(value: "\(points)", label: "Points"),
-            ShelfFigure(value: "\(levelsCleared)", label: "Levels Cleared"),
-            ShelfFigure(value: percent(correctRate), label: "Accurate"),
+            ShelfFigure(value: "\(points)", label: String(localized: "Points")),
+            ShelfFigure(value: "\(levelsCleared)", label: String(localized: "Levels Cleared")),
+            ShelfFigure(value: percent(correctRate), label: String(localized: "Accurate")),
         ]
     }
 
@@ -44,9 +44,9 @@ nonisolated enum GameShelf {
         let queue = DictationQueue(items: items, records: progress.records, allowance: allowance, now: now)
 
         return [
-            ShelfFigure(value: count(queue.total), label: "Left Today"),
-            ShelfFigure(value: count(day.exercises), label: "Done Today"),
-            ShelfFigure(value: count(progress.streak(on: now)), label: "Day Streak"),
+            ShelfFigure(value: count(queue.total), label: String(localized: "Left Today")),
+            ShelfFigure(value: count(day.exercises), label: String(localized: "Done Today")),
+            ShelfFigure(value: count(progress.streak(on: now)), label: String(localized: "Day Streak")),
         ]
     }
 
@@ -54,9 +54,9 @@ nonisolated enum GameShelf {
     /// rather than something false.
     static func dictationUnknown() -> [ShelfFigure] {
         [
-            ShelfFigure(value: dash, label: "Left Today"),
-            ShelfFigure(value: dash, label: "Done Today"),
-            ShelfFigure(value: dash, label: "Day Streak"),
+            ShelfFigure(value: dash, label: String(localized: "Left Today")),
+            ShelfFigure(value: dash, label: String(localized: "Done Today")),
+            ShelfFigure(value: dash, label: String(localized: "Day Streak")),
         ]
     }
 

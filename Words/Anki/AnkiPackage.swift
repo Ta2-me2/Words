@@ -47,20 +47,20 @@ nonisolated struct AnkiPackage: Sendable {
         var errorDescription: String? {
             switch self {
             case .newerFormat:
-                "This deck was exported by a recent version of Anki in a compressed format Words cannot read yet."
+                String(localized: "This deck was exported by a recent version of Anki in a compressed format Words cannot read yet.")
             case .olderFormat:
-                "This package was made by a version of Anki Words does not know."
+                String(localized: "This package was made by a version of Anki Words does not know.")
             case .empty:
-                "The package has no notes in it."
+                String(localized: "The package has no notes in it.")
             case .unreadable(let detail):
-                "The package could not be read. \(detail)"
+                String(localized: "The package could not be read. \(detail)")
             }
         }
 
         var recoverySuggestion: String? {
             switch self {
             case .newerFormat:
-                "In Anki, export the deck again with “Support older Anki versions” ticked, and import that file."
+                String(localized: "In Anki, export the deck again with “Support older Anki versions” ticked, and import that file.")
             default:
                 nil
             }
@@ -124,16 +124,16 @@ nonisolated struct AnkiPackage: Sendable {
         } else if archive.contains("collection.anki21b") {
             throw Failure.newerFormat
         } else {
-            throw Failure.unreadable("There is no collection inside it.")
+            throw Failure.unreadable(String(localized: "There is no collection inside it."))
         }
 
         let database = try Database(data: archive.read(databaseName))
-        guard try database.scalarInt("select ver from col") == 11 else { throw Failure.olderFormat }
+        guard try database.scalarInt("select ver from col") == 11 else { throw Failure.olderFormat } // not UI: SQL
 
         noteTypes = try Self.readNoteTypes(database)
         decks = try Self.readDecks(database)
 
-        notes = try database.rows("select id, guid, mid, tags, flds from notes order by id") { row in
+        notes = try database.rows("select id, guid, mid, tags, flds from notes order by id") { row in // not UI: SQL
             Note(
                 id: row.int64(0),
                 guid: row.string(1),
@@ -146,12 +146,12 @@ nonisolated struct AnkiPackage: Sendable {
         // Notes of a type the collection does not describe cannot be shown.
         let known = Set(noteTypes.map(\.id))
         guard notes.contains(where: { known.contains($0.noteTypeID) }) else {
-            throw Failure.unreadable("None of its notes has a note type Words can read.")
+            throw Failure.unreadable(String(localized: "None of its notes has a note type Words can read."))
         }
 
         var deckOfNote: [Int64: Int64] = [:]
         var cardsPerNoteByType: [Int64: Set<Int64>] = [:]
-        try database.each("select c.nid, c.did, c.ord, n.mid from cards c join notes n on n.id = c.nid order by c.nid, c.ord") { row in
+        try database.each("select c.nid, c.did, c.ord, n.mid from cards c join notes n on n.id = c.nid order by c.nid, c.ord") { row in // not UI: SQL
             let note = row.int64(0)
             if deckOfNote[note] == nil { deckOfNote[note] = row.int64(1) }
             cardsPerNoteByType[row.int64(3), default: []].insert(row.int64(2))
@@ -185,7 +185,7 @@ nonisolated struct AnkiPackage: Sendable {
             .sorted { $0.value > $1.value }
             .compactMap { decks[$0.key] }
             .map { $0.components(separatedBy: "::").first ?? $0 }
-            .filter { $0 != "Default" }
+            .filter { $0 != "Default" } // not UI: Anki's own name for its default deck
         return names.first ?? fileName.replacingOccurrences(of: "_", with: " ")
     }
 
@@ -238,9 +238,9 @@ nonisolated struct AnkiPackage: Sendable {
     }
 
     private static func readNoteTypes(_ database: Database) throws -> [NoteType] {
-        guard let json = try database.scalarString("select models from col"),
+        guard let json = try database.scalarString("select models from col"), // not UI: SQL
               let object = try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: [String: Any]]
-        else { throw Failure.unreadable("Its note types are missing.") }
+        else { throw Failure.unreadable(String(localized: "Its note types are missing.")) }
 
         return object.values.compactMap { model in
             guard let idValue = model["id"], let name = model["name"] as? String else { return nil }
@@ -266,7 +266,7 @@ nonisolated struct AnkiPackage: Sendable {
     }
 
     private static func readDecks(_ database: Database) throws -> [Int64: String] {
-        guard let json = try database.scalarString("select decks from col"),
+        guard let json = try database.scalarString("select decks from col"), // not UI: SQL
               let object = try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: [String: Any]]
         else { return [:] }
 
@@ -308,7 +308,7 @@ private nonisolated final class Database {
         url = FileManager.default.temporaryDirectory.appending(path: "words-anki-\(UUID().uuidString).sqlite")
         try data.write(to: url)
         guard sqlite3_open_v2(url.path, &handle, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else {
-            throw AnkiPackage.Failure.unreadable("Its database would not open.")
+            throw AnkiPackage.Failure.unreadable(String(localized: "Its database would not open."))
         }
     }
 

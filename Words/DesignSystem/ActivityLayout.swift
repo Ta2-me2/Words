@@ -56,15 +56,19 @@ nonisolated struct ActivityLayout {
             cell = 8
         }
 
+        // Weeks are grouped by the month they start in, not by its shown
+        // name: two months may be abbreviated alike in some language.
         var labels: [Month] = []
+        var lastMonth: DateComponents?
         for (index, week) in weeks.enumerated() {
             guard let day = week.compactMap({ $0 }).first else { continue }
-            let title = day.date.formatted(.dateTime.month(.abbreviated))
-            if let last = labels.last, last.title == title {
-                labels[labels.count - 1] = Month(id: last.id, title: title, columns: last.columns + 1)
+            let month = calendar.dateComponents([.era, .year, .month], from: day.date)
+            if let last = labels.last, month == lastMonth {
+                labels[labels.count - 1] = Month(id: last.id, title: last.title, columns: last.columns + 1)
             } else {
-                labels.append(Month(id: index, title: title, columns: 1))
+                labels.append(Month(id: index, title: day.date.formatted(.dateTime.month(.abbreviated)), columns: 1))
             }
+            lastMonth = month
         }
         months = labels
     }

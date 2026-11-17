@@ -33,7 +33,7 @@ nonisolated enum APIFormat {
         request.httpMethod = "POST"
         request.timeoutInterval = 60
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
+        request.setValue("text/event-stream", forHTTPHeaderField: "Accept") // not UI: an HTTP header
         return request
     }
 
@@ -125,21 +125,21 @@ nonisolated enum APIFormat {
         let message = fields.message.lowercased()
 
         if status == 401 || status == 403 { return .badKey }
-        if fields.reason == "API_KEY_INVALID" || (status == 400 && message.contains("api key")) { return .badKey }
+        if fields.reason == "API_KEY_INVALID" || (status == 400 && message.contains("api key")) { return .badKey } // not UI: matched against a service's own error message
         if status == 429 || fields.type == "rate_limit_error" || fields.code == "rate_limit_exceeded"
             || fields.statusText == "RESOURCE_EXHAUSTED" { return .rateLimited }
         if status == 404 || fields.type == "not_found_error" || fields.statusText == "NOT_FOUND" {
             return .modelMissing(model)
         }
         if status == 408 { return .timeout }
-        let full = ["context length", "context window", "prompt is too long", "too many tokens",
-                    "exceeds the maximum number of tokens"]
+        let full = ["context length", "context window", "prompt is too long", "too many tokens", // not UI: matched against a service's own error message
+                    "exceeds the maximum number of tokens"] // not UI: matched against a service's own error message
         if fields.code == "context_length_exceeded" || full.contains(where: message.contains) { return .contextFull }
         if (500...599).contains(status) || ["overloaded_error", "api_error"].contains(fields.type)
             || ["UNAVAILABLE", "INTERNAL"].contains(fields.statusText) { return .serverError }
 
         if !fields.message.isEmpty { return .other(fields.message) }
-        if status > 0 { return .other("The service answered with code \(status).") }
-        return .other("The service reported an error.")
+        if status > 0 { return .other(String(localized: "The service answered with code \(status).")) }
+        return .other(String(localized: "The service reported an error."))
     }
 }

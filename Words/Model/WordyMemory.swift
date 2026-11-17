@@ -72,7 +72,7 @@ nonisolated struct WordyMemory: Codable, Sendable {
         guard format <= Self.currentFormat else {
             throw DecodingError.dataCorruptedError(
                 forKey: .format, in: container,
-                debugDescription: "This memory was written by a newer version of Words (memory format \(format))."
+                debugDescription: "This memory was written by a newer version of Words (memory format \(format))." // not UI: a decoding error's debug description, not shown
             )
         }
         self.format = Self.currentFormat

@@ -15,9 +15,9 @@ nonisolated enum ModelDownloadError: Error, Equatable, LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .badListing: "Hugging Face did not list the model’s files."
-        case .badResponse(let code): "Hugging Face answered with an error (\(code))."
-        case .wrongSize(let path): "\(path) did not arrive in the size it should have."
+        case .badListing: String(localized: "Hugging Face did not list the model’s files.")
+        case .badResponse(let code): String(localized: "Hugging Face answered with an error (\(code)).")
+        case .wrongSize(let path): String(localized: "\(path) did not arrive in the size it should have.")
         }
     }
 }
@@ -184,7 +184,7 @@ nonisolated struct ModelDownloader: Sendable {
             var restart = false
             if offset < file.size {
                 var request = URLRequest(url: try resolveURL(model, file.path))
-                if offset > 0 { request.setValue("bytes=\(offset)-", forHTTPHeaderField: "Range") }
+                if offset > 0 { request.setValue("bytes=\(offset)-", forHTTPHeaderField: "Range") } // not UI: an HTTP header
 
                 var handle: FileHandle?
                 do {

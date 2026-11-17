@@ -64,7 +64,7 @@ final class Recorder: NSObject, AVAudioRecorderDelegate {
             recorder.isMeteringEnabled = true
             guard recorder.record() else {
                 try? FileManager.default.removeItem(at: url)
-                startFailure = "The microphone could not be started. Another app may be using it."
+                startFailure = String(localized: "The microphone could not be started. Another app may be using it.")
                 return false
             }
 
@@ -76,7 +76,7 @@ final class Recorder: NSObject, AVAudioRecorderDelegate {
             startMetering()
             return true
         } catch {
-            startFailure = "The recording could not be started: \(error.localizedDescription)"
+            startFailure = String(localized: "The recording could not be started: \(error.localizedDescription)")
             return false
         }
     }

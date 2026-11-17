@@ -22,10 +22,10 @@ nonisolated enum ReviewGrade: String, Codable, CaseIterable, Identifiable, Senda
 
     var title: String {
         switch self {
-        case .again: "Again"
-        case .hard: "Hard"
-        case .good: "Good"
-        case .easy: "Easy"
+        case .again: String(localized: "Again")
+        case .hard: String(localized: "Hard")
+        case .good: String(localized: "Good")
+        case .easy: String(localized: "Easy")
         }
     }
 

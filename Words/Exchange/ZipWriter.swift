@@ -35,11 +35,9 @@ nonisolated final class ZipWriter {
         var errorDescription: String? {
             switch self {
             case .tooManyFiles(let count):
-                "This export holds \(count) files, and a package can hold at most 65,534. "
-                + "Export fewer decks at a time, or leave out recordings or photographs."
+                String(localized: "This export holds \(count) files, and a package can hold at most 65,534. Export fewer decks at a time, or leave out recordings or photographs.")
             case .tooLarge:
-                "This export is larger than 4 GB, the most a package can hold. "
-                + "Export fewer decks at a time, or leave out recordings or photographs."
+                String(localized: "This export is larger than 4 GB, the most a package can hold. Export fewer decks at a time, or leave out recordings or photographs.")
             }
         }
     }

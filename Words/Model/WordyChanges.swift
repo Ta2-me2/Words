@@ -528,12 +528,12 @@ nonisolated enum WordyChanges {
                     result.keptEdited.append(name)
                 }
             }
-            put(\.dailyNewLimit, "New words a day")
-            put(\.weekdayNewLimit, "New words on weekdays")
-            put(\.weekendNewLimit, "New words on weekends")
-            put(\.dailyReviewLimit, "Reviews a day")
-            put(\.studyDirection, "Direction")
-            put(\.desiredRetention, "Retention")
+            put(\.dailyNewLimit, String(localized: "New words a day"))
+            put(\.weekdayNewLimit, String(localized: "New words on weekdays"))
+            put(\.weekendNewLimit, String(localized: "New words on weekends"))
+            put(\.dailyReviewLimit, String(localized: "Reviews a day"))
+            put(\.studyDirection, String(localized: "Direction"))
+            put(\.desiredRetention, String(localized: "Retention"))
 
             if restored {
                 next.profiles[index].studySettings = current

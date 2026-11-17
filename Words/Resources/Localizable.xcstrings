@@ -3,6 +3,34 @@
   "strings" : {
     "" : {},
     " " : {},
+    "—" : {},
+    "· %@" : {},
+    "···" : {},
+    "“%@”" : {},
+    "“%@” is not a valid value for “%@”." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "“%1$@” is not a valid value for “%2$@”."
+          }
+        }
+      }
+    },
+    "“%@” is the one to catch." : {},
+    "“%@” isn’t offered: a deck needs at least %lld words to be played." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "“%1$@” isn’t offered: a deck needs at least %2$lld words to be played."
+          }
+        }
+      }
+    },
+    "“%@” needs a value." : {},
+    "**Higher** — words come back sooner: less forgetting, more reviews each day." : {},
+    "**Lower** — fewer reviews, more forgetting." : {},
     "%@" : {},
     "%@  %@" : {
       "localizations" : {
@@ -10,106 +38,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@  %2$@"
-          }
-        }
-      }
-    },
-    "%@ (%lld)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ (%2$lld)"
-          }
-        }
-      }
-    },
-    "%@ / %@ tokens used" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ / %2$@ tokens used"
-          }
-        }
-      }
-    },
-    "%@ Couldn’t Open" : {},
-    "%@ and %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ and %2$@"
-          }
-        }
-      }
-    },
-    "%@ is downloaded from Hugging Face. %@ is made by %@ and provided under the %@; by installing it you agree to them." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ is downloaded from Hugging Face. %2$@ is made by %3$@ and provided under the %4$@; by installing it you agree to them."
-          }
-        }
-      }
-    },
-    "%@ is no longer supported" : {},
-    "%@ is writing another one." : {},
-    "%@ is writing — click to stop" : {},
-    "%@ isn’t installed" : {},
-    "%@ isn’t set up" : {},
-    "%@ it is." : {},
-    "%@ of %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ of %2$@"
-          }
-        }
-      }
-    },
-    "%@ writes an example and its translation for the %lld words here that have none" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ writes an example and its translation for the %#@count@ none"
-          },
-          "substitutions" : {
-            "count" : {
-              "argNum" : 2,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg word here that has"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg words here that have"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%@ writes an example sentence and its translation (⌘G). It can make mistakes." : {},
-    "%@ writes an example sentence using “%@”, and its translation." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ writes an example sentence using “%2$@”, and its translation."
           }
         }
       }
@@ -169,6 +97,153 @@
     },
     "%@ · P for the word, ⇧P for the example" : {},
     "%@ · P to hear it" : {},
+    "%@ (%lld)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ (%2$lld)"
+          }
+        }
+      }
+    },
+    "%@ / %@ tokens used" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ / %2$@ tokens used"
+          }
+        }
+      }
+    },
+    "%@ and %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ and %2$@"
+          }
+        }
+      }
+    },
+    "%@ can’t be reached: this Mac is offline. Check the connection and ask again." : {},
+    "%@ can’t help with that one. Try asking about the card another way." : {},
+    "%@ could not be read" : {},
+    "%@ Couldn’t Open" : {},
+    "%@ did not arrive in the size it should have." : {},
+    "%@ didn’t accept its key. Check it in Settings." : {},
+    "%@ didn’t accept the key. Check it and try again." : {},
+    "%@ doesn’t support the language of this question yet. Try asking in English or %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ doesn’t support the language of this question yet. Try asking in English or %2$@."
+          }
+        }
+      }
+    },
+    "%@ GB" : {},
+    "%@ has nothing called “%@”. Check the address and the model name." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ has nothing called “%2$@”. Check the address and the model name."
+          }
+        }
+      }
+    },
+    "%@ is downloaded from Hugging Face. %@ is made by %@ and provided under the %@; by installing it you agree to them." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is downloaded from Hugging Face. %2$@ is made by %3$@ and provided under the %4$@; by installing it you agree to them."
+          }
+        }
+      }
+    },
+    "%@ is having trouble on its side. Try again in a minute." : {},
+    "%@ is having trouble on its side. Try again later." : {},
+    "%@ is no longer supported" : {},
+    "%@ is no longer supported. Choose a new model in Settings, or Apple Intelligence." : {},
+    "%@ is not readable" : {},
+    "%@ is writing — click to stop" : {},
+    "%@ is writing another one." : {},
+    "%@ isn’t installed" : {},
+    "%@ isn’t installed. Install it in Settings, or choose Apple Intelligence there." : {},
+    "%@ isn’t set up" : {},
+    "%@ isn’t set up yet. Add its address, key and model in Settings, or choose another AI there." : {},
+    "%@ it is." : {},
+    "%@ Needs a Mac with %lld GB of memory." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ Needs a Mac with %2$lld GB of memory."
+          }
+        }
+      }
+    },
+    "%@ of %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@"
+          }
+        }
+      }
+    },
+    "%@ says there are too many requests, or the quota is used up. Try again in a moment." : {},
+    "%@ took too long to answer." : {},
+    "%@ wouldn’t take the test question." : {},
+    "%@ writes an example and its translation for the %lld words here that have none" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ writes an example and its translation for the %#@count@ none"
+          },
+          "substitutions" : {
+            "count" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg word here that has"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg words here that have"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%@ writes an example sentence and its translation (⌘G). It can make mistakes." : {},
+    "%@ writes an example sentence using “%@”, and its translation." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ writes an example sentence using “%2$@”, and its translation."
+          }
+        }
+      }
+    },
+    "%@ y" : {},
     "%@, %@" : {
       "localizations" : {
         "en" : {
@@ -223,16 +298,6 @@
         }
       }
     },
-    "%lld %@ words for your level. Nothing is added until you say so." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld %2$@ words for your level. Nothing is added until you say so."
-          }
-        }
-      }
-    },
     "%lld %@ · %lld%%" : {
       "localizations" : {
         "en" : {
@@ -243,21 +308,31 @@
         }
       }
     },
-    "%lld Words to Fill In" : {
+    "%lld %@ words" : {
       "localizations" : {
         "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld Word to Fill In"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld Words to Fill In"
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld %2$@ %#@words@"
+          },
+          "substitutions" : {
+            "words" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "word"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "words"
+                    }
+                  }
                 }
               }
             }
@@ -265,8 +340,50 @@
         }
       }
     },
+    "%lld %@ words for your level. Nothing is added until you say so." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld %2$@ words for your level. Nothing is added until you say so."
+          }
+        }
+      }
+    },
     "%lld already here" : {},
     "%lld answers" : {},
+    "%lld cards · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@count@ · %2$@"
+          },
+          "substitutions" : {
+            "count" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg card"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg cards"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld cards practised. Nothing was rescheduled." : {
       "localizations" : {
         "en" : {
@@ -321,31 +438,21 @@
         }
       }
     },
-    "%lld cards · %@" : {
+    "%lld changes" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%#@count@ · %2$@"
-          },
-          "substitutions" : {
-            "count" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg card"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg cards"
-                    }
-                  }
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld change"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld changes"
                 }
               }
             }
@@ -375,6 +482,7 @@
         }
       }
     },
+    "%lld d" : {},
     "%lld days" : {
       "localizations" : {
         "en" : {
@@ -430,6 +538,28 @@
       }
     },
     "%lld due" : {},
+    "%lld examples" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld example"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld examples"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld files" : {
       "localizations" : {
         "en" : {
@@ -497,8 +627,10 @@
         }
       }
     },
+    "%lld h" : {},
     "%lld held back by your daily limit first, then words due in the coming days" : {},
     "%lld in a row" : {},
+    "%lld in a row. Keep going." : {},
     "%lld incomplete" : {},
     "%lld lines skipped" : {
       "localizations" : {
@@ -522,6 +654,7 @@
         }
       }
     },
+    "%lld m" : {},
     "%lld marks" : {
       "localizations" : {
         "en" : {
@@ -546,6 +679,8 @@
     },
     "%lld matched" : {},
     "%lld min" : {},
+    "%lld minutes" : {},
+    "%lld mo" : {},
     "%lld new" : {},
     "%lld new words" : {
       "localizations" : {
@@ -613,6 +748,38 @@
         }
       }
     },
+    "%lld new words in “%@”" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@count@ in “%2$@”"
+          },
+          "substitutions" : {
+            "count" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg new word"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg new words"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld not found" : {},
     "%lld not started yet" : {},
     "%lld notes · note type “%@”" : {
@@ -660,6 +827,102 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld phrases"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld phrases at %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@phrases@ at %2$@."
+          },
+          "substitutions" : {
+            "phrases" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg phrase"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg phrases"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld phrases at %@. %lld will come round again soon." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@phrases@ at %2$@. %3$lld will come round again soon."
+          },
+          "substitutions" : {
+            "phrases" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg phrase"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg phrases"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld phrases at %@. A clean sitting." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@phrases@ at %2$@. A clean sitting."
+          },
+          "substitutions" : {
+            "phrases" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg phrase"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg phrases"
+                    }
+                  }
                 }
               }
             }
@@ -798,6 +1061,38 @@
         }
       }
     },
+    "%lld Subdecks: %@%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@subdecks@: %2$@%3$@"
+          },
+          "substitutions" : {
+            "subdecks" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Subdeck"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Subdecks"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld to go over" : {},
     "%lld were already in your library." : {
       "localizations" : {
@@ -837,104 +1132,6 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld words"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld words added to “%@”." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%#@count@ added to “%2$@”."
-          },
-          "substitutions" : {
-            "count" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg word"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg words"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld words ready" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld word ready"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld words ready"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld words to catch next time" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld word to catch next time"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld words to catch next time"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld words you already had gained an example or a recording; what you had studied is untouched." : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld word you already had gained an example or a recording; what you had studied is untouched."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld words you already had gained an example or a recording; what you had studied is untouched."
                 }
               }
             }
@@ -1038,7 +1235,129 @@
         }
       }
     },
+    "%lld words added to “%@”." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@count@ added to “%2$@”."
+          },
+          "substitutions" : {
+            "count" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg word"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg words"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld words ready" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld word ready"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld words ready"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld words to catch next time" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld word to catch next time"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld words to catch next time"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld words to catch. They will come round again." : {},
+    "%lld Words to Fill In" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Word to Fill In"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Words to Fill In"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld words you already had gained an example or a recording; what you had studied is untouched." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld word you already had gained an example or a recording; what you had studied is untouched."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld words you already had gained an example or a recording; what you had studied is untouched."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld would be replaced" : {},
+    "%lld y" : {},
     "%lld%% used (%lld%% left)" : {
       "localizations" : {
         "en" : {
@@ -1049,41 +1368,48 @@
         }
       }
     },
-    "**Higher** — words come back sooner: less forgetting, more reviews each day." : {},
-    "**Lower** — fewer reviews, more forgetting." : {},
+    "<1 m" : {},
+    "🏳️" : {},
     "1 – 4 to answer" : {},
-    "1 – 4 to answer · P to hear it" : {},
     "1 – 4 to answer · nothing is rescheduled" : {},
+    "1 – 4 to answer · P to hear it" : {},
+    "30 minutes or more" : {},
     "90% suits most people. A change applies from each word's next answer." : {},
     "A .wordspack file from another copy of Words" : {},
-    "A First Deck from Wordy" : {},
-    "A Letter" : {},
-    "A List" : {},
-    "A Word" : {},
     "A conversation with Wordy could not be saved." : {},
     "A day, last month" : {},
     "A deck inside “%@”, studied on its own or together with it." : {},
     "A deck studied on its own gets its own allowance of new words, so working through one shelf does not use up another's day." : {},
     "A deck with subdecks stays at the top. Decks go two levels deep." : {},
+    "A dot for every letter. Which word it is, is yours to hear." : {},
+    "A downhill race. Steer through the gate that holds the right answer." : {},
     "A few languages say it that way. Which is yours?" : {},
     "A file couldn’t be added" : {},
+    "A First Deck from Wordy" : {},
+    "A game needs at least %lld words, and there are fewer." : {},
     "A language being studied cannot be deleted. Delete the language profile first." : {},
     "A language the app does not know. It works like any other, without the gender help." : {},
+    "A Letter" : {},
+    "A List" : {},
     "A memory file that could not be read was set aside as %@." : {},
     "A new language" : {},
     "A package from the browser didn’t open: %@" : {},
     "A photograph" : {},
+    "A sentence.;What it means.\nAnother sentence." : {},
     "A shelf inside %@. Words can be studied one deck at a time." : {},
     "A shelf inside this language. Words can be studied one deck at a time." : {},
+    "A Word" : {},
     "A word the language already has is never replaced. Where it has no example or no recording yet, the one in this package fills the gap — its meaning, its schedule and everything you have studied stay exactly as they are." : {},
+    "A Words package is a .wordspack file, written by Words ▸ Export." : {},
     "A1, Chapter 3, Irregular…" : {},
-    "AI Companion" : {},
-    "AI Prompt…" : {},
+    "about %@" : {},
     "About what the schedule aims for, which is what it is meant to do." : {},
     "About words remembered" : {},
     "Above what the schedule aims for — you are remembering more than it plans for. Asking for a lower share would stretch the intervals and save you reviews." : {},
     "Accurate" : {},
     "Activity" : {},
+    "acts" : {},
+    "Acts for you. Wordy can add words, fill in examples and change study settings, after you approve." : {},
     "Add" : {},
     "Add %lld Recordings" : {
       "localizations" : {
@@ -1129,19 +1455,11 @@
         }
       }
     },
-    "Add Language" : {},
-    "Add Language…" : {},
-    "Add Photo…" : {},
-    "Add Recordings" : {},
-    "Add Recordings…" : {},
-    "Add Word" : {},
-    "Add Words" : {},
-    "Add Words…" : {},
-    "Add a Language" : {},
-    "Add a Word" : {},
     "Add a fact…" : {},
+    "Add a Language" : {},
     "Add a language the app does not know" : {},
     "Add a subdeck — A1, A2…" : {},
+    "Add a Word" : {},
     "Add a word in %@ and what it means in %@." : {
       "localizations" : {
         "en" : {
@@ -1153,37 +1471,23 @@
       }
     },
     "Add its address, key and model in Settings, or choose another AI there." : {},
+    "Add Language" : {},
+    "Add Language…" : {},
     "Add one to begin" : {},
+    "Add Photo…" : {},
+    "Add Recordings" : {},
+    "Add Recordings…" : {},
     "Add the language you are learning, and the language you want its words explained in." : {},
     "Add this answer to the card’s note" : {},
+    "Add Word" : {},
     "Add words" : {},
+    "Add Words" : {},
     "Add words and review them. Every answer is kept, and this screen is built from them." : {},
     "Add words here, or move some in from the rest of the language." : {},
+    "Add Words…" : {},
     "Add your first words" : {},
     "Added" : {},
     "Added %lld" : {},
-    "Added %lld Words" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Added %lld Word"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Added %lld Words"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "Added %lld recordings" : {
       "localizations" : {
         "en" : {
@@ -1250,6 +1554,28 @@
         }
       }
     },
+    "Added %lld Words" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Added %lld Word"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Added %lld Words"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Added %lld words to %@." : {
       "localizations" : {
         "en" : {
@@ -1304,38 +1630,44 @@
         }
       }
     },
-    "Added Just Now" : {},
     "Added by you" : {},
+    "Added Just Now" : {},
     "Added to the note" : {},
     "Adding…" : {},
     "Address" : {},
+    "Advanced" : {},
+    "Again" : {},
+    "AI Companion" : {},
+    "AI Prompt…" : {},
     "Aimed for" : {},
     "All" : {},
     "All Languages" : {},
+    "All time" : {},
+    "All Words" : {},
     "Already here" : {},
+    "Already in your library" : {},
     "An association of your own" : {},
     "An imported recording — click to play" : {},
+    "and %lld more" : {},
     "And the meanings?" : {},
     "Anki Fields" : {},
     "Answer" : {},
+    "Answer with %@" : {},
     "Answered right" : {},
     "Answers" : {},
     "Answers given" : {},
     "Appearance" : {},
     "Apple Intelligence is getting ready" : {},
+    "Apple Intelligence is still getting ready on this Mac. Try again in a few minutes." : {},
     "Apple Intelligence is turned off" : {},
+    "Apple Intelligence is turned off. Turn it on in System Settings, or install a companion in Settings." : {},
+    "Applied" : {},
     "Apply" : {},
     "Apply %lld" : {},
     "Arrow" : {},
+    "Article" : {},
+    "as usual" : {},
     "Ask" : {},
-    "Ask About This Card" : {},
-    "Ask About This Phrase" : {},
-    "Ask About This Sitting" : {},
-    "Ask Wordy" : {},
-    "Ask Wordy anything" : {},
-    "Ask Wordy for Phrases…" : {},
-    "Ask Wordy for Sentences…" : {},
-    "Ask Wordy…" : {},
     "Ask about this %@" : {},
     "Ask about this %@ · %@, which can make mistakes" : {
       "localizations" : {
@@ -1347,7 +1679,17 @@
         }
       }
     },
+    "Ask About This Card" : {},
+    "Ask About This Phrase" : {},
+    "Ask About This Sitting" : {},
     "Ask anything" : {},
+    "Ask me about any card while you study." : {},
+    "Ask whoever sent it for another copy — a file that was cut short while it was being copied reads like this." : {},
+    "Ask Wordy" : {},
+    "Ask Wordy anything" : {},
+    "Ask Wordy for Phrases…" : {},
+    "Ask Wordy for Sentences…" : {},
+    "Ask Wordy…" : {},
     "At %lld%%, about %lld in 100 will have slipped by then — those simply get learned again." : {
       "localizations" : {
         "en" : {
@@ -1362,40 +1704,50 @@
     "Available to Install" : {},
     "Back to Games" : {},
     "Back to the games" : {},
+    "Balanced." : {},
     "Basic" : {},
+    "Beginner" : {},
     "Being learned · next %@" : {},
     "Below what the schedule aims for: words are coming back round before you can recall them. Asking for a higher share in this language's settings shortens every interval." : {},
     "Best available" : {},
     "Best run" : {},
+    "Break down the example" : {},
+    "Break down the grammar" : {},
     "Browser" : {},
     "Built into macOS. Nothing to download. Russian is not among its languages yet." : {},
     "By how long the word waited" : {},
+    "Can’t reach %@. Check the address and the connection." : {},
     "Cancel" : {},
     "Cards" : {},
+    "Cards, card pictures, chats and Wordy’s memory will be sent to %@." : {},
     "Change the drawing" : {},
+    "Changes" : {},
+    "Chat" : {},
     "Chats" : {},
     "Check" : {},
     "Check Connection" : {},
     "Choose" : {},
     "Choose %@" : {},
-    "Choose AI…" : {},
-    "Choose Another Deck…" : {},
-    "Choose Another Package…" : {},
-    "Choose Deck…" : {},
-    "Choose File…" : {},
-    "Choose Package…" : {},
     "Choose a new model in Settings, or Apple Intelligence there." : {},
     "Choose a photo" : {},
     "Choose a photo — or drop one anywhere on the card" : {},
+    "Choose AI…" : {},
     "Choose an AI first, and Wordy can write your first deck" : {},
     "Choose an AI for Wordy" : {},
     "Choose an AI in Settings first." : {},
     "Choose an icon" : {},
+    "Choose Another Deck…" : {},
+    "Choose Another Package…" : {},
     "Choose another photo" : {},
+    "Choose Deck…" : {},
+    "Choose File…" : {},
     "Choose from a list" : {},
+    "Choose Package…" : {},
     "Choose the language of the translations" : {},
     "Choose the level and ask." : {},
     "Choose the recordings, or the folder they are in." : {},
+    "Choose which field holds the meaning." : {},
+    "Choose which field holds the word." : {},
     "Choose…" : {},
     "Chosen words with no example yet" : {},
     "Clear" : {},
@@ -1404,6 +1756,7 @@
     "Close Chat" : {},
     "Come back" : {},
     "Coming Up" : {},
+    "Common" : {},
     "Compact" : {},
     "Connect Browser" : {},
     "Connect Browser…" : {},
@@ -1432,9 +1785,12 @@
     "Dark" : {},
     "Day" : {},
     "Day streak" : {},
+    "Day Streak" : {},
     "Deck" : {},
+    "Deck’s Recordings" : {},
     "Decks" : {},
     "Delete" : {},
+    "Delete “%@”?" : {},
     "Delete %@" : {},
     "Delete %lld" : {},
     "Delete %lld Words" : {
@@ -1459,6 +1815,7 @@
         }
       }
     },
+    "Delete %lld words?" : {},
     "Delete Chat" : {},
     "Delete Deck" : {},
     "Delete Deck and %lld Words" : {
@@ -1512,28 +1869,44 @@
     "Delete this chat?" : {},
     "Delete this language?" : {},
     "Delete this word" : {},
-    "Delete “%@”?" : {},
-    "Deleted words cannot be brought back; your review history is kept either way." : {},
     "Delete…" : {},
+    "Deleted words cannot be brought back; your review history is kept either way." : {},
     "Deleting one forgets how it was going, too." : {},
+    "Dictation" : {},
     "Dictation Finished" : {},
+    "Dictation progress could not be saved." : {},
+    "Direction" : {},
+    "Direction: %@ → %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Direction: %1$@ → %2$@"
+          }
+        }
+      }
+    },
     "Discard" : {},
     "Disconnect" : {},
     "Dismiss" : {},
+    "Don’t Import" : {},
     "Don't make this subdeck" : {},
-    "Done" : {},
-    "Done today" : {},
     "Don’t Quit" : {},
     "Don’t show this step again" : {},
+    "Done" : {},
+    "Done today" : {},
+    "Done Today" : {},
+    "Draw an association" : {},
     "Draw an Association" : {},
     "Draw an Association…" : {},
-    "Draw an association" : {},
     "Draw what it reminds you of" : {},
     "Drawing" : {},
     "Drawings" : {},
     "Drop a .%@ file here, or choose one. You will see every language and word inside it, and how its cards come out, before anything is added." : {},
     "Drop an .apkg file here, or choose one. You will see how its cards come out in Words, and decide where each part goes, before anything is added." : {},
     "Drop audio files or a folder here" : {},
+    "Due" : {},
+    "Easy" : {},
     "Easy on a word never seen before means “I knew this already”, and the word is set aside for a month rather than days. This is the row that says whether that holds." : {},
     "Edit" : {},
     "Edit %@…" : {},
@@ -1541,21 +1914,24 @@
     "Edit Deck…" : {},
     "Edit Language…" : {},
     "Edit Subdeck…" : {},
-    "Edit Word…" : {},
     "Edit this word" : {},
+    "Edit Word…" : {},
     "Edit…" : {},
+    "Elementary" : {},
     "Emoji" : {},
     "Emoji & Symbols…" : {},
     "Empty" : {},
     "Empty in this note" : {},
-    "End Session" : {},
     "End of the recording" : {},
+    "End Session" : {},
+    "Endless · %@" : {},
     "Endless Practice" : {},
     "Endless Practice · Words I've Seen" : {},
     "Enhanced" : {},
     "Erase a mark" : {},
     "Esc to answer with the keyboard" : {},
     "Every language is being left out — nothing would be added." : {},
+    "every language, deck and word, as JSON" : {},
     "Every word" : {},
     "Every word has been started" : {},
     "Every word here already has an example." : {},
@@ -1564,13 +1940,23 @@
     "Every word in this language already has an example." : {},
     "Every word in this package is already in your library, with nothing left to fill in." : {},
     "Every word you chose already has an example." : {},
+    "Every word. Nicely heard." : {},
+    "Everything after the meaning is optional. A transcription is found by its brackets, so it never needs an empty column." : {},
     "Everything in this language is up to date." : {},
     "Everything you ask goes to %@, under its terms. The key stays in your Keychain, not in a file." : {},
+    "example" : {},
     "Example" : {},
+    "Example Audio" : {},
+    "Example Translation" : {},
+    "Examples for words you have" : {},
     "Explain My Mistakes" : {},
+    "Explain this phrase" : {},
+    "Explain this word" : {},
     "Export" : {},
     "Export…" : {},
     "Fact" : {},
+    "Fast" : {},
+    "Feminine" : {},
     "File" : {},
     "Files" : {},
     "Files are matched to words by their name — “Mutter.m4a” to Mutter." : {},
@@ -1619,7 +2005,10 @@
         }
       }
     },
+    "Films & series" : {},
     "Finished" : {},
+    "First letters" : {},
+    "First Words" : {},
     "Flag" : {},
     "Flag %@" : {},
     "Follow %@’s limit" : {},
@@ -1630,53 +2019,80 @@
     "Forget everything Wordy remembers about you?" : {},
     "Forget everything…" : {},
     "Forget this" : {},
+    "forgotten %lld×" : {},
+    "Free %@" : {},
     "Freeze Today" : {},
-    "From Anki" : {},
-    "From Words" : {},
     "From a chat · %@" : {},
     "From an earlier version" : {},
+    "From Anki" : {},
     "From the introduction" : {},
+    "From Words" : {},
+    "frozen" : {},
     "Frozen today — the streak is kept." : {},
     "Games" : {},
+    "gender" : {},
     "Gender" : {},
     "Gender: %@" : {},
     "General" : {},
     "Germany, Verbs, Kitchen…" : {},
-    "Getting Started" : {},
     "Getting ready…" : {},
+    "Getting Started" : {},
+    "Give away" : {},
+    "Give me a hint" : {},
+    "Give me another example" : {},
     "Give Words access to the microphone in Privacy & Security to record a word in your own voice." : {},
     "Give Words access to the microphone in System Settings, under Privacy & Security, to record in your own voice." : {},
-    "Give away" : {},
     "Go back to the prompt the app writes for this language" : {},
     "Goes to" : {},
+    "Good" : {},
+    "Hard" : {},
     "Hard to Remember" : {},
     "Has a drawing" : {},
     "Has a photo" : {},
+    "Hear “%@”" : {},
+    "Hear a phrase and type it back. Only its first letters are given." : {},
+    "Hear how the Mac says it" : {},
     "Hear It" : {},
     "Hear It Again" : {},
-    "Hear how the Mac says it" : {},
     "Hear it again (⌘R)" : {},
     "Hear it in the system voice (P)" : {},
     "Hear it once more before you move on" : {},
     "Hear it read slowly (⌘L)" : {},
     "Hear the example" : {},
     "Hear the example (⇧P)" : {},
-    "Hear “%@”" : {},
     "Heard %lld times" : {},
+    "Heavy" : {},
     "Hello." : {},
+    "Help me remember it" : {},
     "Here is a card." : {},
+    "Here is what I'd change. Look it over and press Apply." : {},
     "Hide" : {},
     "Hide Meaning" : {},
     "Hide Wordy" : {},
     "Hint" : {},
     "Home" : {},
+    "Home will show you the first steps." : {},
     "How It Goes" : {},
     "How It Will Look" : {},
     "How many of your words you want to still know when they come up again." : {},
     "How many phrases never heard before to start in a day." : {},
     "How many unseen words a day may be started. It keeps a long list of new words from becoming a wall of reviews tomorrow." : {},
-    "I Want More…" : {},
+    "How many words there are, and nothing else." : {},
+    "Hugging Face answered with an error (%lld)." : {},
+    "Hugging Face did not list the model’s files." : {},
+    "I can't change the field “%@”. I can change the word, gender, pronunciation, example, its translation and the note." : {},
+    "I can't change when cards come back. To start a word over, use Forget in Library." : {},
+    "I can't change your review history." : {},
+    "I can't delete decks. Right-click the deck in the sidebar and choose Delete." : {},
+    "I can't delete words. To delete one, select it in Library and press Delete." : {},
+    "I can't find a deck called “%@”." : {},
+    "I can't find that language in your library." : {},
+    "I can't find the word “%@” in this language." : {},
+    "I don't have a tool called “%@”." : {},
     "I don’t know that one." : {},
+    "I Know This Word" : {},
+    "I Want More…" : {},
+    "I’m ready when you are." : {},
     "Icon" : {},
     "If you quit now, what you did since the last save is lost." : {},
     "Import" : {},
@@ -1702,9 +2118,10 @@
         }
       }
     },
+    "Import an Anki Deck" : {},
     "Import Another Deck…" : {},
     "Import Words…" : {},
-    "Import an Anki Deck" : {},
+    "Imported" : {},
     "Imported %lld Words" : {
       "localizations" : {
         "en" : {
@@ -1728,8 +2145,12 @@
       }
     },
     "Importing…" : {},
+    "in %@" : {},
+    "In Anki, export the deck again with “Support older Anki versions” ticked, and import that file." : {},
+    "In random order" : {},
     "In random order, a day's new words are drawn from anywhere in the language or deck — the same ones all day, different ones tomorrow." : {},
     "In review" : {},
+    "In the order added" : {},
     "In the Sidebar" : {},
     "In your library: **%@** — %@ · %@" : {
       "localizations" : {
@@ -1745,9 +2166,10 @@
     "Install" : {},
     "Install %@?" : {},
     "Install it in Settings, or choose Apple Intelligence there." : {},
-    "Installed: %@." : {},
     "Install…" : {},
+    "Installed: %@." : {},
     "Instructions that make an AI write a list in this format" : {},
+    "Intermediate" : {},
     "Interval %@ · next %@" : {
       "localizations" : {
         "en" : {
@@ -1771,9 +2193,82 @@
     "Into" : {},
     "Introduce Yourself…" : {},
     "It carries its owner's schedule: the words will arrive part-learned." : {},
+    "It could not be read." : {},
     "It frees %@. It is no longer offered, so it can’t be installed again here." : {},
     "It frees %@. You can install it again at any time." : {},
     "It has no words in it." : {},
+    "It holds %lld words in %lld languages, and %lld media files." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It holds %#@words@ in %#@languages@, and %#@files@."
+          },
+          "substitutions" : {
+            "words" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg word"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg words"
+                    }
+                  }
+                }
+              }
+            },
+            "languages" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg language"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg languages"
+                    }
+                  }
+                }
+              }
+            },
+            "files" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg media file"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg media files"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "It holds %lld words, with %@." : {
       "localizations" : {
         "en" : {
@@ -1828,7 +2323,11 @@
         }
       }
     },
+    "It is not a list of words to remove." : {},
     "It is not being studied, so nothing goes with it." : {},
+    "It took too long. Try again." : {},
+    "it was cancelled" : {},
+    "It was written by a newer version of the bridge." : {},
     "It wasn’t deleted: it’s in the Words folder as “%@”%@. This is a new, empty library." : {
       "localizations" : {
         "en" : {
@@ -1883,12 +2382,18 @@
         }
       }
     },
+    "Its database would not open." : {},
+    "Its history and files are deleted too. This cannot be undone." : {},
+    "Its intervals and due dates are lost; the history of answers is kept. This cannot be undone." : {},
+    "Its list of words is not in the shape Words expects." : {},
     "Its model is still being prepared on this Mac. Try again in a few minutes." : {},
+    "Its note types are missing." : {},
     "Its text is in an encoding this app does not recognise." : {},
+    "Just for fun" : {},
     "Just for today. Your settings stay as they are." : {},
-    "Keep Words Without a Deck" : {},
-    "Keep Words in “%@”" : {},
     "Keep the streak through a day without studying. Two a week." : {},
+    "Keep Words in “%@”" : {},
+    "Keep Words Without a Deck" : {},
     "Kept, of those that returned" : {},
     "Key" : {},
     "Kind" : {},
@@ -1898,15 +2403,22 @@
     "Language name" : {},
     "Languages no longer in your library" : {},
     "Last 30 days" : {},
+    "Last month" : {},
+    "Last week" : {},
+    "Last year" : {},
     "Later today" : {},
     "Learning" : {},
     "Leave empty for no limit. A limit does not make reviews go away: whatever it holds back waits until tomorrow." : {},
     "Leave it out" : {},
+    "Left Today" : {},
     "Less" : {},
+    "let me type it again" : {},
     "Let Wordy remember what you tell him" : {},
-    "Lets Words EX see the words you know and add the ones from a series to your decks. Words does not have to be open." : {},
+    "Let’s get you set up." : {},
     "Let’s go" : {},
+    "Lets Words EX see the words you know and add the ones from a series to your decks. Words does not have to be open." : {},
     "Level" : {},
+    "Levels Cleared" : {},
     "Library" : {},
     "Library Unavailable" : {},
     "Light" : {},
@@ -1915,15 +2427,23 @@
     "Listen to the example" : {},
     "Listen to this recording" : {},
     "Listen, then type what you hear" : {},
-    "Make Sentences" : {},
+    "macOS has no voice for %@ to slow down." : {},
+    "macOS has no voice for %@. Record the word, or write how it sounds under it." : {},
+    "macOS has no voice for %@. Words are heard from your own recordings; write how one sounds under it and the card will show that instead." : {},
     "Make a deck in this language" : {},
     "Make my own" : {},
+    "Make Sentences" : {},
     "Make this answer the card’s example" : {},
     "Marker" : {},
+    "Masculine" : {},
+    "meaning" : {},
     "Meaning" : {},
+    "Meaning → Word" : {},
     "Meanings in" : {},
     "Medium" : {},
     "Mine isn’t here…" : {},
+    "missed" : {},
+    "Mixed" : {},
     "Model" : {},
     "Model: %@ · %@" : {
       "localizations" : {
@@ -1937,51 +2457,113 @@
     },
     "Models you install run entirely on this Mac. Nothing you ask them leaves it." : {},
     "More" : {},
+    "More from %@ Today" : {},
     "More Voices" : {},
     "More Voices in System Settings…" : {},
-    "More from %@ Today" : {},
     "Move to Deck" : {},
+    "moving to Berlin" : {},
     "My progress" : {},
     "Name" : {},
     "Name it and give it a flag. Everything else works the same." : {},
+    "Needs %@" : {},
+    "Needs %@ free to download. %@ is free now." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Needs %1$@ free to download. %2$@ is free now."
+          }
+        }
+      }
+    },
+    "Needs %lld GB" : {},
+    "needs a better card" : {},
+    "Needs a Mac with %lld GB of memory or more. This one has %lld GB." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Needs a Mac with %1$lld GB of memory or more. This one has %2$lld GB."
+          }
+        }
+      }
+    },
     "Needs at least %lld words" : {},
     "Needs macOS 27" : {},
     "Needs reconnecting" : {},
+    "Neuter" : {},
     "New" : {},
+    "New a day" : {},
+    "New chat" : {},
     "New Chat" : {},
     "New Deck" : {},
+    "New deck “%@”" : {},
     "New Deck “%@”" : {},
     "New Deck…" : {},
     "New Language" : {},
     "New Language…" : {},
     "New Phrases from Wordy" : {},
+    "New subdeck" : {},
     "New Subdeck" : {},
     "New Subdeck…" : {},
     "New Word" : {},
-    "New a day" : {},
-    "New subdeck" : {},
     "New words" : {},
     "New words a day" : {},
     "New words a day from Monday to Friday. Leave empty to use the number above." : {},
     "New words a day on Saturday and Sunday. Leave empty to use the number above." : {},
+    "New words a day on weekdays: %@ → %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "New words a day on weekdays: %1$@ → %2$@"
+          }
+        }
+      }
+    },
+    "New words a day on weekends: %@ → %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "New words a day on weekends: %1$@ → %2$@"
+          }
+        }
+      }
+    },
+    "New words a day: %@ → %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "New words a day: %1$@ → %2$@"
+          }
+        }
+      }
+    },
     "New words come" : {},
+    "New words on weekdays" : {},
+    "New words on weekends" : {},
     "Next" : {},
     "Next 14 days" : {},
     "Next review %@." : {},
     "Next review later today." : {},
     "Next review tomorrow." : {},
+    "No answer came back. Try asking another way." : {},
+    "No answers yet." : {},
+    "No connection. Check it and try again." : {},
+    "No conversations yet" : {},
     "No Deck" : {},
     "No Deck — Top Level" : {},
-    "No Language" : {},
-    "No Languages" : {},
-    "No Words Yet" : {},
-    "No Words to Look At" : {},
-    "No answers yet." : {},
-    "No conversations yet" : {},
     "No drawing" : {},
     "No freezes left this week" : {},
+    "No Language" : {},
+    "No Languages" : {},
     "No languages of your own yet." : {},
+    "no limit" : {},
     "No limit" : {},
+    "No longer supported. Remove it, then choose a model above." : {},
+    "No meaning" : {},
     "No new words: you have every one of these already. %lld of them are missing an example or a recording that this package can fill in, and nothing you have studied changes." : {
       "localizations" : {
         "en" : {
@@ -2006,16 +2588,23 @@
     },
     "No notes" : {},
     "No recording; click to hear the system voice" : {},
+    "No recordings are assigned. Words’ voice reads everything." : {},
+    "No session." : {},
+    "No Subdecks" : {},
     "No supported browser found. Words connects to Chrome and Dia." : {},
     "No voice for this language is installed." : {},
     "No voice installed for %@." : {},
     "No word" : {},
     "No word has come round yet. This fills in as the words you have learned fall due — a learning step is not a memory being tested, so none of them is counted here." : {},
     "No words" : {},
+    "No Words to Look At" : {},
+    "No Words Yet" : {},
     "None" : {},
     "None installed" : {},
+    "None of its notes has a note type Words can read." : {},
+    "none of these" : {},
     "None yet." : {},
-    "Not Now" : {},
+    "Not a letter missed." : {},
     "Not added: %@" : {},
     "Not added: %@ and %lld more" : {
       "localizations" : {
@@ -2032,36 +2621,47 @@
     "Not connected" : {},
     "Not needed on this Mac" : {},
     "Not now" : {},
+    "Not Now" : {},
     "Not started" : {},
     "Not started yet." : {},
+    "note" : {},
     "Note" : {},
     "Note Type" : {},
+    "Nothing" : {},
     "Nothing chosen" : {},
     "Nothing found" : {},
     "Nothing has been reviewed today yet." : {},
     "Nothing has come round in this band yet." : {},
     "Nothing in This Deck" : {},
+    "Nothing is waiting for review today. I can start a practice of these words instead." : {},
     "Nothing left to bring forward" : {},
+    "Nothing more was said. Listen for where it ends." : {},
     "Nothing new in that" : {},
     "Nothing new was added to %@." : {},
     "Nothing new was added." : {},
+    "nothing scheduled" : {},
     "Nothing scheduled yet." : {},
     "Nothing to Add" : {},
     "Nothing to Count Yet" : {},
     "Nothing to Review" : {},
     "Nothing to Show" : {},
+    "nothing waiting" : {},
+    "Nothing was answered this time." : {},
     "Nothing was due." : {},
     "Nothing was said after that: %@" : {},
+    "Nothing would change." : {},
     "Nothing yet." : {},
     "Nothing you do now changes a schedule." : {},
     "Now tell me how it went: Again if you forgot, Easy if it came at once." : {},
+    "Now you know it. It will come round again." : {},
     "OK" : {},
+    "on this Mac" : {},
     "On weekdays" : {},
     "On weekends" : {},
-    "One Word" : {},
     "One card today makes it %lld." : {},
     "One card today starts a streak." : {},
     "One sentence a line. A translation after a semicolon is optional, and is shown once the answer is in." : {},
+    "One Word" : {},
     "Only %lld reviews have come round so far — the figure settles as more words fall due." : {
       "localizations" : {
         "en" : {
@@ -2084,14 +2684,18 @@
         }
       }
     },
+    "Only one field can be the %@." : {},
+    "Only one field can be the word." : {},
+    "Open a Words Package" : {},
     "Open Another Package…" : {},
     "Open Settings" : {},
     "Open System Settings" : {},
     "Open System Settings…" : {},
     "Open Words" : {},
-    "Open a Words Package" : {},
     "Opening library…" : {},
     "Optional" : {},
+    "or" : {},
+    "or choose from a list" : {},
     "Or type one" : {},
     "Other (OpenAI-compatible)" : {},
     "Oval" : {},
@@ -2106,40 +2710,95 @@
     "Pick a chat, or start a new one" : {},
     "Picture" : {},
     "Play" : {},
-    "Play Recording" : {},
     "Play recording" : {},
+    "Play Recording" : {},
     "Play the example’s recording (⇧P)" : {},
     "Play the recording (P)" : {},
+    "Play WordFall · %@ (%lld)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Play WordFall · %1$@ (%2$lld)"
+          }
+        }
+      }
+    },
     "Play your recording" : {},
     "Play your recording of the example" : {},
+    "Points" : {},
     "Practice" : {},
+    "Practice · %@" : {},
     "Practice %@" : {},
     "Practice Finished" : {},
     "Practice Today's Cards" : {},
     "Practise" : {},
     "Premium" : {},
+    "Press ⌃⌘Space for the emoji picker." : {},
     "Press P too. This is the system voice and it can sound flat — later, in Settings, you can download a much better one." : {},
     "Press Show Meaning, then choose how easy the word was. That is how every review goes." : {},
-    "Press ⌃⌘Space for the emoji picker." : {},
+    "Production" : {},
     "Prompt for an AI" : {},
+    "pronunciation" : {},
     "Pronunciation" : {},
+    "Put all the new words of one answer in one add_words call, with one deck." : {},
     "Quit Without Saving" : {},
     "Quit Words" : {},
     "Read by %@" : {},
     "Read the %@" : {},
     "Reading the deck…" : {},
+    "reads pictures" : {},
+    "Reads pictures. It can look at the photo or drawing on a card." : {},
     "Ready" : {},
     "Ready to review." : {},
+    "Ready: practice with %@ — it changes no review dates." : {},
+    "Ready: today's review of %@ — %lld cards." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ready: today's review of %1$@ — %#@cards@."
+          },
+          "substitutions" : {
+            "cards" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg card"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg cards"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Ready: WordFall with %@." : {},
+    "Recognition" : {},
+    "Recommended" : {},
     "Recommended for this Mac" : {},
     "Record" : {},
-    "Record Again" : {},
     "Record again" : {},
+    "Record Again" : {},
     "Record the example" : {},
     "Record the example in your own voice" : {},
     "Record the word" : {},
     "Record the word in your own voice" : {},
+    "Recorded" : {},
     "Recordings" : {},
     "Rectangle" : {},
+    "Relearning" : {},
     "Remembered, %@" : {},
     "Remembering" : {},
     "Remove" : {},
@@ -2149,19 +2808,42 @@
     "Remove Photo" : {},
     "Remove Recording" : {},
     "Remove…" : {},
-    "Replaces" : {},
     "Replace…" : {},
+    "Replaces" : {},
     "Restore Standard" : {},
     "Resume" : {},
+    "Retention" : {},
+    "Retention: %lld%% → %lld%%" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Retention: %1$lld%% → %2$lld%%"
+          }
+        }
+      }
+    },
     "Return to carry on · ⌘R hears it again" : {},
     "Return to finish" : {},
+    "Review" : {},
     "Review a Deck" : {},
     "Review this deck" : {},
     "Review this language" : {},
     "Reviews" : {},
     "Reviews a day" : {},
+    "Reviews a day: %@ → %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Reviews a day: %1$@ → %2$@"
+          }
+        }
+      }
+    },
     "Reviews counted" : {},
     "Right — mind the spelling" : {},
+    "Right. Only the spelling is off." : {},
     "Said" : {},
     "Same" : {},
     "Same word" : {},
@@ -2182,21 +2864,29 @@
     "Set aside on sight" : {},
     "Set up" : {},
     "Settings (⌘,)" : {},
-    "Show Me" : {},
-    "Show Meaning" : {},
-    "Show Word" : {},
-    "Show Wordy" : {},
-    "Show Wordy beside the card" : {},
     "Show all %lld" : {},
     "Show in Finder" : {},
     "Show in Library" : {},
+    "Show Me" : {},
     "Show me which language you mean." : {},
+    "Show Meaning" : {},
     "Show only the %lld notes that will be skipped" : {},
+    "Show Word" : {},
+    "Show Wordy" : {},
+    "Show Wordy beside the card" : {},
     "Shown to you — it will come round again" : {},
     "Shows inside “%@” and is studied with it." : {},
     "Shows under Library, and can hold subdecks of its own." : {},
     "Siri's own voices are not offered to applications." : {},
+    "Skipped" : {},
+    "Skipped “%@”: listed twice" : {},
+    "Skipped “%@”: no meaning" : {},
+    "Skipped a line with no word" : {},
+    "Skipped: the meaning is empty in this note." : {},
+    "Skipped: the word is empty in this note." : {},
+    "Skipped: this word with this meaning is already in the library or earlier in the deck." : {},
     "Slower" : {},
+    "Small and quick." : {},
     "Something else" : {},
     "Sound" : {},
     "Space moves to the next word · Return checks · ⌘R hears it again" : {},
@@ -2205,7 +2895,9 @@
     "Speak the example sentence when the answer is shown" : {},
     "Speak the word when the answer is shown" : {},
     "Speed" : {},
+    "Stage" : {},
     "Start" : {},
+    "Start “%@” again?" : {},
     "Start %lld Words Again" : {
       "localizations" : {
         "en" : {
@@ -2228,17 +2920,41 @@
         }
       }
     },
-    "Start Review" : {},
+    "Start %lld words again?" : {},
     "Start a New Conversation" : {},
+    "Start Again" : {},
     "Start of the recording" : {},
+    "Start Practice · %@ (%lld)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Start Practice · %1$@ (%2$lld)"
+          }
+        }
+      }
+    },
+    "Start Review" : {},
+    "Start Review · %@ (%lld)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Start Review · %1$@ (%2$lld)"
+          }
+        }
+      }
+    },
     "Started" : {},
     "Statistics" : {},
+    "still to come" : {},
     "Stop" : {},
     "Stop for Now" : {},
     "Stop the answer" : {},
     "Stop the download. What has arrived is kept for next time." : {},
     "Stored in" : {},
     "Streak" : {},
+    "studied" : {},
     "Studied by %lld languages" : {
       "localizations" : {
         "en" : {
@@ -2263,6 +2979,8 @@
     },
     "Study" : {},
     "Study More Today" : {},
+    "study settings" : {},
+    "Study settings" : {},
     "Studying “%@” studies every deck inside it. A subdeck holds words, not decks of its own." : {},
     "Subdeck" : {},
     "Subdecks" : {},
@@ -2273,39 +2991,91 @@
     "System" : {},
     "Taken back. Nothing was added." : {},
     "Tap the speaker to hear it." : {},
-    "Tell Wordy About Yourself" : {},
     "Tell Wordy about yourself" : {},
+    "Tell Wordy About Yourself" : {},
+    "That can’t be used as a photo. Drop an image file or a link to one." : {},
+    "That file is %@. A photo over %@ is too large to keep with a word." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "That file is %1$@. A photo over %2$@ is too large to keep with a word."
+          }
+        }
+      }
+    },
+    "That is too many words at once; the most I can add is %lld." : {},
+    "That isn’t a picture Words can read. Use a JPEG, PNG, HEIC or similar image." : {},
     "That photo can’t be used" : {},
+    "That photo could not be read: %@" : {},
+    "That photo could not be read." : {},
+    "That was clean." : {},
     "That was too short to be a word. Nothing was kept." : {},
-    "The Language Inside" : {},
-    "The Languages Inside" : {},
+    "The answer from %@ was cut off. Try again." : {},
+    "The answer took too long. Try again." : {},
+    "The answer was cut off. Ask again." : {},
+    "The answer was cut off. Try again." : {},
     "The companion answers questions about the card in front of you during a sitting — the word, the sentence, the grammar." : {},
+    "The companion ran out of room. Try again." : {},
+    "The companion wouldn’t write a sentence for “%@”." : {},
     "The conversation is removed from this Mac and cannot be brought back. The word stays in your library." : {},
     "The dates, the schedule and every answer behind it. Leave it off to hand somebody a deck they can start from the beginning; turn it on to keep a copy of your own work." : {},
+    "The deck has recordings of the example only. Words’ voice reads the word." : {},
+    "The deck has recordings of the word only. Words’ voice reads the examples." : {},
     "The deck is divided more finely than Words goes. Those smaller parts are merged into the subdeck above them." : {},
     "The deck is empty." : {},
+    "The deck’s recordings are used for the word and the example." : {},
+    "The download ended before the whole model arrived. Try again to continue it." : {},
     "The example is already filled in." : {},
     "The example kept with a word" : {},
+    "The example of “%@” has a recording, so I won't rewrite it. Remove the recording first." : {},
+    "The file could not be added to the library. %@" : {},
     "The file could not be read" : {},
+    "The first letter of each word, and a dot for every letter after it." : {},
     "The gender. Shown beside the word on the card, and never read aloud." : {},
     "The gender. Type the article with the word, or choose it here." : {},
     "The key could not be saved to the Keychain." : {},
+    "The key wasn’t accepted. Check it in Settings." : {},
+    "The Language Inside" : {},
     "The language you are learning, and the one its words are explained in." : {},
+    "The Languages Inside" : {},
+    "The library could not be saved. %@" : {},
+    "The library file could not be read. %@" : {},
     "The line across each bar is what the schedule aims for. A band that falls short of it is one where the intervals have outrun your memory." : {},
     "The microphone could not be started." : {},
+    "The microphone could not be started. Another app may be using it." : {},
+    "the model loaded in LM Studio" : {},
+    "The most capable." : {},
     "The number beside a row is what that row itself holds. Ticking a deck ticks the decks inside it." : {},
     "The oldest words first. A sentence is written for each, and goes onto that word as its example — so it turns up on the card during an ordinary sitting, and in the dictation game." : {},
     "The one you want to learn." : {},
+    "The package could not be read. %@" : {},
+    "The package has no notes in it." : {},
+    "The package is damaged: %@." : {},
+    "The package uses %@, which Words cannot read." : {},
+    "the photographs, recordings and drawings they point at" : {},
+    "The recording could not be started: %@" : {},
     "The recording did not start" : {},
     "The recording did not work" : {},
+    "The recording reached %lld seconds and was cut there." : {},
     "The rest are installed by macOS itself — System Settings ▸ Accessibility ▸ Spoken Content ▸ System Voice ▸ Manage Voices." : {},
+    "the server answered %lld" : {},
+    "The service answered with code %lld." : {},
+    "The service is having trouble. Try again later." : {},
+    "The service reported an error." : {},
     "The subdeck is empty." : {},
+    "the system voice" : {},
     "The whole language" : {},
+    "the word was deleted" : {},
+    "Their history and files are deleted too. This cannot be undone." : {},
+    "Their intervals and due dates are lost; the history of answers is kept. This cannot be undone." : {},
     "There are no words in them." : {},
     "There are no words in what you have chosen, but there is still something to add." : {},
+    "There are no words to practise with that choice." : {},
+    "There is no collection inside it." : {},
+    "There is nothing in it." : {},
+    "There is nothing in this package." : {},
     "There’s no %@ voice on this Mac, so this card is silent." : {},
-    "They are in %@, in no deck." : {},
-    "They are in the deck “%@”." : {},
     "They are in “%@” and %lld subdecks inside it." : {
       "localizations" : {
         "en" : {
@@ -2338,51 +3108,91 @@
         }
       }
     },
+    "They are in %@, in no deck." : {},
+    "They are in the deck “%@”." : {},
     "Thick" : {},
     "Thin" : {},
     "Thinking…" : {},
-    "This Deck Could Not Be Opened" : {},
-    "This Mac can’t run the companion." : {},
-    "This Package Could Not Be Opened" : {},
     "This card" : {},
+    "This companion doesn’t write that language yet." : {},
+    "This conversation got too long. Start over to keep asking." : {},
     "This copy of Words has no browser tool in it. Build or install the app again." : {},
+    "This Deck Could Not Be Opened" : {},
+    "This deck was exported by a recent version of Anki in a compressed format Words cannot read yet." : {},
+    "This export holds %lld files, and a package can hold at most 65,534. Export fewer decks at a time, or leave out recordings or photographs." : {},
+    "This export is larger than 4 GB, the most a package can hold. Export fewer decks at a time, or leave out recordings or photographs." : {},
+    "This is a Words package." : {},
     "This is already a subdeck, and a subdeck cannot hold others. Everything goes straight into it." : {},
+    "This is not a Words package." : {},
+    "This is not an Anki package — it is not a zip archive." : {},
+    "This library was written by a newer version of Words (library format %lld; this version reads up to %lld). Update Words to open it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This library was written by a newer version of Words (library format %1$lld; this version reads up to %2$lld). Update Words to open it."
+          }
+        }
+      }
+    },
+    "This Mac %lld GB" : {},
+    "This Mac can’t run the companion." : {},
     "This one keeps going. A picture might hold it." : {},
+    "This Package Could Not Be Opened" : {},
+    "This package was made by a version of Anki Words does not know." : {},
+    "This package was written by a newer version of Words (format %lld). Update Words to open it." : {},
     "This server runs on your Mac. Nothing you ask it leaves it." : {},
     "Tick a language or a deck to export." : {},
     "Time a day" : {},
     "Time today" : {},
     "To Example" : {},
-    "To Note" : {},
     "To go over" : {},
+    "To Note" : {},
+    "To read it without Words: it is an ordinary zip archive." : {},
+    "To use it: open Words, go to Add Words, choose From Words, and open this file." : {},
     "Today" : {},
     "Today counts. Tomorrow makes it %lld." : {},
+    "today, not studied yet" : {},
     "Today's Cards Again" : {},
     "Tomorrow" : {},
+    "Too many at once — wait a moment and try again." : {},
+    "Too many questions at once. Wait a moment and ask again." : {},
+    "translation" : {},
     "Translation" : {},
     "Translations in this language" : {},
+    "Travel" : {},
     "Try Again" : {},
-    "Turn On…" : {},
     "Turn it on in System Settings to ask about your cards." : {},
+    "Turn On…" : {},
     "Turning one off leaves the words and takes only the files off them." : {},
+    "two languages in it share one identifier" : {},
     "Type one, let Wordy write a first deck, or bring one from Anki or another copy of Words." : {},
     "Type the word first." : {},
+    "under a minute" : {},
     "Undo" : {},
+    "Undone" : {},
+    "Undone, except: %@ — changed or studied since" : {},
     "Unfreeze Today" : {},
+    "Untitled Deck" : {},
     "Up to date" : {},
+    "Upper-intermediate" : {},
     "Use %@" : {},
+    "Use it in a sentence" : {},
     "Use the image on the clipboard" : {},
     "Vocabulary" : {},
     "Voice" : {},
-    "What It Means" : {},
-    "What It Plays" : {},
-    "What Wordy remembers could not be saved." : {},
+    "waiting" : {},
     "What are you learning? Write “hello” in that language." : {},
     "What came back couldn’t be used for “%@”." : {},
+    "What came back wasn’t a list of words. Try again, or try another model." : {},
     "What came back wasn’t a sentence using “%@”." : {},
+    "What It Means" : {},
+    "What It Plays" : {},
+    "What kind of word is it?" : {},
     "What there is" : {},
     "What this means" : {},
     "What to take" : {},
+    "What Wordy remembers could not be saved." : {},
     "When it is hidden, the chat opens from the button in the sitting’s header." : {},
     "Which language should the translations be in?" : {},
     "Which language?" : {},
@@ -2391,16 +3201,23 @@
     "Which words the game is played with" : {},
     "Why are you learning it?" : {},
     "Without a deck there is nothing to put subdecks in." : {},
+    "word" : {},
     "Word" : {},
+    "Word → Meaning" : {},
+    "Word Audio" : {},
+    "Word lengths" : {},
     "Words" : {},
     "Words cannot hear the microphone" : {},
     "Words due in the coming days, brought forward" : {},
     "Words from series in your browser arrive in Words on their own." : {},
+    "Words I've Seen" : {},
     "Words in no deck" : {},
+    "Words Library" : {},
     "Words of this language, one at a time" : {},
     "Words remembered" : {},
     "Words with no example yet" : {},
     "Words you already knew" : {},
+    "Words’ voice reads the word and the example. None of the deck’s recordings are imported." : {},
     "Wordy" : {},
     "Wordy answers questions about a card." : {},
     "Wordy answers questions about a card. Recommended for this Mac: %@." : {},
@@ -2423,7 +3240,10 @@
     "Wordy writes a first deck of %lld words for your level" : {},
     "Wordy writes an example for each word that has none." : {},
     "Wordy writes new sentences from your words, at your level." : {},
+    "Work" : {},
+    "Works" : {},
     "Write %lld" : {},
+    "Write an Example" : {},
     "Write Examples" : {},
     "Write Examples for %lld Words…" : {
       "localizations" : {
@@ -2447,10 +3267,10 @@
         }
       }
     },
-    "Write Sentences…" : {},
-    "Write an Example" : {},
     "Write for" : {},
     "Write or paste" : {},
+    "Write Sentences…" : {},
+    "writing…" : {},
     "Writing…" : {},
     "Written by %@, %@. Words you already have are left out." : {
       "localizations" : {
@@ -2462,6 +3282,7 @@
         }
       }
     },
+    "Written by Wordy: %@. Edit it to make it yours." : {},
     "Wrote %@. %lld files were missing from the library and left out." : {
       "localizations" : {
         "en" : {
@@ -2526,66 +3347,29 @@
         }
       }
     },
+    "Yesterday" : {},
+    "You already have a word spelled “%@”." : {},
+    "You already have every word Wordy thought of. Try again for others." : {},
     "You knew this word before you added it. It is counted as known, and comes back in about a month." : {},
     "Young" : {},
     "Young is a word still waiting under three weeks; known is one waiting longer, which is where the line is usually drawn." : {},
-    "Your Language" : {},
-    "Your Languages" : {},
-    "Your Languages…" : {},
-    "Your Progress Couldn’t Be Read" : {},
-    "Your Sentences" : {},
     "Your association" : {},
     "Your changes aren’t being saved" : {},
     "Your earlier library couldn’t be opened" : {},
     "Your earlier library was saved by a newer version of Words" : {},
     "Your goal" : {},
     "Your goal, your level and how long you have a day. It sets how many new words a day." : {},
+    "Your Language" : {},
+    "Your Languages" : {},
+    "Your Languages…" : {},
     "Your latest changes couldn’t be saved" : {},
     "Your level" : {},
     "Your own key: OpenAI, OpenRouter, Groq, DeepSeek, Anthropic, Google Gemini — or Ollama and LM Studio on this Mac." : {},
+    "Your Progress Couldn’t Be Read" : {},
     "Your progress couldn’t be read. Open Dictation to see why." : {},
     "Your recording — click to play" : {},
-    "Your words and chats are not affected." : {},
-    "about %@" : {},
-    "and %lld more" : {},
-    "forgotten %lld×" : {},
-    "frozen" : {},
-    "in %@" : {},
-    "let me type it again" : {},
-    "macOS has no voice for %@ to slow down." : {},
-    "macOS has no voice for %@. Record the word, or write how it sounds under it." : {},
-    "macOS has no voice for %@. Words are heard from your own recordings; write how one sounds under it and the card will show that instead." : {},
-    "missed" : {},
-    "moving to Berlin" : {},
-    "needs a better card" : {},
-    "none of these" : {},
-    "nothing scheduled" : {},
-    "or" : {},
-    "or choose from a list" : {},
-    "still to come" : {},
-    "studied" : {},
-    "the model loaded in LM Studio" : {},
-    "the system voice" : {},
-    "the word was deleted" : {},
-    "today, not studied yet" : {},
-    "under a minute" : {},
-    "waiting" : {},
-    "writing…" : {},
-    "· %@" : {},
-    "···" : {},
-    "—" : {},
-    "“%@”" : {},
-    "“%@” isn’t offered: a deck needs at least %lld words to be played." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "“%1$@” isn’t offered: a deck needs at least %2$lld words to be played."
-          }
-        }
-      }
-    },
-    "🏳️" : {}
+    "Your Sentences" : {},
+    "Your words and chats are not affected." : {}
   },
   "version" : "1.0"
 }

@@ -18,16 +18,16 @@ nonisolated enum WordsSlot: String, CaseIterable, Identifiable, Hashable, Sendab
 
     var title: String {
         switch self {
-        case .word: "Word"
-        case .gender: "Article"
-        case .meaning: "Meaning"
-        case .example: "Example"
-        case .exampleTranslation: "Example Translation"
-        case .note: "Note"
-        case .wordAudio: "Word Audio"
-        case .exampleAudio: "Example Audio"
-        case .picture: "Picture"
-        case .skip: "Don’t Import"
+        case .word: String(localized: "Word")
+        case .gender: String(localized: "Article")
+        case .meaning: String(localized: "Meaning")
+        case .example: String(localized: "Example")
+        case .exampleTranslation: String(localized: "Example Translation")
+        case .note: String(localized: "Note")
+        case .wordAudio: String(localized: "Word Audio")
+        case .exampleAudio: String(localized: "Example Audio")
+        case .picture: String(localized: "Picture")
+        case .skip: String(localized: "Don’t Import")
         }
     }
 
@@ -91,14 +91,14 @@ nonisolated struct AnkiMapping: Hashable, Sendable {
     /// would fix it.
     var problem: String? {
         switch fields(for: .word).count {
-        case 0: return "Choose which field holds the word."
+        case 0: return String(localized: "Choose which field holds the word.")
         case 1: break
-        default: return "Only one field can be the word."
+        default: return String(localized: "Only one field can be the word.")
         }
-        if fields(for: .meaning).isEmpty { return "Choose which field holds the meaning." }
+        if fields(for: .meaning).isEmpty { return String(localized: "Choose which field holds the meaning.") }
         for slot in [WordsSlot.gender, .example, .exampleTranslation, .wordAudio, .exampleAudio, .picture]
         where fields(for: slot).count > 1 {
-            return "Only one field can be the \(slot.title.lowercased())."
+            return String(localized: "Only one field can be the \(slot.title.lowercased()).")
         }
         return nil
     }

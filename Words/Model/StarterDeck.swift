@@ -10,7 +10,7 @@ import Foundation
 nonisolated enum StarterDeck {
 
     static let wordCount = 20
-    static let deckName = "First Words"
+    static let deckName = String(localized: "First Words")
     /// How many of the learner's own words the model is told to leave out.
     /// The rule of duplicates does not depend on it: this only saves asking
     /// for words that would be dropped.
@@ -25,9 +25,9 @@ nonisolated enum StarterDeck {
 
         var message: String {
             switch self {
-            case .unreadable: "What came back wasn’t a list of words. Try again, or try another model."
-            case .nothingNew: "You already have every word Wordy thought of. Try again for others."
-            case .refused(let refusal): refusal.explanation
+            case .unreadable: String(localized: "What came back wasn’t a list of words. Try again, or try another model.")
+            case .nothingNew: String(localized: "You already have every word Wordy thought of. Try again for others.")
+            case .refused(let refusal): refusal.message
             }
         }
     }
@@ -44,15 +44,15 @@ nonisolated enum StarterDeck {
     ) -> String {
         let language = LanguageCatalog.englishName(for: profile.learningCode)
         var lines = [
-            "Write \(wordCount) \(language) words for a learner at level \(level.cefr) (\(level.name.lowercased())).",
+            "Write \(wordCount) \(language) words for a learner at level \(level.cefr) (\(level.promptName.lowercased())).", // not UI: English for the model
         ]
         if let goal, !goal.isEmpty {
-            lines.append("They are learning \(language) for \(goal): choose words that are useful for that.")
+            lines.append("They are learning \(language) for \(goal): choose words that are useful for that.") // not UI: English for the model
         }
-        lines.append("The most common and useful words first. One word per line, each with a short example sentence. No headings, no numbering, no comments.")
+        lines.append("The most common and useful words first. One word per line, each with a short example sentence. No headings, no numbering, no comments.") // not UI: English for the model
         let have = existing.prefix(namedExisting).map(\.term)
         if !have.isEmpty {
-            lines.append("Do not include these words, the learner already has them: \(have.joined(separator: ", ")).")
+            lines.append("Do not include these words, the learner already has them: \(have.joined(separator: ", ")).") // not UI: English for the model
         }
         return lines.joined(separator: "\n")
     }

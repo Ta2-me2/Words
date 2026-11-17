@@ -21,8 +21,8 @@ nonisolated enum FirstLaunch {
     /// Wordy's last line before the wordmark.
     static func farewell(aiReady: Bool) -> (title: String, detail: String) {
         aiReady
-            ? ("I’m ready when you are.", "Ask me about any card while you study.")
-            : ("Let’s get you set up.", "Home will show you the first steps.")
+            ? (String(localized: "I’m ready when you are."), String(localized: "Ask me about any card while you study."))
+            : (String(localized: "Let’s get you set up."), String(localized: "Home will show you the first steps."))
     }
 
     /// The one card the introduction shows. Never saved. `nil` for a language
@@ -40,7 +40,7 @@ nonisolated enum FirstLaunch {
             example: word.example,
             exampleTranslation: same ? "" : theirs.example,
             note: theirs.note,
-            source: EntrySource(label: "Words")
+            source: EntrySource(label: "Words") // not UI: the source label of the sample card, data
         )
     }
 }

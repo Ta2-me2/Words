@@ -8,21 +8,22 @@ nonisolated enum LearnerGoal: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .travel: "Travel"
-        case .work: "Work"
-        case .study: "Study"
-        case .films: "Films & series"
-        case .fun: "Just for fun"
+        case .travel: String(localized: "Travel")
+        case .work: String(localized: "Work")
+        case .study: String(localized: "Study")
+        case .films: String(localized: "Films & series")
+        case .fun: String(localized: "Just for fun")
         }
     }
 
-    /// As it reads after "for": "for travel".
+    /// As it reads after "for": "for travel". English: Wordy remembers it and
+    /// a model reads it (DECISIONS 177).
     var phrase: String {
         switch self {
         case .travel: "travel"
         case .work: "work"
-        case .study: "their studies"
-        case .films: "films and series"
+        case .study: "their studies" // not UI: English for the model
+        case .films: "films and series" // not UI: English for the model
         case .fun: "fun"
         }
     }
@@ -35,18 +36,34 @@ nonisolated enum LearnerLevel: String, CaseIterable, Identifiable, Sendable {
 
     var cefr: String { rawValue.uppercased() }
 
+    /// For the window, from the String Catalog.
     var name: String {
         switch self {
-        case .a1: "Beginner"
-        case .a2: "Elementary"
-        case .b1: "Intermediate"
-        case .b2: "Upper-intermediate"
-        case .c1: "Advanced"
+        case .a1: String(localized: "Beginner")
+        case .a2: String(localized: "Elementary")
+        case .b1: String(localized: "Intermediate")
+        case .b2: String(localized: "Upper-intermediate")
+        case .c1: String(localized: "Advanced")
         }
     }
 
     /// "Beginner (A1)".
     var title: String { "\(name) (\(cefr))" }
+
+    /// The name in English, for prompts and for what Wordy remembers: models
+    /// are asked in English whatever the interface language (DECISIONS 177).
+    var promptName: String {
+        switch self {
+        case .a1: "Beginner" // not UI: English for the model
+        case .a2: "Elementary" // not UI: English for the model
+        case .b1: "Intermediate" // not UI: English for the model
+        case .b2: "Upper-intermediate"
+        case .c1: "Advanced" // not UI: English for the model
+        }
+    }
+
+    /// "Beginner (A1)", in English.
+    var promptTitle: String { "\(promptName) (\(cefr))" }
 }
 
 /// How long a day's sitting may be, and what that means for new words.
@@ -56,7 +73,7 @@ nonisolated enum DailyMinutes: Int, CaseIterable, Identifiable, Sendable {
     var id: Int { rawValue }
 
     var title: String {
-        self == .thirty ? "30 minutes or more" : "\(rawValue) minutes"
+        self == .thirty ? String(localized: "30 minutes or more") : String(localized: "\(rawValue) minutes")
     }
 
     /// New words a day. Reviews are left without a limit: their number
@@ -100,8 +117,8 @@ nonisolated struct IntroductionAnswers: Equatable, Sendable {
         if let goalPhrase {
             facts.append("Learning \(language) for \(goalPhrase).")
         }
-        facts.append("\(language) level: \(level.title).")
-        facts.append("Has about \(minutes.rawValue) minutes a day for \(language).")
+        facts.append("\(language) level: \(level.promptTitle).")
+        facts.append("Has about \(minutes.rawValue) minutes a day for \(language).") // not UI: English for the model
         return facts
     }
 }

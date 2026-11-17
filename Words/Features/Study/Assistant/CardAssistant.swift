@@ -516,7 +516,7 @@ final class CardAssistant {
                 } else if let id = answering?.messageID, proposals[id] != nil {
                     conversation.write(WordyToolbox.proposedLine, turn: turn)
                 } else {
-                    conversation.write("No answer came back. Try asking another way.", isProblem: true, turn: turn)
+                    conversation.write(String(localized: "No answer came back. Try asking another way."), isProblem: true, turn: turn)
                 }
             }
         } catch is CancellationError {
@@ -637,7 +637,7 @@ final class CardAssistant {
             outcomeNotes.append(WordyToolbox.appliedNote)
             record()
         case .failure(let refusal):
-            applyProblems[messageID] = refusal.explanation
+            applyProblems[messageID] = refusal.message
         }
     }
 
@@ -687,8 +687,8 @@ final class CardAssistant {
     nonisolated static func librarySearch(in words: [WordFact], current: String) -> AITool {
         AITool(
             name: AssistantText.searchToolName,
-            description: "Looks up words the learner already has in their library. Call it whenever the learner asks what words they have or know. Pass one short English keyword for the topic or the word, such as water, food or house.",
-            parameters: [.init(name: "keyword", description: "One short English keyword, such as water")],
+            description: "Looks up words the learner already has in their library. Call it whenever the learner asks what words they have or know. Pass one short English keyword for the topic or the word, such as water, food or house.", // not UI: a tool description for the model
+            parameters: [.init(name: "keyword", description: "One short English keyword, such as water")], // not UI: a tool description for the model
             call: { arguments in
                 let embedding = NLEmbedding.wordEmbedding(for: .english)
                 return AssistantText.findWords(arguments["keyword"] ?? "", in: words, excluding: current) { word, keyword in

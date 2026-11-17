@@ -28,10 +28,10 @@ nonisolated enum Gender: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .feminine: "Feminine"
-        case .masculine: "Masculine"
-        case .neuter: "Neuter"
-        case .common: "Common"
+        case .feminine: String(localized: "Feminine")
+        case .masculine: String(localized: "Masculine")
+        case .neuter: String(localized: "Neuter")
+        case .common: String(localized: "Common")
         }
     }
 

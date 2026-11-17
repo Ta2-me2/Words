@@ -15,7 +15,7 @@ nonisolated enum AnkiAudioChoice: String, CaseIterable, Identifiable, Hashable, 
 
     var title: String {
         switch self {
-        case .deck: "Deck’s Recordings"
+        case .deck: String(localized: "Deck’s Recordings")
         case .ourVoice: "Words’ Voice"
         }
     }

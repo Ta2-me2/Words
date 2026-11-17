@@ -33,6 +33,13 @@ func days(between start: Date, and end: Date) -> Int {
     calendar.dateComponents([.day], from: calendar.startOfDay(for: start), to: calendar.startOfDay(for: end)).day ?? 0
 }
 
+// The second run of Tests/run.sh: the interface in a made-up language.
+if ProcessInfo.processInfo.environment["WORDS_CHECKS_PSEUDO_LANGUAGE"] != nil {
+    checkTextsForModelsInAnotherLanguage()
+    print(failures == 0 ? "\nall checks passed" : "\n\(failures) check(s) failed")
+    exit(failures == 0 ? 0 : 1)
+}
+
 checkScheduler()
 checkDueAcrossClockChanges()
 checkQueue()
@@ -213,6 +220,7 @@ checkWordyWritingReplies()
 checkChatChangeMarks()
 await checkWordyApplyInChat()
 checkStringCatalog()
+checkStringCatalogOutsideViews()
 
 print("")
 if failures == 0 {

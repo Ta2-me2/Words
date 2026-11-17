@@ -57,7 +57,7 @@ nonisolated struct WordyProposal: Hashable, Sendable {
             lines.append("\(already) already in your library (\(filled) get an example)")
         }
         for change in edits {
-            lines.append("\(change.term) — \(change.field.title): “\(change.before)” → “\(change.after)”")
+            lines.append("\(change.term) — \(change.field.promptName): “\(change.before)” → “\(change.after)”")
         }
         if let before = settingsBefore, let after = settingsAfter {
             lines += Self.settingsLines(from: before, to: after)
@@ -72,6 +72,8 @@ nonisolated struct WordyProposal: Hashable, Sendable {
         return lines
     }
 
+    /// The settings that change, in English for the model. The card of
+    /// changes says the same in the interface language: `WordyCard.settingsRows`.
     static func settingsLines(from before: StudySettings, to after: StudySettings) -> [String] {
         func number(_ value: Int?) -> String { value.map(String.init) ?? "no limit" }
         var lines: [String] = []
@@ -88,7 +90,7 @@ nonisolated struct WordyProposal: Hashable, Sendable {
             lines.append("Reviews a day: \(number(before.dailyReviewLimit)) → \(number(after.dailyReviewLimit))")
         }
         if before.studyDirection != after.studyDirection {
-            lines.append("Direction: \(before.studyDirection.title) → \(after.studyDirection.title)")
+            lines.append("Direction: \(before.studyDirection.promptName) → \(after.studyDirection.promptName)")
         }
         if before.desiredRetention != after.desiredRetention {
             lines.append("Retention: \(Int((before.desiredRetention * 100).rounded()))% → \(Int((after.desiredRetention * 100).rounded()))%")

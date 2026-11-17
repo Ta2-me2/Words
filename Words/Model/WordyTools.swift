@@ -158,7 +158,7 @@ nonisolated enum WordyTools {
             change.days = days
         }
         if let value = text("reviewsPerDay") {
-            if ["none", "unlimited", "no limit"].contains(value.lowercased()) {
+            if ["none", "unlimited", "no limit"].contains(value.lowercased()) { // not UI: values a model may send
                 change.reviewsPerDay = WordyReviewLimit.none
             } else if let n = Int(value) {
                 change.reviewsPerDay = .limit(n)

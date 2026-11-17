@@ -69,7 +69,7 @@ nonisolated struct Library: Codable, Sendable {
         var errorDescription: String? {
             switch self {
             case .newerFormat(let version):
-                "This library was written by a newer version of Words (library format \(version); this version reads up to \(Library.currentFormatVersion)). Update Words to open it."
+                String(localized: "This library was written by a newer version of Words (library format \(version); this version reads up to \(Library.currentFormatVersion)). Update Words to open it.")
             }
         }
     }
@@ -169,7 +169,7 @@ nonisolated struct Library: Codable, Sendable {
 
     /// What a recovered language is called. The learner renames it, and
     /// changes its language, from the profile's own settings.
-    static let recoveredLanguageName = "Recovered words"
+    static let recoveredLanguageName = "Recovered words" // not UI: the name is written into the library as data; the learner renames it
 
     private static func recoverLanguages(_ profiles: inout [LanguageProfile], entries: [Entry], decks: [Deck]) {
         let known = Set(profiles.map(\.id))

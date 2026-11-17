@@ -4,8 +4,22 @@ import Foundation
 nonisolated enum EntryField: String, Codable, CaseIterable, Hashable, Sendable {
     case term, meaning, gender, transcription, example, exampleTranslation, note
 
-    /// For the tooltip.
+    /// For the tooltip and the card of changes; from the String Catalog.
     var title: String {
+        switch self {
+        case .term: String(localized: "word")
+        case .meaning: String(localized: "meaning")
+        case .gender: String(localized: "gender")
+        case .transcription: String(localized: "pronunciation")
+        case .example: String(localized: "example")
+        case .exampleTranslation: String(localized: "translation")
+        case .note: String(localized: "note")
+        }
+    }
+
+    /// The same name in English, for text a model reads: models are asked in
+    /// English whatever the interface language (DECISIONS 177).
+    var promptName: String {
         switch self {
         case .term: "word"
         case .meaning: "meaning"
@@ -39,6 +53,6 @@ nonisolated enum AIMark {
     static func help(for fields: Set<EntryField>) -> String {
         let named = EntryField.allCases.filter { fields.contains($0) }.map(\.title)
         guard !named.isEmpty else { return "" }
-        return "Written by Wordy: \(named.joined(separator: ", ")). Edit it to make it yours."
+        return String(localized: "Written by Wordy: \(named.joined(separator: ", ")). Edit it to make it yours.")
     }
 }

@@ -56,9 +56,9 @@ nonisolated enum LibraryError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .unreadable(let detail): "The library file could not be read. \(detail)"
-        case .unwritable(let detail): "The library could not be saved. \(detail)"
-        case .mediaFailed(let detail): "The file could not be added to the library. \(detail)"
+        case .unreadable(let detail): String(localized: "The library file could not be read. \(detail)")
+        case .unwritable(let detail): String(localized: "The library could not be saved. \(detail)")
+        case .mediaFailed(let detail): String(localized: "The file could not be added to the library. \(detail)")
         }
     }
 }

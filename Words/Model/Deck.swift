@@ -59,7 +59,7 @@ nonisolated struct Deck: Identifiable, Codable, Hashable, Sendable {
 
     var displayName: String {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? "Untitled Deck" : trimmed
+        return trimmed.isEmpty ? String(localized: "Untitled Deck") : trimmed
     }
 
     var isSubdeck: Bool { parentID != nil }

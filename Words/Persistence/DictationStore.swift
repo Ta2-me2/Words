@@ -44,7 +44,7 @@ final class DictationStore {
         open.removeAll { $0.store == nil }
         var problems: [String] = []
         for store in open.compactMap(\.store) where await !store.flush() {
-            problems.append(store.writeFailure ?? "Dictation progress could not be saved.")
+            problems.append(store.writeFailure ?? String(localized: "Dictation progress could not be saved."))
         }
         return problems
     }

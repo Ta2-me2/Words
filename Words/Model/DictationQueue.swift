@@ -196,12 +196,12 @@ nonisolated enum DictationMaterial {
     static func tomorrowText(_ plan: (reviews: Int, new: Int)) -> String {
         var parts: [String] = []
         if plan.reviews > 0 {
-            parts.append("\(plan.reviews) to go over")
+            parts.append(String(localized: "\(plan.reviews) to go over"))
         }
         if plan.new > 0 {
-            parts.append("\(plan.new) new")
+            parts.append(String(localized: "\(plan.new) new"))
         }
-        return parts.isEmpty ? "nothing waiting" : parts.joined(separator: " · ")
+        return parts.isEmpty ? String(localized: "nothing waiting") : parts.joined(separator: " · ")
     }
 
     /// How many of today's new phrases are still owed.

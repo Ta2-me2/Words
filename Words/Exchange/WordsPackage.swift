@@ -47,7 +47,7 @@ nonisolated struct PackageManifest: Codable, Sendable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         format = try container.decode(Int.self, forKey: .format)
         createdAt = try container.decodeIfPresent(Date.self, forKey: .createdAt) ?? .now
-        createdBy = try container.decodeIfPresent(String.self, forKey: .createdBy) ?? "Words"
+        createdBy = try container.decodeIfPresent(String.self, forKey: .createdBy) ?? "Words" // not UI: the app's name, written into the package as data
         includesProgress = try container.decodeIfPresent(Bool.self, forKey: .includesProgress) ?? false
         profiles = try container.decodeIfPresent([LanguageProfile].self, forKey: .profiles) ?? []
         decks = try container.decodeIfPresent([Deck].self, forKey: .decks) ?? []
@@ -73,7 +73,7 @@ nonisolated struct WordsPackage: Sendable {
     static let currentFormat = 1
     static let fileExtension = "wordspack"
     static let manifestName = "words.json"
-    static let mediaFolder = "Media"
+    static let mediaFolder = "Media" // not UI: a folder name inside the package
     static let readmeName = "README.txt"
 
     nonisolated enum Failure: LocalizedError {
@@ -84,11 +84,11 @@ nonisolated struct WordsPackage: Sendable {
         var errorDescription: String? {
             switch self {
             case .notAPackage:
-                "This is not a Words package."
+                String(localized: "This is not a Words package.")
             case .tooNew(let format):
-                "This package was written by a newer version of Words (format \(format)). Update Words to open it."
+                String(localized: "This package was written by a newer version of Words (format \(format)). Update Words to open it.")
             case .damaged(let what):
-                "The package is damaged: \(what)."
+                String(localized: "The package is damaged: \(what).")
             }
         }
 
@@ -96,11 +96,11 @@ nonisolated struct WordsPackage: Sendable {
         var recoverySuggestion: String? {
             switch self {
             case .notAPackage:
-                "A Words package is a .wordspack file, written by Words ▸ Export."
+                String(localized: "A Words package is a .wordspack file, written by Words ▸ Export.")
             case .tooNew:
                 nil
             case .damaged:
-                "Ask whoever sent it for another copy — a file that was cut short while it was being copied reads like this."
+                String(localized: "Ask whoever sent it for another copy — a file that was cut short while it was being copied reads like this.")
             }
         }
     }
@@ -204,19 +204,17 @@ nonisolated struct WordsPackage: Sendable {
 
     private static func readme(for plan: ExportPlan) -> String {
         var lines: [String] = []
-        lines.append("This is a Words package.")
+        lines.append(String(localized: "This is a Words package."))
         lines.append("")
-        lines.append("It holds \(plan.wordCount) \(plan.wordCount == 1 ? "word" : "words")"
-            + " in \(plan.profiles.count) \(plan.profiles.count == 1 ? "language" : "languages")"
-            + ", and \(plan.mediaFiles.count) media \(plan.mediaFiles.count == 1 ? "file" : "files").")
+        lines.append(String(localized: "It holds \(plan.wordCount) words in \(plan.profiles.count) languages, and \(plan.mediaFiles.count) media files."))
         lines.append("")
-        lines.append("To use it: open Words, go to Add Words, choose From Words, and open this file.")
+        lines.append(String(localized: "To use it: open Words, go to Add Words, choose From Words, and open this file."))
         lines.append("")
-        lines.append("To read it without Words: it is an ordinary zip archive.")
-        lines.append("  \(manifestName)  every language, deck and word, as JSON")
-        lines.append("  \(mediaFolder)/      the photographs, recordings and drawings they point at")
+        lines.append(String(localized: "To read it without Words: it is an ordinary zip archive."))
+        lines.append("  \(manifestName)  " + String(localized: "every language, deck and word, as JSON"))
+        lines.append("  \(mediaFolder)/      " + String(localized: "the photographs, recordings and drawings they point at"))
         lines.append("")
-        lines.append("Words — https://github.com/Ta2-me2/Words")
+        lines.append("Words — https://github.com/Ta2-me2/Words") // not UI: the app's name and address
         return lines.joined(separator: "\n")
     }
 
@@ -238,19 +236,19 @@ nonisolated struct WordsPackage: Sendable {
         do {
             data = try archive.read(Self.manifestName)
         } catch {
-            throw Failure.damaged("\(Self.manifestName) could not be read")
+            throw Failure.damaged(String(localized: "\(Self.manifestName) could not be read"))
         }
 
         let manifest: PackageManifest
         do {
             manifest = try Self.decoder.decode(PackageManifest.self, from: data)
         } catch {
-            throw Failure.damaged("\(Self.manifestName) is not readable")
+            throw Failure.damaged(String(localized: "\(Self.manifestName) is not readable"))
         }
         guard manifest.format <= Self.currentFormat else { throw Failure.tooNew(manifest.format) }
         // Mending the id would quietly mix the words of two languages.
         guard Set(manifest.profiles.map(\.id)).count == manifest.profiles.count else {
-            throw Failure.damaged("two languages in it share one identifier")
+            throw Failure.damaged(String(localized: "two languages in it share one identifier"))
         }
 
         self.archive = archive

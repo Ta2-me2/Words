@@ -49,7 +49,7 @@ nonisolated struct AnkiDeckLayout: Hashable, Sendable {
             let parts = name.components(separatedBy: "::")
                 .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
                 .filter { !$0.isEmpty }
-            return parts == ["Default"] ? [] : parts
+            return parts == ["Default"] ? [] : parts // not UI: Anki's own name for its default deck
         }
 
         let tops = Set(raw.values.compactMap(\.first))

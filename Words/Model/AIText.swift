@@ -12,17 +12,17 @@ nonisolated enum AIText {
         case .ready:
             nil
         case .turnedOff:
-            "Apple Intelligence is turned off. Turn it on in System Settings, or install a companion in Settings."
+            String(localized: "Apple Intelligence is turned off. Turn it on in System Settings, or install a companion in Settings.")
         case .preparing:
-            "Apple Intelligence is still getting ready on this Mac. Try again in a few minutes."
+            String(localized: "Apple Intelligence is still getting ready on this Mac. Try again in a few minutes.")
         case .unsupported:
-            "This Mac can’t run the companion."
+            String(localized: "This Mac can’t run the companion.")
         case .notInstalled(let name):
-            "\(name) isn’t installed. Install it in Settings, or choose Apple Intelligence there."
+            String(localized: "\(name) isn’t installed. Install it in Settings, or choose Apple Intelligence there.")
         case .retired(let name):
-            "\(name) is no longer supported. Choose a new model in Settings, or Apple Intelligence."
+            String(localized: "\(name) is no longer supported. Choose a new model in Settings, or Apple Intelligence.")
         case .needsSetup(let name):
-            "\(name) isn’t set up yet. Add its address, key and model in Settings, or choose another AI there."
+            String(localized: "\(name) isn’t set up yet. Add its address, key and model in Settings, or choose another AI there.")
         }
     }
 
@@ -32,43 +32,43 @@ nonisolated enum AIText {
         case .installed, .recommended, .available:
             nil
         case .needsMemory(let needed, let has):
-            "Needs a Mac with \(needed) GB of memory or more. This one has \(has) GB."
+            String(localized: "Needs a Mac with \(needed) GB of memory or more. This one has \(has) GB.")
         case .needsDisk(let bytes, let free):
-            "Needs \(gigabytes(bytes)) free to download. \(gigabytes(free)) is free now."
+            String(localized: "Needs \(gigabytes(bytes)) free to download. \(gigabytes(free)) is free now.")
         }
     }
 
     /// What a model's class of power is called, and what it asks of the Mac.
     static func tierTitle(_ tier: LocalModel.Tier) -> String {
         switch tier {
-        case .fast: "Fast"
-        case .medium: "Medium"
-        case .heavy: "Heavy"
+        case .fast: String(localized: "Fast")
+        case .medium: String(localized: "Medium")
+        case .heavy: String(localized: "Heavy")
         }
     }
 
     static func tierNote(_ tier: LocalModel.Tier) -> String {
         let needed = LocalModel.models(in: tier).map(ModelAdvice.minimumRAM).max() ?? 0
         let kind = switch tier {
-        case .fast: "Small and quick."
-        case .medium: "Balanced."
-        case .heavy: "The most capable."
+        case .fast: String(localized: "Small and quick.")
+        case .medium: String(localized: "Balanced.")
+        case .heavy: String(localized: "The most capable.")
         }
-        return "\(kind) Needs a Mac with \(needed) GB of memory."
+        return String(localized: "\(kind) Needs a Mac with \(needed) GB of memory.")
     }
 
     /// The one word beside the model that suits this Mac.
-    static let recommendedBadge = "Recommended"
+    static let recommendedBadge = String(localized: "Recommended")
 
     /// Under Gemma 3 from an earlier version, which is still on the disk.
-    static let legacyNote = "No longer supported. Remove it, then choose a model above."
+    static let legacyNote = String(localized: "No longer supported. Remove it, then choose a model above.")
 
     /// What a mark beside a model's name means, said when the pointer rests on it.
     static func abilityHelp(_ ability: AICapabilities) -> String {
         if ability == .seesPictures {
-            return "Reads pictures. It can look at the photo or drawing on a card."
+            return String(localized: "Reads pictures. It can look at the photo or drawing on a card.")
         }
-        return "Acts for you. Wordy can add words, fill in examples and change study settings, after you approve."
+        return String(localized: "Acts for you. Wordy can add words, fill in examples and change study settings, after you approve.")
     }
 
     /// How far a Mac is from a model it cannot take: what it has, what is
@@ -82,10 +82,10 @@ nonisolated enum AIText {
     static func shortage(_ offer: ModelOffer) -> Shortage? {
         switch offer {
         case .needsMemory(let needed, let has):
-            return Shortage(have: "This Mac \(has) GB", need: "Needs \(needed) GB",
+            return Shortage(have: String(localized: "This Mac \(has) GB"), need: String(localized: "Needs \(needed) GB"),
                             fraction: min(1, max(0, Double(has) / Double(needed))))
         case .needsDisk(let bytes, let free):
-            return Shortage(have: "Free \(gigabytes(free))", need: "Needs \(gigabytes(bytes))",
+            return Shortage(have: String(localized: "Free \(gigabytes(free))"), need: String(localized: "Needs \(gigabytes(bytes))"),
                             fraction: min(1, max(0, Double(free) / Double(bytes))))
         case .installed, .recommended, .available:
             return nil
@@ -93,21 +93,22 @@ nonisolated enum AIText {
     }
 
     static func gigabytes(_ bytes: Int64) -> String {
-        String(format: "%.1f GB", Double(bytes) / 1_000_000_000)
+        let value = String(format: "%.1f", Double(bytes) / 1_000_000_000)
+        return String(localized: "\(value) GB")
     }
 
     // MARK: - API
 
     /// Said once, when an API is first chosen: what leaves this Mac.
     static func cloudWarning(service: String) -> String {
-        "Cards, card pictures, chats and Wordy’s memory will be sent to \(service)."
+        String(localized: "Cards, card pictures, chats and Wordy’s memory will be sent to \(service).")
     }
 
     /// The result of "Check connection" when it worked.
     static func connectionWorks(_ found: AICapabilities) -> String {
-        var parts = ["Works"]
-        if found.contains(.seesPictures) { parts.append("reads pictures") }
-        if found.contains(.toolCalling) { parts.append("acts") }
+        var parts = [String(localized: "Works")]
+        if found.contains(.seesPictures) { parts.append(String(localized: "reads pictures")) }
+        if found.contains(.toolCalling) { parts.append(String(localized: "acts")) }
         return parts.joined(separator: " · ")
     }
 
@@ -115,21 +116,21 @@ nonisolated enum AIText {
     static func connectionProblem(_ failure: AIFailure, service: String) -> String {
         switch failure {
         case .noNetwork:
-            "Can’t reach \(service). Check the address and the connection."
+            String(localized: "Can’t reach \(service). Check the address and the connection.")
         case .badKey:
-            "\(service) didn’t accept the key. Check it and try again."
+            String(localized: "\(service) didn’t accept the key. Check it and try again.")
         case .rateLimited:
-            "\(service) says there are too many requests, or the quota is used up. Try again in a moment."
+            String(localized: "\(service) says there are too many requests, or the quota is used up. Try again in a moment.")
         case .modelMissing(let name):
-            "\(service) has nothing called “\(name)”. Check the address and the model name."
+            String(localized: "\(service) has nothing called “\(name)”. Check the address and the model name.")
         case .contextFull, .unsupportedLanguage, .refused:
-            "\(service) wouldn’t take the test question."
+            String(localized: "\(service) wouldn’t take the test question.")
         case .timeout:
-            "\(service) took too long to answer."
+            String(localized: "\(service) took too long to answer.")
         case .serverError:
-            "\(service) is having trouble on its side. Try again later."
+            String(localized: "\(service) is having trouble on its side. Try again later.")
         case .interrupted:
-            "The answer from \(service) was cut off. Try again."
+            String(localized: "The answer from \(service) was cut off. Try again.")
         case .other(let text):
             text
         }
@@ -138,30 +139,30 @@ nonisolated enum AIText {
     /// The button under an error that offers another AI. The app never does
     /// this by itself.
     static func answerWith(_ title: String) -> String {
-        "Answer with \(title)"
+        String(localized: "Answer with \(title)")
     }
 
     /// What went wrong, said in the chat beside a card.
     static func chatProblem(_ failure: AIFailure, engineName: String, learning: String) -> String {
         switch failure {
         case .unsupportedLanguage:
-            "\(engineName) doesn’t support the language of this question yet. Try asking in English or \(learning)."
+            String(localized: "\(engineName) doesn’t support the language of this question yet. Try asking in English or \(learning).")
         case .refused:
-            "\(engineName) can’t help with that one. Try asking about the card another way."
+            String(localized: "\(engineName) can’t help with that one. Try asking about the card another way.")
         case .rateLimited:
-            "Too many questions at once. Wait a moment and ask again."
+            String(localized: "Too many questions at once. Wait a moment and ask again.")
         case .timeout:
-            "The answer took too long. Try again."
+            String(localized: "The answer took too long. Try again.")
         case .serverError:
-            "\(engineName) is having trouble on its side. Try again in a minute."
+            String(localized: "\(engineName) is having trouble on its side. Try again in a minute.")
         case .interrupted:
-            "The answer was cut off. Ask again."
+            String(localized: "The answer was cut off. Ask again.")
         case .contextFull:
-            "This conversation got too long. Start over to keep asking."
+            String(localized: "This conversation got too long. Start over to keep asking.")
         case .noNetwork:
-            "\(engineName) can’t be reached: this Mac is offline. Check the connection and ask again."
+            String(localized: "\(engineName) can’t be reached: this Mac is offline. Check the connection and ask again.")
         case .badKey:
-            "\(engineName) didn’t accept its key. Check it in Settings."
+            String(localized: "\(engineName) didn’t accept its key. Check it in Settings.")
         case .modelMissing(let name):
             problem(.notInstalled(name)) ?? ""
         case .other(let text):
@@ -173,23 +174,23 @@ nonisolated enum AIText {
     static func sentenceProblem(_ failure: AIFailure, word: String) -> String {
         switch failure {
         case .unsupportedLanguage:
-            "This companion doesn’t write that language yet."
+            String(localized: "This companion doesn’t write that language yet.")
         case .refused:
-            "The companion wouldn’t write a sentence for “\(word)”."
+            String(localized: "The companion wouldn’t write a sentence for “\(word)”.")
         case .rateLimited:
-            "Too many at once — wait a moment and try again."
+            String(localized: "Too many at once — wait a moment and try again.")
         case .timeout:
-            "It took too long. Try again."
+            String(localized: "It took too long. Try again.")
         case .serverError:
-            "The service is having trouble. Try again later."
+            String(localized: "The service is having trouble. Try again later.")
         case .interrupted:
-            "The answer was cut off. Try again."
+            String(localized: "The answer was cut off. Try again.")
         case .contextFull:
-            "The companion ran out of room. Try again."
+            String(localized: "The companion ran out of room. Try again.")
         case .noNetwork:
-            "No connection. Check it and try again."
+            String(localized: "No connection. Check it and try again.")
         case .badKey:
-            "The key wasn’t accepted. Check it in Settings."
+            String(localized: "The key wasn’t accepted. Check it in Settings.")
         case .modelMissing(let name):
             problem(.notInstalled(name)) ?? ""
         case .other(let text):

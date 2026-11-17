@@ -45,7 +45,7 @@ nonisolated enum DictationPhrases {
 
     static func request(level: LearnerLevel, words: [String], profile: LanguageProfile) -> String {
         let learning = LanguageCatalog.englishName(for: profile.learningCode)
-        var lines = ["Write \(count) \(learning) sentences for a learner at level \(level.cefr) (\(level.name.lowercased()))."]
+        var lines = ["Write \(count) \(learning) sentences for a learner at level \(level.cefr) (\(level.promptName.lowercased()))."]
         let named = words.prefix(namedWords)
         if !named.isEmpty {
             lines.append("Build them on the learner's own words, a different one in each where it fits naturally: \(named.joined(separator: ", ")).")

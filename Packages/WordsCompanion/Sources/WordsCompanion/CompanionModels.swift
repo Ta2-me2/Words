@@ -44,7 +44,7 @@ public enum CompanionError: LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .notInstalled(let name): "\(name) isn’t installed. Install it in Settings."
+        case .notInstalled(let name): "\(name) isn’t installed. Install it in Settings." // not UI: the app turns it into AIFailure.modelMissing and says AIText's line
         }
     }
 }

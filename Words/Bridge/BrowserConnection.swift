@@ -44,13 +44,13 @@ nonisolated enum BrowserConnection {
 
     /// Both paths were confirmed on the author's Mac.
     static let known: [Browser] = [
-        Browser(name: "Chrome", dataFolder: "Google/Chrome"),
-        Browser(name: "Dia", dataFolder: "Dia/User Data"),
+        Browser(name: "Chrome", dataFolder: "Google/Chrome"), // not UI: browser names and folders
+        Browser(name: "Dia", dataFolder: "Dia/User Data"), // not UI: browser names and folders
     ]
 
     static var applicationSupport: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? URL(fileURLWithPath: NSHomeDirectory()).appending(path: "Library/Application Support", directoryHint: .isDirectory)
+            ?? URL(fileURLWithPath: NSHomeDirectory()).appending(path: "Library/Application Support", directoryHint: .isDirectory) // not UI: browser names and folders
     }
 
     /// Where the bridge is in the running app.
@@ -63,7 +63,7 @@ nonisolated enum BrowserConnection {
     private static func permissionObject(bridgePath: String) -> [String: Any] {
         [
             "name": hostName,
-            "description": "Words ↔ Words EX",
+            "description": "Words ↔ Words EX", // not UI: the native messaging host's description
             "path": bridgePath,
             "type": "stdio",
             "allowed_origins": [allowedOrigin],

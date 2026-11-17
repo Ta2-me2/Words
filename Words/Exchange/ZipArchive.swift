@@ -20,18 +20,13 @@ nonisolated struct ZipArchive: Sendable {
         var localHeaderOffset: Int
     }
 
-    nonisolated enum Failure: LocalizedError {
+    /// What a person reads about it is in ZipArchiveText.swift, from the
+    /// String Catalog: words-bridge compiles this file and has no catalog.
+    /// The detail is technical and stays English.
+    nonisolated enum Failure: Error {
         case notAZip
         case unsupported(String)
         case damaged(String)
-
-        var errorDescription: String? {
-            switch self {
-            case .notAZip: "This is not an Anki package — it is not a zip archive."
-            case .unsupported(let what): "The package uses \(what), which Words cannot read."
-            case .damaged(let what): "The package is damaged: \(what)."
-            }
-        }
     }
 
     /// The most one entry may claim to be once inflated. Anki collections of
@@ -63,17 +58,17 @@ nonisolated struct ZipArchive: Sendable {
 
     /// The bytes of one entry, uncompressed.
     func read(_ name: String) throws -> Data {
-        guard let entry = entries[name] else { throw Failure.damaged("\(name) is missing") }
+        guard let entry = entries[name] else { throw Failure.damaged("\(name) is missing") } // not UI: technical detail of a damaged archive
 
         // The local header repeats the name and may carry its own extra field,
         // so the data starts wherever that header says it does.
         let header = entry.localHeaderOffset
         guard header + 30 <= data.count, data.uint32(at: header) == 0x0403_4B50 else {
-            throw Failure.damaged("the header of \(name) is not where the directory says")
+            throw Failure.damaged("the header of \(name) is not where the directory says") // not UI: technical detail of a damaged archive
         }
         let start = header + 30 + Int(data.uint16(at: header + 26)) + Int(data.uint16(at: header + 28))
         guard start + entry.compressedSize <= data.count else {
-            throw Failure.damaged("\(name) runs past the end of the file")
+            throw Failure.damaged("\(name) runs past the end of the file") // not UI: technical detail of a damaged archive
         }
         let slice = data.subdata(in: start ..< start + entry.compressedSize)
 
@@ -81,21 +76,21 @@ nonisolated struct ZipArchive: Sendable {
         switch entry.method {
         case 0:
             guard entry.size == entry.compressedSize else {
-                throw Failure.damaged("\(name) says it is stored, but its two sizes differ")
+                throw Failure.damaged("\(name) says it is stored, but its two sizes differ") // not UI: technical detail of a damaged archive
             }
             content = slice
         case 8:
             guard entry.size <= Self.maxInflatedBytes,
                   entry.size <= max(entry.compressedSize, 1) * Self.maxInflationRatio else {
-                throw Failure.damaged("\(name) claims to be far larger than its bytes can hold")
+                throw Failure.damaged("\(name) claims to be far larger than its bytes can hold") // not UI: technical detail of a damaged archive
             }
             content = try Self.inflate(slice, size: entry.size)
         default:
-            throw Failure.unsupported("compression method \(entry.method)")
+            throw Failure.unsupported("compression method \(entry.method)") // not UI: technical detail of a damaged archive
         }
         // The writer puts a CRC32 on every entry for this: a package cut or
         // altered in the middle is refused rather than read with wrong bytes.
-        guard CRC32.of(content) == entry.crc else { throw Failure.damaged("\(name) does not match its checksum") }
+        guard CRC32.of(content) == entry.crc else { throw Failure.damaged("\(name) does not match its checksum") } // not UI: technical detail of a damaged archive
         return content
     }
 
@@ -117,14 +112,14 @@ nonisolated struct ZipArchive: Sendable {
         let count = Int(data.uint16(at: end + 10))
         let directorySize = Int(data.uint32(at: end + 12))
         let directoryOffset = Int(data.uint32(at: end + 16))
-        guard directoryOffset != 0xFFFF_FFFF, count != 0xFFFF else { throw Failure.unsupported("zip64") }
-        guard directoryOffset + directorySize <= data.count else { throw Failure.damaged("the directory is truncated") }
+        guard directoryOffset != 0xFFFF_FFFF, count != 0xFFFF else { throw Failure.unsupported("zip64") } // not UI: technical detail of a damaged archive
+        guard directoryOffset + directorySize <= data.count else { throw Failure.damaged("the directory is truncated") } // not UI: technical detail of a damaged archive
 
         var entries: [String: Entry] = [:]
         var cursor = directoryOffset
         for _ in 0 ..< count {
             guard cursor + 46 <= data.count, data.uint32(at: cursor) == 0x0201_4B50 else {
-                throw Failure.damaged("an entry in the directory is unreadable")
+                throw Failure.damaged("an entry in the directory is unreadable") // not UI: technical detail of a damaged archive
             }
             let flags = data.uint16(at: cursor + 8)
             let method = data.uint16(at: cursor + 10)
@@ -136,8 +131,8 @@ nonisolated struct ZipArchive: Sendable {
             let commentLength = Int(data.uint16(at: cursor + 32))
             let offset = Int(data.uint32(at: cursor + 42))
 
-            guard flags & 0x1 == 0 else { throw Failure.unsupported("encryption") }
-            guard cursor + 46 + nameLength <= data.count else { throw Failure.damaged("a name is truncated") }
+            guard flags & 0x1 == 0 else { throw Failure.unsupported("encryption") } // not UI: technical detail of a damaged archive
+            guard cursor + 46 + nameLength <= data.count else { throw Failure.damaged("a name is truncated") } // not UI: technical detail of a damaged archive
 
             let nameBytes = data.subdata(in: cursor + 46 ..< cursor + 46 + nameLength)
             let name = String(decoding: nameBytes, as: UTF8.self)
@@ -161,7 +156,7 @@ nonisolated struct ZipArchive: Sendable {
                 )
             }
         }
-        guard written == size else { throw Failure.damaged("an entry did not decompress to its stated size") }
+        guard written == size else { throw Failure.damaged("an entry did not decompress to its stated size") } // not UI: technical detail of a damaged archive
         return output
     }
 }

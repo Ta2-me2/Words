@@ -8,7 +8,7 @@ import Foundation
 /// decides where the file lives and when it goes.
 nonisolated enum GameStorage {
 
-    static let folderName = "Games"
+    static let folderName = "Games" // not UI: a folder name
 
     /// `…/Words/Games/<game>/`
     static func folder(game: String, root: URL = LibraryLocation.folder) -> URL {

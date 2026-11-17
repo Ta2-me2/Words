@@ -394,8 +394,8 @@ nonisolated enum StudyQueue {
 
         var title: String {
             switch self {
-            case .everything: "All Words"
-            case .seen: "Words I've Seen"
+            case .everything: String(localized: "All Words")
+            case .seen: String(localized: "Words I've Seen")
             }
         }
 

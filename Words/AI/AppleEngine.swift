@@ -7,10 +7,10 @@ import Security
 final class AppleEngine: AIEngine {
 
     let choice = AIEngineChoice.apple
-    let name = "Apple Intelligence"
+    let name = "Apple Intelligence" // not UI: product name
     /// Whether the answers come from Private Cloud Compute.
     let isCloud: Bool
-    var place: String { isCloud ? "Private Cloud Compute" : "on this Mac" }
+    var place: String { isCloud ? "Private Cloud Compute" : String(localized: "on this Mac") } // not UI: Private Cloud Compute is a product name
 
     init() {
         isCloud = Self.canUseCloud

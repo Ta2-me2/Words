@@ -269,3 +269,117 @@ func checkStringCatalog() {
     check("a date, in a sentence",
           DueText.sentence(nextDue: farOff, now: now, calendar: calendar) == "Next review \(date).")
 }
+
+/// Stage 25a3: the text outside the views — the model, the scheduler, the
+/// importers — comes from the catalog too, and reads as it did.
+func checkStringCatalogOutsideViews() {
+    section("Text outside the views reads as it did before the catalog (stage 25a3)")
+
+    check("an interval under a minute", IntervalText.short(seconds: 30) == "<1 m")
+    check("minutes, hours, days", IntervalText.short(seconds: 300) == "5 m"
+          && IntervalText.short(seconds: 3 * 3600) == "3 h" && IntervalText.days(3) == "3 d")
+    check("months", IntervalText.days(60) == "2 mo")
+    check("years with one decimal, then whole", IntervalText.days(365.25 * 1.5) == "1.5 y" && IntervalText.days(365.25 * 12) == "12 y")
+    check("the grades are named as before",
+          ReviewGrade.allCases.map(\.title) == ["Again", "Hard", "Good", "Easy"])
+    check("the stages are named as before",
+          [LearningStage.new, .learning, .review, .relearning].map(\.title) == ["New", "Learning", "Review", "Relearning"])
+    check("AIText: Apple Intelligence turned off",
+          AIText.problem(.turnedOff) == "Apple Intelligence is turned off. Turn it on in System Settings, or install a companion in Settings.")
+    check("AIText: a model not installed is named",
+          AIText.problem(.notInstalled("Qwen3.5-4B")) == "Qwen3.5-4B isn’t installed. Install it in Settings, or choose Apple Intelligence there.")
+    check("AIText: gigabytes keep one decimal", AIText.gigabytes(1_500_000_000) == "1.5 GB")
+    check("AIText: a chat problem", AIText.chatProblem(.timeout, engineName: "Qwen", learning: "German") == "The answer took too long. Try again.")
+    check("AIText: the badge", AIText.recommendedBadge == "Recommended")
+
+    section("Counted text outside the views takes its singular from the catalog (stage 25a3)")
+
+    let one = DictationSummary(phrases: 1, accuracy: 1, perfect: 1, bestRun: 1, missed: 0)
+    check("a sitting of one phrase", DictationSummaryText.fallback(one) == "1 phrase at 100%. A clean sitting.")
+    let three = DictationSummary(phrases: 3, accuracy: 0.5, perfect: 1, bestRun: 1, missed: 1)
+    check("a sitting of three, one to come round",
+          DictationSummaryText.fallback(three) == "3 phrases at 50%. 1 will come round again soon.")
+    let rough = DictationSummary(phrases: 1, accuracy: 0.5, perfect: 0, bestRun: 0, missed: 0)
+    check("one phrase, not clean", DictationSummaryText.fallback(rough) == "1 phrase at 50%.")
+
+    let profileID = UUID()
+    check("a review of one card",
+          WordyStart.review(profileID: profileID, deckID: nil, title: "Due today", cards: 1).readyLine
+          == "Ready: today's review of due today — 1 card.")
+    check("a review of three cards",
+          WordyStart.review(profileID: profileID, deckID: nil, title: "Due today", cards: 3).readyLine
+          == "Ready: today's review of due today — 3 cards.")
+    check("a practice of one word of a deck",
+          WordyStart.practice(profileID: profileID, selection: StudySelection(title: "Travel", entryIDs: [UUID()])).readyLine
+          == "Ready: practice with 1 travel word — it changes no review dates.")
+    check("a game with two difficult words",
+          WordyStart.game(profileID: profileID, selection: StudySelection(title: "Difficult words", entryIDs: [UUID(), UUID()])).readyLine
+          == "Ready: WordFall with 2 difficult words.")
+
+    check("%lld examples, one", String(localized: "\(1) examples") == "1 example")
+    check("%lld examples, many", String(localized: "\(3) examples") == "3 examples")
+    check("%lld changes, one", String(localized: "\(1) changes") == "1 change")
+    check("%lld changes, many", String(localized: "\(3) changes") == "3 changes")
+    check("%lld new words in “%@”, one",
+          String(localized: "\(1) new words in “\("Airport")”") == "1 new word in “Airport”")
+    check("%lld new words in “%@”, many",
+          String(localized: "\(3) new words in “\("Airport")”") == "3 new words in “Airport”")
+    check("%lld Subdecks: %@%@, one",
+          String(localized: "\(1) Subdecks: \("Verbs")\("")") == "1 Subdeck: Verbs")
+    check("%lld Subdecks: %@%@, many",
+          String(localized: "\(3) Subdecks: \("Verbs, Nouns")\(", …")") == "3 Subdecks: Verbs, Nouns, …")
+    check("the package note counts each thing on its own",
+          String(localized: "It holds \(1) words in \(1) languages, and \(1) media files.") == "It holds 1 word in 1 language, and 1 media file."
+          && String(localized: "It holds \(3) words in \(2) languages, and \(0) media files.") == "It holds 3 words in 2 languages, and 0 media files.")
+
+    section("Text for a model is English and stays apart from the window's (stage 25a3)")
+
+    let review = WordyStart.review(profileID: profileID, deckID: nil, title: "Due today", cards: 3)
+    check("the model hears what the chat shows, in English", review.promptLine == review.readyLine)
+    check("and the tool's reply starts with it", review.toolReply.hasPrefix(review.promptLine + " The learner starts it"))
+    check("a refusal says the same to the model and to the window",
+          WordyRefusal.nothingDue.explanation == WordyRefusal.nothingDue.message)
+    check("a level is named the same in both", LearnerLevel.b1.promptTitle == LearnerLevel.b1.title)
+}
+
+/// Run by Tests/run.sh a second time, in a made-up language "zz" whose every
+/// catalog text is wrapped in ‹ ›: the window's text changes, and everything a
+/// model is told must not (DECISIONS 177).
+func checkTextsForModelsInAnotherLanguage() {
+    section("In another interface language, a model is still asked in English")
+
+    check("the made-up language is the one in use", ReviewGrade.again.title == "‹Again›")
+    check("the window's refusal is translated", WordyRefusal.nothingDue.message.hasPrefix("‹"))
+    check("the model's refusal is not",
+          WordyRefusal.nothingDue.explanation == "Nothing is waiting for review today. I can start a practice of these words instead.")
+    check("a level: the window's name is translated", LearnerLevel.a1.name == "‹Beginner›")
+    check("the remembered level is English", LearnerLevel.a1.promptTitle == "Beginner (A1)"
+          && IntroductionAnswers(level: .a1).facts(languageCode: "de").contains("German level: Beginner (A1)."))
+    check("a field: translated for the window, English for the model",
+          EntryField.example.title == "‹example›" && EntryField.example.promptName == "example")
+    check("a direction: translated for the window, English for the model",
+          StudyDirection.mixed.title == "‹Mixed›" && StudyDirection.mixed.promptName == "Mixed")
+
+    let practice = WordyStart.practice(profileID: UUID(), selection: StudySelection(title: "Difficult words", entryIDs: [UUID(), UUID()]))
+    check("the chat's ready line is translated", practice.readyLine.hasPrefix("‹"))
+    check("the model's is not, for a practice", practice.promptLine == "Ready: practice with 2 difficult words — it changes no review dates.")
+    let review = WordyStart.review(profileID: UUID(), deckID: nil, title: "Due today", cards: 3)
+    check("the model's is not", review.promptLine == "Ready: today's review of due today — 3 cards."
+          && review.toolReply.hasPrefix("Ready: today's review"))
+
+    let change = WordyFieldChange(entryID: UUID(), term: "Haus", field: .example, before: "", after: "Das Haus.", wasMarked: false)
+    check("a proposal's summary names the field in English",
+          WordyProposal(profileID: UUID(), edits: [change]).summary == ["Haus — example: “” → “Das Haus.”"])
+
+    let card = CardBrief(word: "das Wasser", gender: nil, meaning: "water", example: "", exampleTranslation: "", note: "",
+                         deck: nil, stage: .new, lapses: 0, isStruggling: false, shows: .word, isRevealed: false, hasPicture: false)
+    check("the suggested questions are asked in English",
+          AssistantText.suggestions(for: card) == ["Give me a hint", "What kind of word is it?"])
+    check("genders are named in English in a prompt",
+          CardFillPrompt.genderChoices(for: "ru").map { !$0.contains("‹") && $0.contains("feminine") } == true)
+    let sitting = DictationSummary(phrases: 3, accuracy: 0.5, perfect: 1, bestRun: 1, missed: 1)
+    check("a dictation sitting is told in English", DictationSummaryText.request(sitting).hasPrefix("Dictation sitting:")
+          && !DictationSummaryText.request(sitting, level: LearnerLevel.a2.promptTitle).contains("‹"))
+    let empty = DictationSummary(phrases: 0, accuracy: 0, perfect: 0, bestRun: 0, missed: 0)
+    check("while the line shown without a model is translated", DictationSummaryText.fallback(empty).hasPrefix("‹"))
+}

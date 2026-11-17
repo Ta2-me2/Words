@@ -28,7 +28,7 @@ final class FoundationModelsSession: AISession {
 
     func stream(_ prompt: AIPrompt, options: AIOptions) -> AsyncThrowingStream<String, any Error> {
         guard let session else {
-            let failure = unavailable ?? AIFailure.other("No session.")
+            let failure = unavailable ?? AIFailure.other(String(localized: "No session."))
             return AsyncThrowingStream { $0.finish(throwing: failure) }
         }
         return AsyncThrowingStream { continuation in

@@ -26,30 +26,34 @@ nonisolated struct WordActionPrompt: Equatable, Sendable {
 
     var title: String {
         switch (kind, term) {
-        case (.delete, let term?): "Delete “\(term)”?"
-        case (.delete, nil): "Delete \(count) words?"
-        case (.startAgain, let term?): "Start “\(term)” again?"
-        case (.startAgain, nil): "Start \(count) words again?"
+        case (.delete, let term?): String(localized: "Delete “\(term)”?")
+        case (.delete, nil): String(localized: "Delete \(count) words?")
+        case (.startAgain, let term?): String(localized: "Start “\(term)” again?")
+        case (.startAgain, nil): String(localized: "Start \(count) words again?")
         }
     }
 
+    /// One named word, or several: the sentence changes, not only the noun.
     var message: String {
         switch kind {
         case .delete:
-            count == 1
-                ? "Its history and files are deleted too. This cannot be undone."
-                : "Their history and files are deleted too. This cannot be undone."
+            term != nil
+                ? String(localized: "Its history and files are deleted too. This cannot be undone.")
+                : String(localized: "Their history and files are deleted too. This cannot be undone.")
         case .startAgain:
-            count == 1
-                ? "Its intervals and due dates are lost; the history of answers is kept. This cannot be undone."
-                : "Their intervals and due dates are lost; the history of answers is kept. This cannot be undone."
+            term != nil
+                ? String(localized: "Its intervals and due dates are lost; the history of answers is kept. This cannot be undone.")
+                : String(localized: "Their intervals and due dates are lost; the history of answers is kept. This cannot be undone.")
         }
     }
 
+    /// "Delete Word" and "Delete 3 Words" are the plural forms of one key;
+    /// "Start Again" beside a named word is a button of its own (the Library
+    /// menu says "Start This Word Again" with the same key).
     var buttonTitle: String {
         switch kind {
-        case .delete: count == 1 ? "Delete Word" : "Delete \(count) Words"
-        case .startAgain: count == 1 ? "Start Again" : "Start \(count) Words Again"
+        case .delete: String(localized: "Delete \(count) Words")
+        case .startAgain: term != nil ? String(localized: "Start Again") : String(localized: "Start \(count) Words Again")
         }
     }
 }

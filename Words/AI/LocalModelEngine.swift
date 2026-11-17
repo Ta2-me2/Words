@@ -26,7 +26,7 @@ final class LocalModelEngine: AIEngine {
     /// it (С16).
     let model: LocalModel?
     let name: String
-    let place = "on this Mac"
+    let place = String(localized: "on this Mac")
     let isCloud = false
     private let folder: URL
 

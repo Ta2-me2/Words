@@ -55,7 +55,7 @@ nonisolated enum OpenAIFormat {
 
         var request = APIFormat.post(base.appending(path: "chat/completions"))
         if let key = parts.key, !key.isEmpty {
-            request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+            request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization") // not UI: an HTTP header
         }
         request.httpBody = APIFormat.encode(body)
         return request

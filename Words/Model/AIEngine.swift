@@ -76,7 +76,7 @@ nonisolated enum AIFailure: Error, Equatable, Sendable {
     static let examples: [AIFailure] = [
         .noNetwork, .badKey, .rateLimited, .modelMissing("Gemma 3 4B"),
         .contextFull, .unsupportedLanguage, .refused, .timeout, .serverError, .interrupted,
-        .other("Something broke."),
+        .other("Something broke."), // not UI: a sample failure for the checks
     ]
 
     /// For engines that talk over the network: Private Cloud Compute and the

@@ -4,11 +4,11 @@ extension ChatOrigin {
     /// For the list of chats.
     var title: String {
         switch self {
-        case .review: "Review"
-        case .practice: "Practice"
-        case .dictation: "Dictation"
-        case .wordsEX: "Words EX"
-        case .free: "Chat"
+        case .review: String(localized: "Review")
+        case .practice: String(localized: "Practice")
+        case .dictation: String(localized: "Dictation")
+        case .wordsEX: "Words EX" // not UI: product name
+        case .free: String(localized: "Chat")
         }
     }
 
@@ -31,7 +31,7 @@ extension Chat {
             let line = first.text.split(whereSeparator: \.isNewline).first.map(String.init) ?? first.text
             return line.count > 48 ? String(line.prefix(48)) + "…" : line
         }
-        return "New chat"
+        return String(localized: "New chat")
     }
 
     /// The row's second line: the start of the last thing said.

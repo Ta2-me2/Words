@@ -14,10 +14,10 @@ nonisolated enum LearningStage: String, Codable, Sendable {
 
     var title: String {
         switch self {
-        case .new: "New"
-        case .learning: "Learning"
-        case .review: "Review"
-        case .relearning: "Relearning"
+        case .new: String(localized: "New")
+        case .learning: String(localized: "Learning")
+        case .review: String(localized: "Review")
+        case .relearning: String(localized: "Relearning")
         }
     }
 }

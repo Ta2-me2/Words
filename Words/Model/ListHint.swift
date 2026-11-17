@@ -32,35 +32,35 @@ nonisolated enum ListHint {
     }
 
     private static let samples: [String: Sample] = [
-        "en": Sample(house: "house", mother: "mother", motherGender: "", motherSound: "ˈmʌðər",
-                     go: "go", goMeaning: "to go",
-                     cooking: "My mother is cooking.", home: "I am going home.",
-                     goNote: "irregular: went, gone"),
-        "de": Sample(house: "Haus", mother: "Mutter", motherGender: "f", motherSound: "ˈmʊtɐ",
-                     go: "gehen", goMeaning: "gehen",
-                     cooking: "Meine Mutter kocht.", home: "Ich gehe nach Hause.",
-                     goNote: "irregular: ging, gegangen"),
-        "fr": Sample(house: "maison", mother: "mère", motherGender: "f", motherSound: "mɛʁ",
-                     go: "aller", goMeaning: "aller",
-                     cooking: "Ma mère cuisine.", home: "Je vais à la maison.",
-                     goNote: "irregular: je vais, allé"),
-        "es": Sample(house: "casa", mother: "madre", motherGender: "f", motherSound: "ˈmaðɾe",
-                     go: "ir", goMeaning: "ir",
-                     cooking: "Mi madre cocina.", home: "Voy a casa.",
-                     goNote: "irregular: voy, fui, ido"),
-        "it": Sample(house: "casa", mother: "madre", motherGender: "f", motherSound: "ˈmadre",
-                     go: "andare", goMeaning: "andare",
-                     cooking: "Mia madre cucina.", home: "Vado a casa.",
-                     goNote: "irregular: vado, andato"),
-        "ru": Sample(house: "дом", mother: "мама", motherGender: "f", motherSound: "ˈmamə",
-                     go: "идти", goMeaning: "идти",
-                     cooking: "Моя мама готовит.", home: "Я иду домой.",
-                     goNote: "irregular: шёл, шла"),
+        "en": Sample(house: "house", mother: "mother", motherGender: "", motherSound: "ˈmʌðər", // not UI: sample words and sentences in their own language, not interface text
+                     go: "go", goMeaning: "to go", // not UI: sample words and sentences in their own language, not interface text
+                     cooking: "My mother is cooking.", home: "I am going home.", // not UI: sample words and sentences in their own language, not interface text
+                     goNote: "irregular: went, gone"), // not UI: sample words and sentences in their own language, not interface text
+        "de": Sample(house: "Haus", mother: "Mutter", motherGender: "f", motherSound: "ˈmʊtɐ", // not UI: sample words and sentences in their own language, not interface text
+                     go: "gehen", goMeaning: "gehen", // not UI: sample words and sentences in their own language, not interface text
+                     cooking: "Meine Mutter kocht.", home: "Ich gehe nach Hause.", // not UI: sample words and sentences in their own language, not interface text
+                     goNote: "irregular: ging, gegangen"), // not UI: sample words and sentences in their own language, not interface text
+        "fr": Sample(house: "maison", mother: "mère", motherGender: "f", motherSound: "mɛʁ", // not UI: sample words and sentences in their own language, not interface text
+                     go: "aller", goMeaning: "aller", // not UI: sample words and sentences in their own language, not interface text
+                     cooking: "Ma mère cuisine.", home: "Je vais à la maison.", // not UI: sample words and sentences in their own language, not interface text
+                     goNote: "irregular: je vais, allé"), // not UI: sample words and sentences in their own language, not interface text
+        "es": Sample(house: "casa", mother: "madre", motherGender: "f", motherSound: "ˈmaðɾe", // not UI: sample words and sentences in their own language, not interface text
+                     go: "ir", goMeaning: "ir", // not UI: sample words and sentences in their own language, not interface text
+                     cooking: "Mi madre cocina.", home: "Voy a casa.", // not UI: sample words and sentences in their own language, not interface text
+                     goNote: "irregular: voy, fui, ido"), // not UI: sample words and sentences in their own language, not interface text
+        "it": Sample(house: "casa", mother: "madre", motherGender: "f", motherSound: "ˈmadre", // not UI: sample words and sentences in their own language, not interface text
+                     go: "andare", goMeaning: "andare", // not UI: sample words and sentences in their own language, not interface text
+                     cooking: "Mia madre cucina.", home: "Vado a casa.", // not UI: sample words and sentences in their own language, not interface text
+                     goNote: "irregular: vado, andato"), // not UI: sample words and sentences in their own language, not interface text
+        "ru": Sample(house: "дом", mother: "мама", motherGender: "f", motherSound: "ˈmamə", // not UI: sample words and sentences in their own language, not interface text
+                     go: "идти", goMeaning: "идти", // not UI: sample words and sentences in their own language, not interface text
+                     cooking: "Моя мама готовит.", home: "Я иду домой.", // not UI: sample words and sentences in their own language, not interface text
+                     goNote: "irregular: шёл, шла"), // not UI: sample words and sentences in their own language, not interface text
     ]
 
-    private static let englishHouse = "a building people live in"
-    private static let englishMother = "a female parent"
-    private static let englishGo = "to move from one place to another"
+    private static let englishHouse = "a building people live in" // not UI: sample words and sentences in their own language, not interface text
+    private static let englishMother = "a female parent" // not UI: sample words and sentences in their own language, not interface text
+    private static let englishGo = "to move from one place to another" // not UI: sample words and sentences in their own language, not interface text
 
     /// The hint for A List: three example lines when the languages allow,
     /// then the format.
@@ -69,7 +69,7 @@ nonisolated enum ListHint {
         let format = genders.isEmpty
             ? "word;meaning;[transcription];example;translation;note"
             : "word;meaning;gender (\(genders.joined(separator: ", ")));[transcription];example;translation;note"
-        let footer = "Everything after the meaning is optional. A transcription is found by its brackets, so it never needs an empty column."
+        let footer = String(localized: "Everything after the meaning is optional. A transcription is found by its brackets, so it never needs an empty column.")
 
         guard let l = samples[learning] else { return [format, footer].joined(separator: "\n") }
 
@@ -103,7 +103,7 @@ nonisolated enum ListHint {
     /// The hint for Your Sentences: a sentence, optionally `;` and what it
     /// means.
     static func sentences(learning: String, native: String) -> String {
-        guard let l = samples[learning] else { return "A sentence.;What it means.\nAnother sentence." }
+        guard let l = samples[learning] else { return String(localized: "A sentence.;What it means.\nAnother sentence.") }
 
         var translation: String?
         if learning != native, let n = samples[native] {

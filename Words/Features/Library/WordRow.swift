@@ -125,13 +125,13 @@ nonisolated enum WordColumn: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .word: "Word"
-        case .meaning: "Meaning"
-        case .deck: "Deck"
-        case .audio: "Audio"
-        case .drawing: "Drawing"
-        case .stage: "Stage"
-        case .due: "Due"
+        case .word: String(localized: "Word")
+        case .meaning: String(localized: "Meaning")
+        case .deck: String(localized: "Deck")
+        case .audio: String(localized: "Audio")
+        case .drawing: String(localized: "Drawing")
+        case .stage: String(localized: "Stage")
+        case .due: String(localized: "Due")
         }
     }
 }

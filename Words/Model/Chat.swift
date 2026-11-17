@@ -198,7 +198,7 @@ nonisolated struct Chat: Codable, Identifiable, Sendable {
         guard format <= Self.currentFormat else {
             throw DecodingError.dataCorruptedError(
                 forKey: .format, in: container,
-                debugDescription: "This chat was written by a newer version of Words (chat format \(format))."
+                debugDescription: "This chat was written by a newer version of Words (chat format \(format))." // not UI: a decoding error's debug description, not shown
             )
         }
         self.format = Self.currentFormat

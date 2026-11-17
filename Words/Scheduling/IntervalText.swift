@@ -1,6 +1,7 @@
 import Foundation
 
-/// How an interval is said out loud.
+/// How an interval is said out loud. The units ("m", "h", "d", "mo", "y")
+/// come from the String Catalog.
 ///
 /// The grade buttons carry these, which is the only honest way to show what a
 /// scheduler is about to do: "Good · 3 d" is a promise the app then keeps.
@@ -21,18 +22,21 @@ nonisolated enum IntervalText {
 
     static func short(seconds: TimeInterval) -> String {
         let minutes = seconds / 60
-        if minutes < 1 { return "<1 m" }
-        if minutes < 60 { return "\(Int(minutes.rounded())) m" }
+        if minutes < 1 { return String(localized: "<1 m") }
+        if minutes < 60 { return String(localized: "\(Int(minutes.rounded())) m") }
         let hours = minutes / 60
-        if hours < 24 { return "\(Int(hours.rounded())) h" }
+        if hours < 24 { return String(localized: "\(Int(hours.rounded())) h") }
         return days(seconds / 86_400)
     }
 
     static func days(_ value: Double) -> String {
         let days = max(0, value.rounded())
-        if days < 31 { return "\(Int(days)) d" }
-        if days < 365 { return "\(Int((days / 30.44).rounded())) mo" }
+        if days < 31 { return String(localized: "\(Int(days)) d") }
+        if days < 365 { return String(localized: "\(Int((days / 30.44).rounded())) mo") }
         let years = days / 365.25
-        return years < 10 ? String(format: "%.1f y", years) : "\(Int(years.rounded())) y"
+        guard years < 10 else { return String(localized: "\(Int(years.rounded())) y") }
+        // One decimal, written the same way in every locale, as before.
+        let value = String(format: "%.1f", years)
+        return String(localized: "\(value) y")
     }
 }

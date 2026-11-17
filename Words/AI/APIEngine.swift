@@ -24,7 +24,7 @@ final class APIEngine: AIEngine {
 
     var place: String {
         guard let connection else { return "API" }
-        if connection.isOnThisMac { return "on this Mac" }
+        if connection.isOnThisMac { return String(localized: "on this Mac") }
         return connection.provider == .openAICompatible ? connection.host : connection.provider.title
     }
 
@@ -147,10 +147,10 @@ final class APISession: AISession {
                     } catch is CancellationError {
                         throw CancellationError()
                     } catch {
-                        content = "The tool failed: \(error.localizedDescription)"
+                        content = "The tool failed: \(error.localizedDescription)" // not UI: a tool result for the model
                     }
                 } else {
-                    content = "There is no tool named \(call.name)."
+                    content = "There is no tool named \(call.name)." // not UI: a tool result for the model
                 }
                 results.append(APIToolResult(callID: call.id, name: call.name, content: content))
             }

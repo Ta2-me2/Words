@@ -54,12 +54,12 @@ nonisolated enum VoiceCatalog {
         guard let data = try? Data(contentsOf: url),
               let plist = try? PropertyListSerialization.propertyList(from: data, format: nil),
               let root = plist as? [String: Any],
-              let assets = root["Assets"] as? [[String: Any]]
+              let assets = root["Assets"] as? [[String: Any]] // not UI: keys of the system's voice list
         else { return [] }
 
         return assets.compactMap { asset in
-            guard let name = asset["Name"] as? String,
-                  let languages = asset["Languages"] as? [String],
+            guard let name = asset["Name"] as? String, // not UI: keys of the system's voice list
+                  let languages = asset["Languages"] as? [String], // not UI: keys of the system's voice list
                   let language = languages.first
             else { return nil }
 
@@ -67,7 +67,7 @@ nonisolated enum VoiceCatalog {
                 id: (asset["VoiceId"] as? String) ?? "\(name)-\(language)",
                 name: name,
                 language: language,
-                gender: asset["Gender"] as? String,
+                gender: asset["Gender"] as? String, // not UI: keys of the system's voice list
                 bytes: asset["_DownloadSize"] as? Int
             )
         }

@@ -48,10 +48,10 @@ nonisolated enum StudyMode: Hashable, Sendable {
 
     var title: String {
         switch self {
-        case .scheduled: "Review"
-        case .practiceToday: "Practice"
-        case .endless(let pool): "Endless · \(pool.title)"
-        case .chosen(let selection): "Practice · \(selection.title)"
+        case .scheduled: String(localized: "Review")
+        case .practiceToday: String(localized: "Practice")
+        case .endless(let pool): String(localized: "Endless · \(pool.title)")
+        case .chosen(let selection): String(localized: "Practice · \(selection.title)")
         }
     }
 }

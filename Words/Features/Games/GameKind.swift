@@ -14,14 +14,14 @@ enum GameKind: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .wordFall: "WordFall"
-        case .dictation: "Dictation"
+        case .dictation: String(localized: "Dictation")
         }
     }
 
     var summary: String {
         switch self {
-        case .wordFall: "A downhill race. Steer through the gate that holds the right answer."
-        case .dictation: "Hear a phrase and type it back. Only its first letters are given."
+        case .wordFall: String(localized: "A downhill race. Steer through the gate that holds the right answer.")
+        case .dictation: String(localized: "Hear a phrase and type it back. Only its first letters are given.")
         }
     }
 

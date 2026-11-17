@@ -1411,7 +1411,8 @@ catalog is there so a translation is a new column, not a change to the code.
 - Logic does not compare displayed strings: `DueText` works out *when* first
   and only then says it, and the Answers chart in Statistics is plotted by the
   grade's raw value, so hovering finds the bar by `ReviewGrade`, not by its
-  title.
+  title; the activity calendar groups weeks under a month by the month itself,
+  not by its abbreviated name.
 
 `xcodebuild -exportLocalizations -project Words.xcodeproj -scheme Words
 -localizationPath <folder> -exportLanguage en` brings the catalog in line with
@@ -1427,12 +1428,29 @@ or its line says `// not UI: <reason>` (a product name, a folder name, a
 value matched against data). A literal without interpolation is compared with
 its key as written, so "90% suits" is not mistaken for a format. It also catches hand-made plurals,
 localized calls in the files the `words-bridge` helper compiles (the helper has
-no catalog), and Info.plist strings missing from `InfoPlist.xcstrings`. While
-stage 25a is under way, `Scripts/strings-baseline.txt` lists the known
-violations; a new one fails, and so does a line that no longer matches, so the
-list only shrinks. `strings-check.py selftest` runs the fixtures in
-`Scripts/strings-fixtures/`. The WordFall game's own strings are outside the
-catalog until its SDK is changed.
+no catalog), and Info.plist strings missing from `InfoPlist.xcstrings`. There
+is no list of tolerated violations: any one fails the check.
+`strings-check.py selftest` runs the fixtures in `Scripts/strings-fixtures/`.
+The WordFall game's own strings are outside the catalog until its SDK is
+changed.
+
+Where the same thing is both shown and sent to a model, the type has two
+members: one from the catalog for the window (`EntryField.title`,
+`StudyDirection.title`, `LearnerLevel.name`, `WordyRefusal.message`,
+`WordyStart.readyLine`) and an English literal for the model (`promptName`,
+`promptTitle`, `explanation`, `promptLine`). The card of Wordy's changes builds
+its own rows (`WordyCard.settingsRows`), while `WordyProposal.summary` is the
+model's. A suggested question beside a card is asked in English; only its
+button reads from the catalog. A multi-line prompt cannot carry a `// not UI:`
+comment, so prompts written that way live in files of their own on the exempt
+list (`DictationSummaryPrompt.swift`, `DictationHelp.swift`). The words of a
+`ZipArchive.Failure` are in `ZipArchiveText.swift`, which only the app
+compiles, because `words-bridge` compiles `ZipArchive.swift` without a catalog.
+
+`Tests/run.sh` compiles the catalog next to the checks, so they read the real
+plural forms, and then runs them a second time in a made-up language, `zz`, in
+which every text of the catalog is wrapped in ‹ ›: there the window's text
+changes and everything a model is told must stay English.
 
 ### Measuring models: `Spikes/ModelSpike`
 

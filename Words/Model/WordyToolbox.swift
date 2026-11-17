@@ -46,9 +46,9 @@ nonisolated enum WordyToolbox {
             case .success(let start):
                 var text = start.toolReply
                 if launch.kind == .review, launch.filter == .difficult {
-                    text = start.readyLine
-                        + " Reviews follow the schedule, so this is a practice of these words."
-                        + " The learner starts it with the Start button under your answer; nothing has started yet. Tell them in one short sentence."
+                    text = start.promptLine
+                        + " Reviews follow the schedule, so this is a practice of these words." // not UI: English for the model
+                        + " The learner starts it with the Start button under your answer; nothing has started yet. Tell them in one short sentence." // not UI: English for the model
                 }
                 return (text, start, nil)
             }
@@ -110,12 +110,12 @@ nonisolated enum WordyToolbox {
     // MARK: - What a call answers
 
     static func proposedReply(_ proposal: WordyProposal) -> String {
-        "Proposed (nothing has changed yet): " + proposal.summary.joined(separator: "; ")
-        + ". The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose."
+        "Proposed (nothing has changed yet): " + proposal.summary.joined(separator: "; ") // not UI: English for the model
+        + ". The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose." // not UI: English for the model
     }
 
     /// The app's line when a model proposed something and said nothing.
-    static let proposedLine = "Here is what I'd change. Look it over and press Apply."
+    static let proposedLine = String(localized: "Here is what I'd change. Look it over and press Apply.")
 
     /// The most words `fill_missing` lists for the model.
     static let fillListLimit = 20
@@ -124,32 +124,32 @@ nonisolated enum WordyToolbox {
         let words = request.entryIDs.compactMap { library.entry(id: $0) }
         let name: String
         switch request.field {
-        case .example: name = "an example"
-        case .transcription: name = "a pronunciation"
-        case .gender: name = "a gender"
+        case .example: name = "an example" // not UI: English for the model
+        case .transcription: name = "a pronunciation" // not UI: English for the model
+        case .gender: name = "a gender" // not UI: English for the model
         }
-        var text = "Words without \(name) (\(words.count)): "
-            + words.prefix(fillListLimit).map { "\($0.term) = \($0.meaning)" }.joined(separator: "; ")
-        if words.count > fillListLimit { text += " and \(words.count - fillListLimit) more; do these first." }
+        var text = "Words without \(name) (\(words.count)): " // not UI: English for the model
+            + words.prefix(fillListLimit).map { "\($0.term) = \($0.meaning)" }.joined(separator: "; ") // not UI: English for the model
+        if words.count > fillListLimit { text += " and \(words.count - fillListLimit) more; do these first." } // not UI: English for the model
         switch request.field {
         case .example:
-            text += " Write an example for each with add_words, one line per word as `word = meaning = example sentence = translation of the example`; words already in the library only get the missing example."
+            text += " Write an example for each with add_words, one line per word as `word = meaning = example sentence = translation of the example`; words already in the library only get the missing example." // not UI: English for the model
         case .transcription, .gender:
-            text += " Set it for each with edit_word (field: \(request.field.rawValue))."
+            text += " Set it for each with edit_word (field: \(request.field.rawValue))." // not UI: English for the model
         }
         return text
     }
 
     /// What the model hears with the next question.
-    static let appliedNote = "(The learner pressed Apply: your proposed changes are in the library now.)"
-    static let dismissedNote = "(The learner chose Not now: nothing was changed.)"
-    static let undoneNote = "(The learner pressed Undo: your changes were taken back.)"
+    static let appliedNote = "(The learner pressed Apply: your proposed changes are in the library now.)" // not UI: English for the model
+    static let dismissedNote = "(The learner chose Not now: nothing was changed.)" // not UI: English for the model
+    static let undoneNote = "(The learner pressed Undo: your changes were taken back.)" // not UI: English for the model
 
     // MARK: - What the model is told
 
-    static let byHand = "Words are added in Add Words and changed in Library. Daily limits and the direction of the cards are in the language's settings (Edit <language>… in the language menu of the sidebar). Reviews and practice start from the Review button and the Practice menu beside it. Games are in Games, statistics in Statistics."
+    static let byHand = "Words are added in Add Words and changed in Library. Daily limits and the direction of the cards are in the language's settings (Edit <language>… in the language menu of the sidebar). Reviews and practice start from the Review button and the Practice menu beside it. Games are in Games, statistics in Statistics." // not UI: English for the model
 
-    static let actingInstructions = "You can do things for the learner with tools. To add words or a deck, call add_words. To change a field of a word they already have (spelling, gender, pronunciation, example, its translation, note), call edit_word. To find words without an example, a pronunciation or a gender, call fill_missing first; then write the examples with add_words (one line per word as `word = meaning = example = translation`; words they already have only get the missing example) and other fields with edit_word. To change how many new words or reviews a day, on all days, weekdays or weekends, the direction of the cards or the retention, call change_study_settings. Nothing you write changes the library by itself: the learner sees a card with your changes under your answer, presses Apply, and can Undo it. Never say a change is done or applied: say what you propose and that it waits for Apply. Call start_session when they ask to review, practise or play with some of their words: nothing starts by itself. Never say that something is ready, started or can be started, and never mention a Start button, unless you called start_session in this turn and it said so. Call get_statistics when they ask about their own progress, study time, forgotten words or what is due; you know nothing about their history without it, so never state a fact or a number about it from memory. If a tool says it can't, pass that on in your own words. You cannot delete words or decks, and you cannot change when cards come back or the history of answers: if asked, say so and tell them how to do it by hand. " + byHand
+    static let actingInstructions = "You can do things for the learner with tools. To add words or a deck, call add_words. To change a field of a word they already have (spelling, gender, pronunciation, example, its translation, note), call edit_word. To find words without an example, a pronunciation or a gender, call fill_missing first; then write the examples with add_words (one line per word as `word = meaning = example = translation`; words they already have only get the missing example) and other fields with edit_word. To change how many new words or reviews a day, on all days, weekdays or weekends, the direction of the cards or the retention, call change_study_settings. Nothing you write changes the library by itself: the learner sees a card with your changes under your answer, presses Apply, and can Undo it. Never say a change is done or applied: say what you propose and that it waits for Apply. Call start_session when they ask to review, practise or play with some of their words: nothing starts by itself. Never say that something is ready, started or can be started, and never mention a Start button, unless you called start_session in this turn and it said so. Call get_statistics when they ask about their own progress, study time, forgotten words or what is due; you know nothing about their history without it, so never state a fact or a number about it from memory. If a tool says it can't, pass that on in your own words. You cannot delete words or decks, and you cannot change when cards come back or the history of answers: if asked, say so and tell them how to do it by hand. " + byHand // not UI: English for the model
 
-    static let cannotActInstructions = "With the AI chosen now you cannot do anything in the app: you cannot add or change words, decks or settings, start a review, practice or game, or look up the learner's statistics. If the learner asks for any of that, say plainly that you can't do it with this AI, then tell them how to do it by hand. " + byHand + " A model that can act can be chosen in Settings → AI Companion."
+    static let cannotActInstructions = "With the AI chosen now you cannot do anything in the app: you cannot add or change words, decks or settings, start a review, practice or game, or look up the learner's statistics. If the learner asks for any of that, say plainly that you can't do it with this AI, then tell them how to do it by hand. " + byHand + " A model that can act can be chosen in Settings → AI Companion." // not UI: English for the model
 }

@@ -65,7 +65,7 @@ nonisolated enum CardFillPrompt {
     static func genderChoices(for code: String) -> String? {
         let genders = LanguageGenders.genders(for: code)
         guard !genders.isEmpty else { return nil }
-        let names = genders.map { LanguageGenders.article($0, language: code) ?? $0.title.lowercased() }
+        let names = genders.map { LanguageGenders.article($0, language: code) ?? $0.promptName }
         guard names.count > 1 else { return names[0] }
         return names.dropLast().joined(separator: ", ") + " or " + names[names.count - 1]
     }
@@ -153,5 +153,18 @@ nonisolated enum CardFillPrompt {
         guard text.contains(where: { $0.isLetter }) else { return "" }
         guard text.lowercased() != word.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() else { return "" }
         return text
+    }
+}
+
+nonisolated private extension Gender {
+    /// The gender's English name for a prompt. `title` is for the window and
+    /// comes from the String Catalog; models are asked in English (DECISIONS 177).
+    var promptName: String {
+        switch self {
+        case .feminine: "feminine"
+        case .masculine: "masculine"
+        case .neuter: "neuter"
+        case .common: "common"
+        }
     }
 }

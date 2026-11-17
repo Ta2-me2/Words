@@ -32,3 +32,20 @@ swiftc -swift-version 6 -default-isolation MainActor -O \
 xcrun xcstringstool compile ../Words/Resources/Localizable.xcstrings --output-directory "$BUILD"
 
 "$BUILD/modelchecks"
+
+# Once more in a made-up language, "zz", in which every text of the catalog is
+# wrapped in ‹ ›: the window's text changes there, and what a model is told
+# must not — models are asked in English (DECISIONS 177).
+mkdir "$BUILD/zz.lproj"
+python3 -I - ../Words/Resources/Localizable.xcstrings "$BUILD/zz.lproj/Localizable.strings" <<'PSEUDO'
+import json, plistlib, sys
+strings = json.load(open(sys.argv[1], encoding="utf-8"))["strings"]
+table = {}
+for key, entry in strings.items():
+    en = entry.get("localizations", {}).get("en", {})
+    if "variations" in en or "substitutions" in en:
+        continue  # plural forms stay English; the plain texts are enough to tell
+    table[key] = "‹" + en.get("stringUnit", {}).get("value", key) + "›"
+plistlib.dump(table, open(sys.argv[2], "wb"), fmt=plistlib.FMT_BINARY)
+PSEUDO
+WORDS_CHECKS_PSEUDO_LANGUAGE=1 "$BUILD/modelchecks" -AppleLanguages '(zz)'

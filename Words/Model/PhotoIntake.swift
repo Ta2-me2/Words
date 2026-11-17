@@ -22,20 +22,20 @@ nonisolated enum PhotoIntake {
     static func tooLarge(_ bytes: Int64) -> Refusal {
         let size = ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
         let limit = ByteCountFormatter.string(fromByteCount: largestFile, countStyle: .file)
-        return Refusal(message: "That file is \(size). A photo over \(limit) is too large to keep with a word.")
+        return Refusal(message: String(localized: "That file is \(size). A photo over \(limit) is too large to keep with a word."))
     }
 
-    static let notAPicture = Refusal(message: "That isn’t a picture Words can read. Use a JPEG, PNG, HEIC or similar image.")
+    static let notAPicture = Refusal(message: String(localized: "That isn’t a picture Words can read. Use a JPEG, PNG, HEIC or similar image."))
 
     static func unreadable(_ detail: String? = nil) -> Refusal {
-        Refusal(message: detail.map { "That photo could not be read: \($0)" } ?? "That photo could not be read.")
+        Refusal(message: detail.map { String(localized: "That photo could not be read: \($0)") } ?? String(localized: "That photo could not be read."))
     }
 
     /// Which kinds of address can be read at all.
     static func refusal(forScheme url: URL) -> Refusal? {
         switch url.scheme?.lowercased() {
         case "file", "http", "https": nil
-        default: Refusal(message: "That can’t be used as a photo. Drop an image file or a link to one.")
+        default: Refusal(message: String(localized: "That can’t be used as a photo. Drop an image file or a link to one."))
         }
     }
 
@@ -64,7 +64,7 @@ nonisolated enum PhotoIntake {
         do {
             let (bytes, response) = try await URLSession.shared.bytes(for: request)
             if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
-                return .failure(unreadable("the server answered \(http.statusCode)"))
+                return .failure(unreadable(String(localized: "the server answered \(http.statusCode)")))
             }
             if response.expectedContentLength > largestFile {
                 return .failure(tooLarge(response.expectedContentLength))
@@ -76,7 +76,7 @@ nonisolated enum PhotoIntake {
             }
             return .success(data)
         } catch is CancellationError {
-            return .failure(unreadable("it was cancelled"))
+            return .failure(unreadable(String(localized: "it was cancelled")))
         } catch {
             return .failure(unreadable(error.localizedDescription))
         }

@@ -126,17 +126,17 @@ nonisolated enum DictationHint: String, Codable, CaseIterable, Identifiable, Sen
 
     var title: String {
         switch self {
-        case .firstLetter: "First letters"
-        case .length: "Word lengths"
-        case .none: "Nothing"
+        case .firstLetter: String(localized: "First letters")
+        case .length: String(localized: "Word lengths")
+        case .none: String(localized: "Nothing")
         }
     }
 
     var detail: String {
         switch self {
-        case .firstLetter: "The first letter of each word, and a dot for every letter after it."
-        case .length: "A dot for every letter. Which word it is, is yours to hear."
-        case .none: "How many words there are, and nothing else."
+        case .firstLetter: String(localized: "The first letter of each word, and a dot for every letter after it.")
+        case .length: String(localized: "A dot for every letter. Which word it is, is yours to hear.")
+        case .none: String(localized: "How many words there are, and nothing else.")
         }
     }
 

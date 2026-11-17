@@ -222,7 +222,7 @@ struct StarterDeckSheet: View {
     private func apply(_ proposal: WordyProposal) {
         switch store.applyWordy(proposal) {
         case .success(let receipt): phase = .applied(receipt, count: proposal.newEntries.count)
-        case .failure(let refusal): phase = .failed(refusal.explanation)
+        case .failure(let refusal): phase = .failed(refusal.message)
         }
     }
 }
