@@ -41,6 +41,35 @@ enum BridgeChat {
         return Request(chatID: chatID, turns: turns, learningCode: learning, nativeCode: native)
     }
 
+    /// The chat as it stands after one answered ask from Words EX, or `nil`
+    /// when nothing is to be kept: no chat id, no profile of that language
+    /// pair in the library, no answer, or a chat of the same id that is not one
+    /// of Words EX's. The first ask brings the turns the browser already had;
+    /// later ones add the question and the answer to the chat on disk.
+    nonisolated static func record(
+        existing: Chat?, request: Request, question: String, answer: String,
+        profileID: UUID?, engine: ChatModel, now: Date
+    ) -> Chat? {
+        guard let chatID = request.chatID, let profileID, !answer.isEmpty else { return nil }
+        if let existing, existing.origin != .wordsEX { return nil }
+        let asked = ChatMessage(role: .learner, text: question, date: now)
+        let answered = ChatMessage(role: .wordy, text: answer, date: now, model: engine.name)
+        if var chat = existing {
+            chat.messages += [asked, answered]
+            chat.updatedAt = now
+            chat.model = engine
+            return chat
+        }
+        let earlier = request.turns.map { turn in
+            ChatMessage(role: turn.role == .user ? .learner : .wordy, text: turn.text, date: now)
+        }
+        return Chat(
+            id: chatID, origin: .wordsEX, profileID: profileID,
+            learningCode: request.learningCode, nativeCode: request.nativeCode,
+            model: engine, createdAt: now, updatedAt: now,
+            messages: earlier + [asked, answered])
+    }
+
     /// Wordy's instructions for a chat about the language, with the memory
     /// block of that language's profile when memory is on — the same text
     /// `CardAssistant` gives a free chat. No tools: nothing here may change

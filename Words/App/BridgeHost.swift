@@ -10,7 +10,9 @@ import SwiftUI
 /// icon, only an item in the menu bar; it lets go of the model after
 /// `BridgeIdle.unloadAfter` without a request and quits after
 /// `BridgeIdle.quitAfter`, unless the learner opened the window — from then on
-/// it is the learner's Words (DECISIONS п. 171).
+/// it is the learner's Words (DECISIONS п. 171). Without a window it still
+/// writes `Chats/` (a chat from the browser, DECISIONS п. 176), never the
+/// library or the memory.
 @MainActor
 @Observable
 final class BridgeHost {
@@ -21,6 +23,8 @@ final class BridgeHost {
     nonisolated static let launchedHeadless = CommandLine.arguments.contains("--bridge-host")
 
     let ai: AIHub
+    /// The one store of chats: the window's and the browser's go through it.
+    let chats = ChatStore()
     /// False for a Words the broker started, until the learner asks for the
     /// window: `.defaultLaunchBehavior(.suppressed)` was not enough, the window
     /// still came up (found in the measurements, 22a).
@@ -94,6 +98,13 @@ final class BridgeHost {
             guard let self else { return }
             lastActivity = Date()
             if answered, case .local = engine.choice { loadedChoice = engine.choice }
+        }
+        responder.onChatAnswer = { [weak self] request, question, answer, engine in
+            guard let self else { return }
+            await chats.recordBridgeAnswer(
+                request, question: question, answer: answer,
+                engine: ChatModel(choice: engine.choice.stored, name: engine.name),
+                library: currentLibrary() ?? FileLibraryPersistence().peek(), now: Date())
         }
         self.responder = responder
 

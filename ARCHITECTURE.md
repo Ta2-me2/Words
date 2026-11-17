@@ -1597,7 +1597,7 @@ otherwise. `Scripts/bridge-bench.py` translates a whole series through the broke
 the extension's own prompts and measures speed and answer shape. A `chat` ask gets
 Wordy's instructions and the memory block of its language from `BridgeChat` (`Model`),
 read with `FileLibraryPersistence.peek` and `MemoryStore.peek` when the app has not
-loaded them; nothing is written (saving the chat is stage 24b; in a chat from the browser Wordy only reads the memory). A Words the broker started
+loaded them; nothing is written to the library or the memory (in a chat from the browser Wordy only reads the memory). After a chat ask is answered, the responder hands the question and the whole answer to `ChatStore.recordBridgeAnswer` (`BridgeChat.record` decides what the chat becomes: origin `wordsEX`, the browser's `chatID`, the turns it had on the first ask, then the question and answer of each ask). The `ChatStore` is the one `BridgeHost` owns and the window uses, so a Words without a window writes `Chats/` (and flushes it on quit) while the library and the memory stay untouched; `outsideSaves` tells an open Chats section to read again. A Words the broker started
 runs as an accessory app with a `MenuBarExtra`; its window stays closed until "Open
 Words" (`WindowContent`), and `BridgeIdle` decides from the wall clock when to unload
 the model (5 minutes without a request) and to quit (30), but only while the window

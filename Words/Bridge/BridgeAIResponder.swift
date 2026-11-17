@@ -74,6 +74,11 @@ final class BridgeAIResponder {
     /// A request is over, whatever way: whether it was answered, and by whom.
     var onFinish: (_ answered: Bool, _ engine: any AIEngine) -> Void = { _, _ in }
 
+    /// A chat from the browser has been answered: what was asked, the whole
+    /// answer and who gave it. Runs inside the queue, so two turns of one chat
+    /// are kept in the order they were asked.
+    var onChatAnswer: (BridgeChat.Request, _ question: String, _ answer: String, _ engine: any AIEngine) async -> Void = { _, _, _, _ in }
+
     /// Requests waiting or being answered.
     private(set) var busy = 0
 
@@ -256,6 +261,7 @@ final class BridgeAIResponder {
         }
         answered = true
         reply.send(final)
+        if let chat = item.chat { await onChatAnswer(chat, item.text, last, current) }
     }
 
     /// A piece cut into frames of at most `pieceLimit` characters.

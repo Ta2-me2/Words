@@ -2,7 +2,7 @@
 """Talk to words-bridge about the AI, the way the browser would.
 
   Scripts/bridge-ask.py [--app PATH] ask  "TEXT" [--system S] [--task explain] [--max N] [--no-stream]
-  Scripts/bridge-ask.py [--app PATH] chat "TEXT" --learning en --native ru
+  Scripts/bridge-ask.py [--app PATH] chat "TEXT" --learning en --native ru [--chat-id UUID]
   Scripts/bridge-ask.py [--app PATH] status
   Scripts/bridge-ask.py [--app PATH] hello
   Scripts/bridge-ask.py [--app PATH] snapshot [--cursor N]
@@ -46,6 +46,7 @@ max_tokens = int(option("--max", "300"))
 no_stream = option("--no-stream", flag=True)
 learning = option("--learning", "en")
 native = option("--native", "ru")
+chat_id = option("--chat-id", str(uuid.uuid4()))
 
 if not args:
     sys.exit(__doc__)
@@ -100,7 +101,7 @@ if command in ("ask", "chat"):
     request = {"v": 1, "id": rid, "op": "ai.ask", "task": "chat" if command == "chat" else task,
                "system": system, "text": rest[0], "maxTokens": max_tokens, "stream": not no_stream}
     if command == "chat":
-        request["chat"] = {"chatID": str(uuid.uuid4()), "turns": [], "learningCode": learning, "nativeCode": native}
+        request["chat"] = {"chatID": chat_id, "turns": [], "learningCode": learning, "nativeCode": native}
     code = run(request)
 elif command == "status":
     code = run({"v": 1, "id": rid, "op": "ai.status"})

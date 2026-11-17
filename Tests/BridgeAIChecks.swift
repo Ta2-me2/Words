@@ -102,6 +102,8 @@ nonisolated final class Counter: @unchecked Sendable {
 @MainActor
 private final class ChatSpy {
     var requests: [BridgeChat.Request] = []
+    /// What was kept: question, answer and engine name, per answered chat ask.
+    var kept: [(question: String, answer: String, engine: String)] = []
 }
 
 private nonisolated func ask(
@@ -126,6 +128,7 @@ private func serve(
         },
         provider: { provider ? ($0 as? APIEngine)?.connection?.provider.title : nil }
     )
+    responder.onChatAnswer = { _, question, answer, engine in spy.kept.append((question, answer, engine.name)) }
     let server = BridgeSocketServer(path: path) { body, reply in
         Task { @MainActor in responder.handle(body, reply: reply) }
     }
@@ -853,6 +856,121 @@ func checkBridgeBatch() async {
         let frames = await exchange(path, [ask("k1", task: "translate", extra: ["schema": schema])])
         let all = frames.compactMap { try? JSONSerialization.data(withJSONObject: $0) }.map { String(decoding: $0, as: UTF8.self) }.joined()
         check("answered, and the key is in no frame", frames.last?["ok"] as? Bool == true && !all.contains("SECRET-5252") && !all.isEmpty)
+        server.stop()
+    } catch {
+        check("serve: \(error)", false)
+    }
+}
+
+
+// MARK: - A chat from the browser is kept
+
+@MainActor
+func checkBridgeChatRecord() async {
+    section("Bridge: keeping a chat from the browser")
+    let profile = UUID()
+    let chatID = UUID()
+    let engine = ChatModel(choice: "apple", name: "Apple Intelligence")
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    let later = now.addingTimeInterval(60)
+    let first = BridgeChat.Request(
+        chatID: chatID, turns: [AIHistoryEntry(role: .user, text: "hi"), AIHistoryEntry(role: .assistant, text: "hello")],
+        learningCode: "en", nativeCode: "ru")
+
+    let one = BridgeChat.record(existing: nil, request: first, question: "What is kudos?", answer: "Praise.", profileID: profile, engine: engine, now: now)
+    check("a first ask makes a chat of Words EX with the id the browser gave",
+          one?.id == chatID && one?.origin == .wordsEX && one?.profileID == profile
+              && one?.learningCode == "en" && one?.nativeCode == "ru" && one?.model == engine)
+    check("it holds the turns the browser had, then the question and the answer",
+          one?.messages.map(\.text) == ["hi", "hello", "What is kudos?", "Praise."]
+              && one?.messages.map(\.role) == [.learner, .wordy, .learner, .wordy])
+    check("the answer names the engine, the question does not",
+          one?.messages.last?.model == "Apple Intelligence" && one?.messages.first?.model == nil)
+    check("the source is called Words EX", ChatOrigin.wordsEX.title == "Words EX")
+
+    let second = BridgeChat.Request(chatID: chatID, turns: first.turns + [AIHistoryEntry(role: .user, text: "What is kudos?"), AIHistoryEntry(role: .assistant, text: "Praise.")],
+                                    learningCode: "en", nativeCode: "ru")
+    let two = BridgeChat.record(existing: one, request: second, question: "And kudo?", answer: "Rare.", profileID: profile,
+                                engine: ChatModel(choice: "api", name: "Claude"), now: later)
+    check("the next ask adds two messages and not the turns again",
+          two?.messages.map(\.text) == ["hi", "hello", "What is kudos?", "Praise.", "And kudo?", "Rare."])
+    check("and the chat moves on in time and engine", two?.updatedAt == later && two?.createdAt == now && two?.model?.name == "Claude")
+
+    var noID = first
+    noID.chatID = nil
+    check("no chat id: nothing is kept", BridgeChat.record(existing: nil, request: noID, question: "q", answer: "a", profileID: profile, engine: engine, now: now) == nil)
+    check("no profile: nothing is kept", BridgeChat.record(existing: nil, request: first, question: "q", answer: "a", profileID: nil, engine: engine, now: now) == nil)
+    check("no answer: nothing is kept", BridgeChat.record(existing: nil, request: first, question: "q", answer: "", profileID: profile, engine: engine, now: now) == nil)
+    let foreign = Chat(id: chatID, origin: .free, profileID: profile)
+    check("a chat of another source with that id is left alone", BridgeChat.record(existing: foreign, request: first, question: "q", answer: "a", profileID: profile, engine: engine, now: now) == nil)
+
+    // On disk.
+    let root = FileManager.default.temporaryDirectory.appending(path: "bridge-chats-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: root) }
+    let store = ChatStore(root: root)
+    var library = Library()
+    let english = LanguageProfile(name: "English", learningCode: "en", nativeCode: "ru")
+    library.profiles = [english]
+
+    guard case .missing = await store.lookup(id: chatID) else { return check("lookup: a chat that is not there is missing", false) }
+    check("lookup: a chat that is not there is missing", true)
+
+    let kept = await store.recordBridgeAnswer(first, question: "What is kudos?", answer: "Praise.", engine: engine, library: library, now: now)
+    check("the first ask is kept for the profile of its language pair", kept?.profileID == english.id && store.outsideSaves == 1)
+    let kept2 = await store.recordBridgeAnswer(second, question: "And kudo?", answer: "Rare.", engine: engine, library: library, now: later)
+    check("the second ask goes into the same chat", kept2?.messages.count == 6 && store.outsideSaves == 2)
+    await store.flush()
+    let shelf = await store.loadAll()
+    check("one chat of Words EX with six messages is on disk",
+          shelf.chats.count == 1 && shelf.chats[0].origin == .wordsEX && shelf.chats[0].messages.count == 6 && shelf.unreadable.isEmpty)
+    if case .found(let found) = await store.lookup(id: chatID) { check("lookup finds it", found.id == chatID) } else { check("lookup finds it", false) }
+
+    // A file that cannot be read is not touched.
+    let broken = UUID()
+    let brokenURL = ChatStore.url(for: broken, root: root)
+    try! Data("{ nope".utf8).write(to: brokenURL)
+    var again = first
+    again.chatID = broken
+    let nothing = await store.recordBridgeAnswer(again, question: "q", answer: "a", engine: engine, library: library, now: now)
+    check("an unreadable file under the id is left as it was",
+          nothing == nil && (try? Data(contentsOf: brokenURL)) == Data("{ nope".utf8))
+    if case .unreadable = await store.lookup(id: broken) { check("lookup says unreadable", true) } else { check("lookup says unreadable", false) }
+
+    // A chat of the learner's with that id is not taken over.
+    let own = Chat(origin: .free, profileID: english.id, learningCode: "en", nativeCode: "ru",
+                   messages: [ChatMessage(role: .learner, text: "mine")])
+    store.save(own)
+    await store.flush()
+    let ownBytes = try? Data(contentsOf: ChatStore.url(for: own.id, root: root))
+    var ownRequest = first
+    ownRequest.chatID = own.id
+    let taken = await store.recordBridgeAnswer(ownRequest, question: "q", answer: "a", engine: engine, library: library, now: now)
+    check("a chat of another source is left alone", taken == nil && (try? Data(contentsOf: ChatStore.url(for: own.id, root: root))) == ownBytes)
+
+    // No profile for the pair: nothing is written.
+    let bare = FileManager.default.temporaryDirectory.appending(path: "bridge-chats-bare-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: bare) }
+    let bareStore = ChatStore(root: bare)
+    var french = first
+    french.learningCode = "fr"
+    let none = await bareStore.recordBridgeAnswer(french, question: "q", answer: "a", engine: engine, library: library, now: now)
+    await bareStore.flush()
+    check("a language pair with no profile keeps nothing, and makes no folder",
+          none == nil && !FileManager.default.fileExists(atPath: ChatStore.folder(root: bare).path))
+
+    // The responder calls it after the answer, and only then.
+    section("Bridge: when the responder hands a chat over")
+    do {
+        let fake = FakeAIEngine("e", name: "Fake")
+        fake.scripts = [FakeScript(chunks: ["Hel", "Hello"]), FakeScript(chunks: ["Par"], failure: .rateLimited), FakeScript(chunks: ["Fine"])]
+        let spy = ChatSpy()
+        let (server, _, path) = try serve(fake, name: "kept", spy: spy)
+        let chat: [String: Any] = ["chatID": chatID.uuidString, "learningCode": "en", "nativeCode": "ru", "turns": []]
+        _ = await exchange(path, [ask("k1", "Scene and question", task: "chat", extra: ["chat": chat])])
+        _ = await exchange(path, [ask("k2", "Again", task: "chat", extra: ["chat": chat])])
+        _ = await exchange(path, [ask("k3", "Just explain", task: "explain")])
+        check("a chat answered is handed over once, with the whole text and the question as sent",
+              spy.kept.count == 1 && spy.kept[0].question == "Scene and question" && spy.kept[0].answer == "Hello" && spy.kept[0].engine == "Fake")
         server.stop()
     } catch {
         check("serve: \(error)", false)

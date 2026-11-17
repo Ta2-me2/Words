@@ -1060,6 +1060,15 @@
 
 **Проверка:** авто + вручную.
 
+**Сделано (17.11.2026, авто).** Решение — DECISIONS п. 176. Новый файл `Words/Persistence/ChatStore+Bridge.swift` (`recordBridgeAnswer`). Правки: `BridgeChat.record`, `ChatStore` (`lookup`, `saveFromOutside`, `outsideSaves`), `BridgeAIResponder.onChatAnswer`, `BridgeHost` (один `ChatStore`), `WordsApp` (то же хранилище в окне, выход без окна дописывает чаты), `ChatsView` (перечитывает по `outsideSaves`), `Scripts/bridge-ask.py` (`--chat-id`), `Tests/BridgeAIChecks.swift` (`checkBridgeChatRecord`, 20 проверок), `Tests/main.swift`. Проверено: `Tests/run.sh` зелёный (3892 проверки), `xcodebuild` — `BUILD SUCCEEDED`. Агентом на временной папке данных (профиль `en → ru`, модели по ссылке): два `chat` с одним `--chat-id` — Words без окна, один файл в `Chats/` с `origin: wordsEX` и 4 сообщениями; `Library.json` не изменился, `Wordy/` не создан.
+
+**Ждёт ручной проверки (вместе с М8 в Words EX):**
+1. Слова в субтитрах подсвечены по стадиям: новое / учу / выучено (слово с интервалом ≥ 21 дня — «выучено»).
+2. Чат из панели EX на провайдере «Words» виден в Words → «Chats» с пометкой «Words EX»; второй вопрос дописывается в тот же чат; при открытом разделе Chats чат появляется без перезахода.
+3. Words закрыт → чат из EX → открыть Words → чат в «Chats».
+4. Смена ИИ в Words (Settings → AI) видна в EX; ключ API в EX не виден.
+5. Память Wordy видна в панели EX; после чата в EX в Settings → Wordy новых фактов нет.
+
 ### Этап 25a. Тексты: String Catalog
 *Спека: F39, §7 п. 3.*
 

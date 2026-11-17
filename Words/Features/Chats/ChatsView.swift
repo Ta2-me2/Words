@@ -45,7 +45,7 @@ struct ChatsView: View {
                     .help("New Chat")
             }
         }
-        .task { await reload() }
+        .task(id: chats.outsideSaves) { await reload() }
         .alert(
             "Delete this chat?",
             isPresented: .init(get: { pendingDeletion != nil }, set: { if !$0 { pendingDeletion = nil } }),

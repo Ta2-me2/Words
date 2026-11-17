@@ -16,6 +16,16 @@ final class ChatStore {
         var unreadable: [String]
     }
 
+    /// What is on disk under one chat id.
+    enum Lookup: Sendable {
+        case missing
+        case found(Chat)
+        case unreadable
+    }
+
+    /// Chats written for the bridge, so that an open list knows to read again.
+    private(set) var outsideSaves = 0
+
     /// Why the last write failed, until one works. A conversation that is not
     /// on disk is one the learner is about to lose.
     private(set) var writeFailure: String?
@@ -145,6 +155,24 @@ final class ChatStore {
             }
             chats.sort { $0.updatedAt > $1.updatedAt }
             return Shelf(chats: chats, unreadable: unreadable)
+        }.value
+    }
+
+    /// A chat written from outside the windows (the bridge): saved, and the
+    /// list of chats told to read again.
+    func saveFromOutside(_ chat: Chat) {
+        save(chat)
+        outsideSaves += 1
+    }
+
+    func lookup(id: UUID) async -> Lookup {
+        let url = Self.url(for: id, root: root)
+        return await Task.detached(priority: .userInitiated) { () -> Lookup in
+            guard FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) else { return .missing }
+            guard let data = try? Data(contentsOf: url), let chat = try? Self.decoder.decode(Chat.self, from: data) else {
+                return .unreadable
+            }
+            return .found(chat)
         }.value
     }
 

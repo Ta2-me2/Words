@@ -5,7 +5,7 @@ import SwiftUI
 struct WordsApp: App {
 
     @State private var store = LibraryStore()
-    @State private var chats = ChatStore()
+    @State private var chats = BridgeHost.shared.chats
     @State private var memory = MemoryStore()
     @State private var router = Router()
     @State private var settings = AppSettings()
@@ -102,7 +102,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard let store else { return .terminateNow }
+        guard let store else {
+            // No window was ever opened: only a chat from the browser may be waiting.
+            let chats = BridgeHost.shared.chats
+            Task {
+                _ = await chats.flush()
+                NSApplication.shared.reply(toApplicationShouldTerminate: true)
+            }
+            return .terminateLater
+        }
         Task {
             while true {
                 var problems: [String] = []
