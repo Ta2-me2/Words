@@ -1578,7 +1578,11 @@ In Words, `BridgeHost` (`App`) owns the `BridgeSocketServer` and the `AIHub` the
 readiness (`ai-unavailable` + `reason`), streams `chunk` / `reset` frames from the
 whole-answer-so-far that an `AISession` yields (`BridgeChunker`), and ends with one
 final frame; failures are `ai-failed` + `reason` (`AIFailure.bridgeReason`). The answer
-names the engine and, for an API, its provider, never the key. A `chat` ask gets
+names the engine and, for an API, its provider, never the key. A `schema` is appended
+to the text as a JSON-only hint (`BridgeAIResponder.prompt`; ignored for `chat`, not held
+to by the model), and `maxTokens` is capped at 16 384 for `translate` and `prepare`, 4096
+otherwise. `Scripts/bridge-bench.py` translates a whole series through the broker with
+the extension's own prompts and measures speed and answer shape. A `chat` ask gets
 Wordy's instructions and the memory block of its language from `BridgeChat` (`Model`),
 read with `FileLibraryPersistence.peek` and `MemoryStore.peek` when the app has not
 loaded them; nothing is written (saving the chat is stage 24). A Words the broker started

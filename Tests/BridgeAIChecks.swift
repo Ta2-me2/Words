@@ -767,3 +767,94 @@ func checkBridgeRelay() async {
         server.stop()
     }
 }
+
+// MARK: - A batch of subtitles (stage 23b)
+
+@MainActor
+func checkBridgeBatch() async {
+    let schema: [String: Any] = ["type": "object", "properties": ["items": ["type": "array"]], "required": ["items"]]
+
+    section("Bridge: the schema is a hint at the end of the text")
+    let lead = BridgeAIResponder.schemaLead
+    check("no schema: the text as it was", BridgeAIResponder.prompt(text: "T", schema: nil) == "T")
+    let hinted = BridgeAIResponder.prompt(text: "T", schema: ["type": "object", "required": ["items"]])
+    check("a schema is added after a blank line, keys sorted",
+          hinted.hasPrefix("T\n\n" + lead + "\n") && hinted.hasSuffix(#"{"required":["items"],"type":"object"}"#))
+
+    do {
+        let engine = FakeAIEngine()
+        let (server, _, path) = try serve(engine, name: "batch")
+        let first = await exchange(path, [ask("b1", "Translate:\n#1\nHi", system: "SYS", task: "translate", extra: ["schema": schema, "maxTokens": 8000])])
+        let sent = engine.prompts.first?.text ?? ""
+        check("the model gets the text and the schema, the system untouched",
+              first.last?["ok"] as? Bool == true && sent.hasPrefix("Translate:\n#1\nHi\n\n") && sent.contains(lead) && sent.contains("\"items\"")
+                  && engine.sessions.first?.instructions == "SYS")
+
+        _ = await exchange(path, [ask("b2", "plain", task: "translate")])
+        check("without a schema the text goes as it is", engine.prompts.last?.text == "plain")
+
+        let chat: [String: Any] = ["chatID": UUID().uuidString, "learningCode": "en", "nativeCode": "ru", "turns": []]
+        _ = await exchange(path, [ask("b3", "hello", task: "chat", extra: ["schema": schema, "chat": chat])])
+        check("a chat leaves the schema out", engine.prompts.last?.text == "hello")
+
+        let before = engine.sessions.count
+        let bad = await exchange(path, [ask("b4", task: "translate", extra: ["schema": "json please"])])
+        check("a schema that is no object: bad-request, no model asked",
+              bad.last?["ok"] as? Bool == false && bad.last?["code"] as? String == "bad-request" && engine.sessions.count == before)
+
+        // The limit on the answer depends on the task.
+        let counted = engine.sessions.count
+        _ = await exchange(path, [ask("t1", task: "translate", extra: ["maxTokens": 12_000])])
+        _ = await exchange(path, [ask("t2", task: "translate", extra: ["maxTokens": 100_000])])
+        _ = await exchange(path, [ask("t3", task: "prepare", extra: ["maxTokens": 100_000])])
+        _ = await exchange(path, [ask("t4", task: "explain", extra: ["maxTokens": 12_000])])
+        var noLimit = ask("t5", task: "translate")
+        noLimit["maxTokens"] = nil
+        _ = await exchange(path, [noLimit])
+        let limits = engine.sessions.dropFirst(counted).flatMap(\.options).map(\.maximumTokens)
+        check("maxTokens: 12 000 and 16 384 for translate, 16 384 for prepare, 4096 for explain, 1024 by default",
+              limits == [12_000, 16_384, 16_384, 4096, 1024])
+        server.stop()
+    } catch {
+        check("serve: \(error)", false)
+    }
+
+    section("Bridge: a long batch arrives whole")
+    do {
+        var json = #"{"items":["#
+        json += (1 ... 50).map { #"{"id":"\#($0)","ru":"Строка \#($0)","idioms":[]}"# }.joined(separator: ",")
+        json += "]}"
+        let characters = Array(json)
+        let snapshots = (1 ... 60).map { String(characters.prefix(characters.count * $0 / 60)) }
+        let engine = FakeAIEngine()
+        engine.scripts = [FakeScript(chunks: snapshots)]
+        let (server, _, path) = try serve(engine, name: "long")
+        let frames = await exchange(path, [ask("l1", task: "translate", extra: ["schema": schema])])
+        let joined = frames.compactMap { $0["chunk"] as? String }.joined()
+        let text = (frames.last?["value"] as? [String: Any])?["text"] as? String ?? ""
+        let items = ((try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any])?["items"] as? [Any]
+        check("the pieces make the whole answer", joined == text && text == json)
+        check("the answer is JSON with fifty items", items?.count == 50)
+        let biggest = frames.compactMap { try? JSONSerialization.data(withJSONObject: $0) }.map(\.count).max() ?? 0
+        check("no frame is over the limit", biggest > 0 && biggest <= BridgeFrame.maxReply)
+        server.stop()
+    } catch {
+        check("serve: \(error)", false)
+    }
+
+    section("Bridge: the key stays home in a translation too")
+    do {
+        let secret = "sk-test-SECRET-5252"
+        let connection = APIConnection(provider: .anthropic, address: "https://api.anthropic.com", model: "claude-test")
+        let keys = MemoryKeyStore()
+        try? keys.setKey(secret, for: connection.keyAccount)
+        let engine = APIEngine(connection: connection, keys: keys, transport: RecordedTransport([.init(fixture("anthropic-text.sse"))]))
+        let (server, _, path) = try serve(engine, name: "bkey", provider: true)
+        let frames = await exchange(path, [ask("k1", task: "translate", extra: ["schema": schema])])
+        let all = frames.compactMap { try? JSONSerialization.data(withJSONObject: $0) }.map { String(decoding: $0, as: UTF8.self) }.joined()
+        check("answered, and the key is in no frame", frames.last?["ok"] as? Bool == true && !all.contains("SECRET-5252") && !all.isEmpty)
+        server.stop()
+    } catch {
+        check("serve: \(error)", false)
+    }
+}

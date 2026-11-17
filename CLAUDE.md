@@ -42,6 +42,7 @@ rm -rf build                                   # если падает на 'Swi
 Scripts/make-dmg.sh                            # образ диска для релиза
 python3 Scripts/audit-check.py                  # формат docs/AUDIT.md и связь с ROADMAP
 python3 -I Scripts/bridge-ask.py status        # мост: ask / chat / status / hello через words-bridge, как из браузера (WORDS_DATA_FOLDER — своя папка; ask будит Words)
+python3 -I Scripts/bridge-bench.py selftest    # стенд перевода серии через мост (этап 23b): run СЕРИЯ.srt --engine ID / report ПАПКИ; серия в репозиторий не кладётся
 ```
 
 - Новый файл проверок подключается в `Tests/run.sh` и `Tests/main.swift`.

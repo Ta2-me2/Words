@@ -45,7 +45,23 @@ final class BridgeAIResponder {
     private static let tasks: Set<String> = ["explain", "lookup", "translate", "prepare", "chat"]
     /// A longer piece is sent as several frames, far under the frame limit.
     private nonisolated static let pieceLimit = 100_000
-    private static let tokenRange = 1 ... 4096
+
+    /// The longest answer a task may ask for: a batch of subtitles in JSON is long, a reply is not.
+    nonisolated static func tokenLimit(for task: String) -> Int {
+        task == "translate" || task == "prepare" ? 16_384 : 4096
+    }
+
+    nonisolated static let schemaLead = "Answer with JSON only, with no Markdown and no code fences, matching this JSON Schema:"
+
+    /// What the model is asked: the text and, when the browser sent a JSON
+    /// Schema, a line asking for JSON in that shape. Words does not hold the
+    /// model to it: the browser checks the answer (the contract: `schema` is a hint).
+    nonisolated static func prompt(text: String, schema: [String: Any]?) -> String {
+        guard let schema,
+              let data = try? JSONSerialization.data(withJSONObject: schema, options: [.sortedKeys, .withoutEscapingSlashes])
+        else { return text }
+        return text + "\n\n" + schemaLead + "\n" + String(decoding: data, as: UTF8.self)
+    }
 
     private let engine: () -> any AIEngine
     private let chatInstructions: (BridgeChat.Request, any AIEngine) async -> String
@@ -123,6 +139,7 @@ final class BridgeAIResponder {
         var maxTokens: Int
         var stream: Bool
         var chat: BridgeChat.Request?
+        var prompt: String
     }
 
     private func ask(id: String, request: [String: Any], reply: BridgeReply) {
@@ -142,11 +159,21 @@ final class BridgeAIResponder {
                 return
             }
         }
+        var schema: [String: Any]?
+        if let raw = request["schema"], !(raw is NSNull) {
+            guard let object = raw as? [String: Any] else {
+                reply.send(Self.failure(id: id, code: "bad-request", "schema must be a JSON object"))
+                return
+            }
+            // A chat is Wordy talking, not a form to fill in.
+            if task != "chat" { schema = object }
+        }
         let wanted = (request["maxTokens"] as? NSNumber)?.intValue ?? 1024
         let item = Ask(
             id: id, task: task, system: request["system"] as? String ?? "", text: text,
-            maxTokens: min(max(wanted, Self.tokenRange.lowerBound), Self.tokenRange.upperBound),
-            stream: (request["stream"] as? Bool) ?? true, chat: chat)
+            maxTokens: min(max(wanted, 1), Self.tokenLimit(for: task)),
+            stream: (request["stream"] as? Bool) ?? true, chat: chat,
+            prompt: Self.prompt(text: text, schema: schema))
 
         busy += 1
         let previous = tail
@@ -197,7 +224,7 @@ final class BridgeAIResponder {
         var last = ""
         do {
             let options = AIOptions(temperature: 0.3, maximumTokens: item.maxTokens)
-            for try await whole in session.stream(AIPrompt(text: item.text), options: options) {
+            for try await whole in session.stream(AIPrompt(text: item.prompt), options: options) {
                 last = whole
                 guard item.stream else { continue }
                 switch chunker.next(whole) {
