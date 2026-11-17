@@ -22,7 +22,7 @@ final class WortfallHost {
     /// format as they were — and this folder already holds learners' progress.
     /// Renaming it would mean moving that progress for the sake of a name
     /// nobody sees.
-    static let storageName = "Wortfall"
+    static let storageName = "Wortfall" // not UI: a folder name on disk
 
     private var models: [UUID: WortfallProgress] = [:]
 

@@ -118,7 +118,7 @@ struct AssociationEditor: View {
         }
     }
 
-    private func thumbnailView(help: String, action: @escaping () -> Void) -> some View {
+    private func thumbnailView(help: LocalizedStringResource, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Group {
                 if let thumbnail {
@@ -138,7 +138,7 @@ struct AssociationEditor: View {
             }
         }
         .buttonStyle(.plain)
-        .help(help)
+        .help(Text(help))
     }
 
     private var existingDrawing: Data? {

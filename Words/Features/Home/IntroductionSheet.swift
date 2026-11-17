@@ -76,10 +76,10 @@ struct IntroductionSheet: View {
     }
 
     private var footer: String {
-        let limit = "\(answers.minutes.newLimit) new words a day"
+        let limit = answers.minutes.newLimit
         return memory.memory.isOn
-            ? "\(limit). Wordy will remember your goal, level and time."
-            : "\(limit). Wordy’s memory is off, so nothing is remembered."
+            ? String(localized: "\(limit) new words a day. Wordy will remember your goal, level and time.")
+            : String(localized: "\(limit) new words a day. Wordy’s memory is off, so nothing is remembered.")
     }
 
     private func commit() {

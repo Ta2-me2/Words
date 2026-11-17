@@ -402,7 +402,10 @@ def run(root, folder, baseline_path, report):
                     continue
                 if QUIET_CALL.search(lit.line_text):
                     continue
-                if any(key_static(k) == lit.static for k in places.get((rel, lit.line), [])):
+                # A literal without interpolation is its key as written: "90% suits"
+                # holds no format, though "% s" would read as one.
+                if any(key_static(k) == lit.static or ("\x00" not in lit.text and k == lit.text)
+                       for k in places.get((rel, lit.line), [])):
                     continue
                 violations.append((lit, "text outside the catalog"))
 

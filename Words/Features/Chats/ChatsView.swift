@@ -90,7 +90,7 @@ struct ChatsView: View {
                 }
             }
             if unreadable > 0 {
-                Text("\(unreadable) \(unreadable == 1 ? "chat" : "chats") couldn’t be read and \(unreadable == 1 ? "was" : "were") left as \(unreadable == 1 ? "it was" : "they were").")
+                Text("\(unreadable) chats couldn’t be read and were left as they were.")
                     .font(.caption)
                     .foregroundStyle(Palette.secondaryText)
                     .padding(10)
@@ -196,7 +196,10 @@ private struct ChatRow: View {
                 .font(.caption)
                 .foregroundStyle(Palette.secondaryText)
                 .lineLimit(2)
-            Text("\(chat.origin.title) · \(chat.updatedAt.formatted(.relative(presentation: .named)))\(deleted ? " · word deleted" : "")")
+            let when = chat.updatedAt.formatted(.relative(presentation: .named))
+            (deleted
+                ? Text("\(chat.origin.title) · \(when) · word deleted")
+                : Text("\(chat.origin.title) · \(when)"))
                 .font(.caption2)
                 .foregroundStyle(Palette.secondaryText)
         }
@@ -295,7 +298,7 @@ private struct ChatConversation: View {
 
     private var subtitle: String {
         var parts = [chat.origin.title]
-        if chat.cardStatus(in: store.library) == .deleted { parts.append("the word was deleted") }
+        if chat.cardStatus(in: store.library) == .deleted { parts.append(String(localized: "the word was deleted")) }
         return parts.joined(separator: " · ")
     }
 

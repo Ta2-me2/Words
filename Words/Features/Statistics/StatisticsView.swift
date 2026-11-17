@@ -129,7 +129,7 @@ struct StatisticsView: View {
                       let day = days.first(where: { Calendar.current.isDate($0.date, inSameDayAs: date) }),
                       day.count > 0
                 else { return nil }
-                return "\(day.count) \(day.count == 1 ? "review" : "reviews") · \(day.date.formatted(.dateTime.day().month(.abbreviated)))"
+                return String(localized: "\(day.count) reviews · \(day.date.formatted(.dateTime.day().month(.abbreviated)))")
             }
             .frame(height: 160)
             .cardSurface()
@@ -168,7 +168,7 @@ struct StatisticsView: View {
                       let day = days.first(where: { Calendar.current.isDate($0.date, inSameDayAs: date) }),
                       day.count > 0
                 else { return nil }
-                return "\(day.count) \(day.count == 1 ? "card" : "cards") · \(day.date.formatted(.dateTime.day().month(.abbreviated)))"
+                return String(localized: "\(day.count) cards · \(day.date.formatted(.dateTime.day().month(.abbreviated)))")
             }
             .frame(height: 160)
             .cardSurface()
@@ -193,7 +193,9 @@ struct StatisticsView: View {
                 Chart(grades) { grade in
                     BarMark(
                         x: .value("Answers", grade.count),
-                        y: .value("Answer", grade.grade.title)
+                        // Plotted by the grade itself, not by its title: the
+                        // hover below finds the bar by what it is.
+                        y: .value("Answer", grade.grade.rawValue)
                     )
                     .foregroundStyle(Palette.selection.opacity(grade.grade == .again ? 1 : 0.55))
                     .cornerRadius(3)
@@ -210,17 +212,22 @@ struct StatisticsView: View {
                 }
                 .chartXAxis(.hidden)
                 .chartYAxis {
-                    AxisMarks(position: .leading) { _ in
-                        AxisValueLabel()
+                    AxisMarks(position: .leading) { value in
+                        AxisValueLabel {
+                            if let raw = value.as(String.self), let grade = ReviewGrade(rawValue: raw) {
+                                Text(grade.title)
+                            }
+                        }
                     }
                 }
                 .chartHover($answersNote) { proxy, point in
-                    guard let title: String = proxy.value(atY: point.y),
-                          let grade = grades.first(where: { $0.grade.title == title }),
+                    guard let raw: String = proxy.value(atY: point.y),
+                          let answer = ReviewGrade(rawValue: raw),
+                          let grade = grades.first(where: { $0.grade == answer }),
                           grade.count > 0
                     else { return nil }
                     let share = Int((Double(grade.count) / Double(total) * 100).rounded())
-                    return "\(grade.count) \(grade.grade.title) · \(share)%"
+                    return String(localized: "\(grade.count) \(grade.grade.title) · \(share)%")
                 }
                 .frame(height: 150)
                 .cardSurface()
@@ -241,7 +248,7 @@ struct StageBar: View {
     private static let space = "stage-bar"
 
     var body: some View {
-        let parts: [(String, Int, Double)] = [
+        let parts: [(LocalizedStringResource, Int, Double)] = [
             ("Known well", summary.mature, 1),
             ("In review", max(0, summary.known - summary.mature), 0.66),
             ("Learning", summary.learning, 0.4),
@@ -251,13 +258,14 @@ struct StageBar: View {
 
         return GeometryReader { geometry in
             HStack(spacing: 2) {
-                ForEach(parts, id: \.0) { part in
+                ForEach(parts.indices, id: \.self) { index in
+                    let part = parts[index]
                     if part.1 > 0 {
                         RoundedRectangle(cornerRadius: 3, style: .continuous)
                             .fill(Palette.selection.opacity(part.2))
                             .frame(width: max(3, geometry.size.width * Double(part.1) / Double(total) - 2))
                             .onContinuousHover(coordinateSpace: .named(Self.space)) { phase in
-                                show(phase, count: part.1, stage: part.0, of: total)
+                                show(phase, count: part.1, stage: String(localized: part.0), of: total)
                             }
                     }
                 }
@@ -274,15 +282,14 @@ struct StageBar: View {
             return
         }
         let share = Int((Double(count) / Double(total) * 100).rounded())
-        let words = count == 1 ? "word" : "words"
-        note = HoverPoint("\(count) \(words) · \(stage.lowercased()) · \(share)%", at: CGPoint(x: point.x, y: 0))
+        note = HoverPoint(String(localized: "\(count) words · \(stage.lowercased()) · \(share)%"), at: CGPoint(x: point.x, y: 0))
     }
 }
 
 /// A number that is not a count — an average, a percentage — beside its label.
 struct LabelledValue: View {
     let value: String
-    let label: String
+    let label: LocalizedStringResource
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {

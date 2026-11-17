@@ -106,11 +106,11 @@ struct LibraryView: View {
         let missing = missingExamples
         guard missing > 0 else {
             return deck == nil
-                ? "Every word in this language already has an example."
-                : "Every word in this deck already has an example."
+                ? String(localized: "Every word in this language already has an example.")
+                : String(localized: "Every word in this deck already has an example.")
         }
         let name = ai.engine.name
-        return "\(name) writes an example and its translation for the \(missing) \(missing == 1 ? "word" : "words") here that have none"
+        return String(localized: "\(name) writes an example and its translation for the \(missing) words here that have none")
     }
 
     private func reset() {
@@ -136,12 +136,12 @@ struct LibraryView: View {
     /// owner: how much there is, and how much of it is waiting.
     private var subtitle: String {
         let counts = counts
-        var parts = ["\(counts.words) \(counts.words == 1 ? "word" : "words")"]
-        if counts.total > 0 { parts.append("\(counts.total) ready") }
+        var parts = [String(localized: "\(counts.words) words")]
+        if counts.total > 0 { parts.append(String(localized: "\(counts.total) ready")) }
         // A subdeck's title is only its own name; the deck it sits in is said
         // underneath, so "A1" is never read without knowing which.
         if let parent = store.library.deck(id: deck?.parentID) {
-            parts.insert("in \(parent.displayName)", at: 0)
+            parts.insert(String(localized: "in \(parent.displayName)"), at: 0)
         }
         return parts.joined(separator: " · ")
     }
@@ -266,11 +266,11 @@ struct LibraryView: View {
         let shelves = store.library.decks(in: profile.id)
         if !shelves.isEmpty { decks.addItem(.separator()) }
         for deck in shelves {
-            decks.addItem(NSMenuItem.running(store.library.path(of: deck)) { store.move(entries: ids, toDeck: deck.id) })
+            decks.addItem(NSMenuItem.running(verbatim: store.library.path(of: deck)) { store.move(entries: ids, toDeck: deck.id) })
         }
         decks.addItem(.separator())
         decks.addItem(NSMenuItem.running("New Deck…") { router.newDeck() })
-        let move = NSMenuItem(title: "Move to Deck", action: nil, keyEquivalent: "")
+        let move = NSMenuItem(title: String(localized: "Move to Deck"), action: nil, keyEquivalent: "")
         move.submenu = decks
         items.append(move)
 
@@ -279,9 +279,7 @@ struct LibraryView: View {
         let withoutExamples = ids.intersection(waiting)
         if !withoutExamples.isEmpty, companionProblem == nil {
             items.append(.separator())
-            items.append(NSMenuItem.running(
-                withoutExamples.count == 1 ? "Write an Example…" : "Write Examples for \(withoutExamples.count) Words…"
-            ) {
+            items.append(NSMenuItem.running("Write Examples for \(withoutExamples.count) Words…") {
                 writingFor = SentenceScope(only: withoutExamples)
             })
         }
@@ -291,12 +289,12 @@ struct LibraryView: View {
         // A word whose record is misleading — an afternoon of testing the app,
         // or a card so badly written that no schedule saves it — can be met
         // again as if for the first time.
-        items.append(NSMenuItem.running(ids.count == 1 ? "Start This Word Again" : "Start \(ids.count) Words Again") {
+        items.append(NSMenuItem.running("Start \(ids.count) Words Again") {
             asking = WordActionRequest(.startAgain, ids: ids, store: store) {
                 store.forgetSchedule(ids: ids)
             }
         })
-        items.append(NSMenuItem.running(ids.count == 1 ? "Delete Word" : "Delete \(ids.count) Words") {
+        items.append(NSMenuItem.running("Delete \(ids.count) Words") {
             delete(ids)
         })
 
@@ -319,7 +317,12 @@ struct LibraryView: View {
 /// Menu items that run a closure, for menus built in Swift rather than in a
 /// storyboard.
 extension NSMenuItem {
-    static func running(_ title: String, _ run: @escaping () -> Void) -> NSMenuItem {
+    static func running(_ title: LocalizedStringResource, _ run: @escaping () -> Void) -> NSMenuItem {
+        running(verbatim: String(localized: title), run)
+    }
+
+    /// A title that is the owner's own text, such as a deck's name.
+    static func running(verbatim title: String, _ run: @escaping () -> Void) -> NSMenuItem {
         let item = NSMenuItem(title: title, action: #selector(ClosureRunner.runClosure(_:)), keyEquivalent: "")
         item.target = ClosureRunner.shared
         item.representedObject = ClosureRunner.Closure(run)

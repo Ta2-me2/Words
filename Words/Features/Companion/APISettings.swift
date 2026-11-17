@@ -150,8 +150,8 @@ struct APISettings: View {
 
     private var modelHint: String {
         switch draft.serviceName {
-        case "Ollama": "llama3.2"
-        case "LM Studio": "the model loaded in LM Studio"
+        case "Ollama": "llama3.2" // not UI: a service's name, matched against data
+        case "LM Studio": String(localized: "the model loaded in LM Studio") // not UI: the case is a service's name
         default:
             switch draft.provider {
             case .openAICompatible: "gpt-4o"
@@ -233,7 +233,7 @@ struct APISettings: View {
             try store.save(draft, key: trimmedKey)
             problem = nil
         } catch {
-            problem = "The key could not be saved to the Keychain."
+            problem = String(localized: "The key could not be saved to the Keychain.")
         }
         if ai.choice == .api { ai.refresh() }
     }

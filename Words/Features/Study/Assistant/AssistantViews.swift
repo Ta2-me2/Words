@@ -514,8 +514,8 @@ struct AssistantPanel: View {
     // MARK: - Not available
 
     private func unavailable(
-        title: String,
-        message: String,
+        title: LocalizedStringResource,
+        message: LocalizedStringResource,
         opensSettings: Bool,
         opensAppSettings: Bool = false
     ) -> some View {

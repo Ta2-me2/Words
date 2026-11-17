@@ -72,9 +72,9 @@ struct RememberingSection: View {
     /// The gap has to be worth mentioning before anything is said about it:
     /// the figure wobbles by several points on a few dozen answers, and an app
     /// that cries wolf at every wobble teaches the learner to ignore it.
-    private func verdict(share: Double, total: Int) -> String {
+    private func verdict(share: Double, total: Int) -> LocalizedStringResource {
         guard total >= TrueRetention.enoughToJudge else {
-            return "Only \(total) \(total == 1 ? "review has" : "reviews have") come round so far — the figure settles as more words fall due."
+            return "Only \(total) reviews have come round so far — the figure settles as more words fall due."
         }
         if share < target - 0.07 {
             return "Below what the schedule aims for: words are coming back round before you can recall them. Asking for a higher share in this language's settings shortens every interval."
@@ -120,7 +120,7 @@ struct RememberingSection: View {
                         // rather than hidden: it is there, it just cannot be
                         // read as a verdict yet.
                         .opacity(band.count.total > 0 && band.count.total < 10 ? 0.5 : 1)
-                        .help(Self.detail(band.count))
+                        .help(Text(Self.detail(band.count)))
                     }
                 }
             }
@@ -171,7 +171,7 @@ struct RememberingSection: View {
         }
     }
 
-    private func heading(_ title: String) -> some View {
+    private func heading(_ title: LocalizedStringResource) -> some View {
         Text(title)
             .font(.caption)
             .foregroundStyle(Palette.secondaryText)
@@ -184,7 +184,7 @@ struct RememberingSection: View {
             .fontWeight(strong ? .medium : .regular)
             .foregroundStyle(count.total == 0 ? Palette.tertiaryText : Palette.primaryText)
             .frame(width: 86, alignment: .trailing)
-            .help(Self.detail(count))
+            .help(Text(Self.detail(count)))
     }
 
     // MARK: - The words that were already known
@@ -225,7 +225,7 @@ struct RememberingSection: View {
         "\(Int((share * 100).rounded()))%"
     }
 
-    private static func detail(_ count: RecallCount) -> String {
+    private static func detail(_ count: RecallCount) -> LocalizedStringResource {
         guard count.total > 0 else { return "Nothing has come round in this band yet." }
         return "\(count.remembered) remembered, \(count.forgotten) forgotten, out of \(count.total)"
     }

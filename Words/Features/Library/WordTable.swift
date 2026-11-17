@@ -398,11 +398,11 @@ final class WordCell: NSTableCellView {
             button.isHidden = !audible
             primary.isHidden = audible
             let symbol = isSpeaking ? "speaker.wave.2.fill" : (row.audio.hasClip ? "waveform" : "speaker.wave.2")
-            button.image = Self.symbol(symbol, description: row.audio.hasClip ? "Play recording" : "Listen")
+            button.image = Self.symbol(symbol, description: row.audio.hasClip ? String(localized: "Play recording") : String(localized: "Listen"))
             toolTip = switch row.audio {
-            case .clip(.recorded): "Your recording — click to play"
-            case .clip(.imported): "An imported recording — click to play"
-            case .voice: "No recording; click to hear the system voice"
+            case .clip(.recorded): String(localized: "Your recording — click to play")
+            case .clip(.imported): String(localized: "An imported recording — click to play")
+            case .voice: String(localized: "No recording; click to hear the system voice")
             case .none: nil
             }
 
@@ -410,7 +410,9 @@ final class WordCell: NSTableCellView {
             let symbol = row.hasPicture ? "photo" : (row.hasAssociation ? "lightbulb.fill" : "lightbulb")
             icon.image = Self.symbol(symbol, description: nil)
             iconColor = row.hasPicture || row.hasAssociation ? .secondaryLabelColor : .tertiaryLabelColor
-            toolTip = row.hasPicture ? "Has a photo" : (row.hasAssociation ? "Has a drawing" : "No drawing")
+            toolTip = row.hasPicture
+                ? String(localized: "Has a photo")
+                : (row.hasAssociation ? String(localized: "Has a drawing") : String(localized: "No drawing"))
 
         case .stage:
             icon.image = Self.symbol(row.stageSymbol, description: nil)

@@ -34,10 +34,12 @@ struct AudioMatchSheet: View {
             HStack(spacing: 10) {
                 if let added {
                     VStack(alignment: .leading, spacing: 2) {
-                        Label("Added \(added.added) \(added.added == 1 ? "recording" : "recordings")", systemImage: "checkmark.circle")
+                        Label { Text("Added \(added.added) recordings") } icon: { Image(systemName: "checkmark.circle") }
                         if !added.failed.isEmpty {
-                            Text("Not added: \(added.failed.prefix(3).joined(separator: ", "))"
-                                 + (added.failed.count > 3 ? " and \(added.failed.count - 3) more" : ""))
+                            let shown = added.failed.prefix(3).joined(separator: ", ")
+                            (added.failed.count > 3
+                                ? Text("Not added: \(shown) and \(added.failed.count - 3) more")
+                                : Text("Not added: \(shown)"))
                                 .foregroundStyle(Palette.secondaryText)
                         }
                     }
@@ -50,7 +52,7 @@ struct AudioMatchSheet: View {
                 Button(added == nil ? "Cancel" : "Done", role: added == nil ? .cancel : nil) { dismiss() }
                     .keyboardShortcut(.cancelAction)
 
-                Button(title) { performImport() }
+                Button { performImport() } label: { Text(title) }
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.borderedProminent)
                     .disabled(plan.matches.isEmpty || isWorking)
@@ -60,11 +62,11 @@ struct AudioMatchSheet: View {
         .frame(width: 560, height: 460)
     }
 
-    private var title: String {
+    private var title: LocalizedStringResource {
         if isWorking { return "Adding…" }
         let count = plan.matches.count
         guard count > 0 else { return "Add" }
-        return "Add \(count) \(count == 1 ? "Recording" : "Recordings")"
+        return "Add \(count) Recordings"
     }
 
     // MARK: - Choosing files
@@ -94,9 +96,9 @@ struct AudioMatchSheet: View {
                 .imageScale(.large)
                 .foregroundStyle(Palette.secondaryText)
 
-            Text(urls.isEmpty
-                 ? "Drop audio files or a folder here"
-                 : "\(urls.count) \(urls.count == 1 ? "file" : "files") chosen")
+            (urls.isEmpty
+                ? Text("Drop audio files or a folder here")
+                : Text("\(urls.count) files chosen"))
                 .foregroundStyle(Palette.secondaryText)
 
             Spacer(minLength: 0)
@@ -118,10 +120,10 @@ struct AudioMatchSheet: View {
     }
 
     private var summary: String {
-        var parts = ["\(plan.matches.count) matched"]
+        var parts = [String(localized: "\(plan.matches.count) matched")]
         let replacing = plan.matches.count { $0.replacesExisting }
-        if replacing > 0 { parts.append("\(replacing) would be replaced") }
-        if !plan.unmatched.isEmpty { parts.append("\(plan.unmatched.count) not found") }
+        if replacing > 0 { parts.append(String(localized: "\(replacing) would be replaced")) }
+        if !plan.unmatched.isEmpty { parts.append(String(localized: "\(plan.unmatched.count) not found")) }
         return parts.joined(separator: " · ")
     }
 
@@ -162,13 +164,13 @@ struct AudioMatchSheet: View {
     private var rows: [Row] {
         plan.matches.map {
             Row(id: $0.id, term: $0.term, filename: $0.filename,
-                note: $0.replacesExisting ? "Replaces" : "", isMatch: true)
+                note: $0.replacesExisting ? String(localized: "Replaces") : "", isMatch: true)
         }
         + plan.unmatched.map {
-            Row(id: UUID(), term: "—", filename: $0, note: "No word", isMatch: false)
+            Row(id: UUID(), term: "—", filename: $0, note: String(localized: "No word"), isMatch: false)
         }
         + plan.duplicates.map {
-            Row(id: UUID(), term: "—", filename: $0, note: "Same word", isMatch: false)
+            Row(id: UUID(), term: "—", filename: $0, note: String(localized: "Same word"), isMatch: false)
         }
     }
 
@@ -190,8 +192,8 @@ struct AudioMatchSheet: View {
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = true
         panel.allowedContentTypes = [.audio]
-        panel.prompt = "Choose"
-        panel.message = "Choose the recordings, or the folder they are in."
+        panel.prompt = String(localized: "Choose")
+        panel.message = String(localized: "Choose the recordings, or the folder they are in.")
 
         guard panel.runModal() == .OK else { return }
         take(panel.urls)

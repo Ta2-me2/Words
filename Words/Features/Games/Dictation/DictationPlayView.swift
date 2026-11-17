@@ -362,9 +362,9 @@ struct DictationPlayView: View {
                     AIPrompt(text: request),
                     options: AIOptions(temperature: 0.3, maximumTokens: 220)
                 )
-                text = DictationHelp.read(answer, sentences: sentences) ?? "Wordy couldn’t put that into words. Try again."
+                text = DictationHelp.read(answer, sentences: sentences) ?? String(localized: "Wordy couldn’t put that into words. Try again.")
             } catch {
-                text = "Wordy couldn’t answer just now."
+                text = String(localized: "Wordy couldn’t answer just now.")
             }
             guard session.item?.key == key else { return }
             done(text)
@@ -429,7 +429,7 @@ struct DictationPlayView: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(GameKind.dictation.title)
                         .font(.headline)
-                    Text(session.isFinished ? "Finished" : progressText)
+                    (session.isFinished ? Text("Finished") : Text(progressText))
                         .font(.caption)
                         .monospacedDigit()
                         .foregroundStyle(Palette.secondaryText)
@@ -491,9 +491,9 @@ struct DictationPlayView: View {
         }
     }
 
-    private func menuRow(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
+    private func menuRow(_ title: LocalizedStringResource, systemImage: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label(title, systemImage: systemImage)
+            Label { Text(title) } icon: { Image(systemName: systemImage) }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 5)
@@ -503,10 +503,10 @@ struct DictationPlayView: View {
     }
 
     private var progressText: String {
-        var parts = ["\(session.queue.done) of \(session.queue.total)"]
-        if session.queue.dueCount > 0 { parts.append("\(session.queue.dueCount) to go over") }
-        if session.queue.newCount > 0 { parts.append("\(session.queue.newCount) new") }
-        if session.run > 1 { parts.append("\(session.run) in a row") }
+        var parts = [String(localized: "\(session.queue.done) of \(session.queue.total)")]
+        if session.queue.dueCount > 0 { parts.append(String(localized: "\(session.queue.dueCount) to go over")) }
+        if session.queue.newCount > 0 { parts.append(String(localized: "\(session.queue.newCount) new")) }
+        if session.run > 1 { parts.append(String(localized: "\(session.run) in a row")) }
         return parts.joined(separator: " · ")
     }
 
@@ -530,7 +530,7 @@ struct DictationPlayView: View {
         }
     }
 
-    private var caption: String {
+    private var caption: LocalizedStringResource {
         if case .marked = session.phase { return "Hear it once more before you move on" }
         return session.replays == 0 ? "Listen, then type what you hear" : "Heard \(session.replays + 1) times"
     }
@@ -717,10 +717,7 @@ struct DictationPlayView: View {
             Label("Right — mind the spelling", systemImage: "checkmark.circle")
                 .foregroundStyle(Palette.warning)
         } else {
-            Label(
-                "\(result.mistakes) \(result.mistakes == 1 ? "word" : "words") to catch next time",
-                systemImage: "arrow.counterclockwise"
-            )
+            Label("\(result.mistakes) words to catch next time", systemImage: "arrow.counterclockwise")
             .foregroundStyle(Palette.secondaryText)
         }
     }
@@ -780,7 +777,7 @@ struct DictationPlayView: View {
         .overlay(alignment: .top) { Divider() }
     }
 
-    private var keyHint: String {
+    private var keyHint: LocalizedStringResource {
         switch session.phase {
         case .typing: "Space moves to the next word · Return checks · ⌘R hears it again"
         case .marked: "Return to carry on · ⌘R hears it again"

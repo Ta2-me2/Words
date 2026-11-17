@@ -148,7 +148,7 @@ private struct CustomLanguageRow: View {
                 // Why the delete button is off, said before it is pressed
                 // rather than after.
                 if usedBy > 0 {
-                    Text("Studied by \(usedBy) \(usedBy == 1 ? "language" : "languages")")
+                    Text("Studied by \(usedBy) languages")
                         .font(.caption)
                         .foregroundStyle(Palette.secondaryText)
                 }

@@ -97,7 +97,7 @@ struct AudioEditor: View {
                 .labelStyle(.iconOnly)
                 .imageScale(.large)
 
-                Text("Read by \(Speaker.voice(for: profile)?.name ?? "the system voice")")
+                Text("Read by \(Speaker.voice(for: profile)?.name ?? String(localized: "the system voice"))")
                     .font(.callout)
                     .foregroundStyle(Palette.secondaryText)
 
@@ -177,7 +177,7 @@ struct AudioEditor: View {
     private func toggleRecording() {
         if recorder.isRecording {
             guard let result = recorder.stop() else {
-                note = "That was too short to be a word. Nothing was kept."
+                note = String(localized: "That was too short to be a word. Nothing was kept.")
                 return
             }
             note = nil
@@ -191,7 +191,7 @@ struct AudioEditor: View {
                 speaker.stop()
                 note = nil
                 if !recorder.start(to: store.scratchURL()) {
-                    failure = recorder.startFailure ?? "The microphone could not be started."
+                    failure = recorder.startFailure ?? String(localized: "The microphone could not be started.")
                 }
             }
         }

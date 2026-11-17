@@ -211,13 +211,15 @@ struct WordEditor: View {
         guard let state = entry.recognitionCard?.scheduling else { return "" }
         switch state.stage {
         case .new:
-            return "Not started yet."
+            return String(localized: "Not started yet.")
         case .learning, .relearning:
-            return "Being learned · next \(DueText.describe(state.dueDate, now: .now).lowercased())"
+            return String(localized: "Being learned · next \(DueText.describe(state.dueDate, now: .now).lowercased())")
         case .review:
             let interval = IntervalText.days(state.intervalDays)
-            let forgotten = state.lapses > 0 ? " · forgotten \(state.lapses)×" : ""
-            return "Interval \(interval) · next \(DueText.describe(state.dueDate, now: .now).lowercased())\(forgotten)"
+            let next = DueText.describe(state.dueDate, now: .now).lowercased()
+            return state.lapses > 0
+                ? String(localized: "Interval \(interval) · next \(next) · forgotten \(state.lapses)×")
+                : String(localized: "Interval \(interval) · next \(next)")
         }
     }
 

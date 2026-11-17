@@ -39,10 +39,10 @@ struct CountField: View {
 
     /// A number that may be left out. Empty means the placeholder is the
     /// value — "No limit", say.
-    init(value: Binding<Int?>, in range: ClosedRange<Int>, placeholder: String) {
+    init(value: Binding<Int?>, in range: ClosedRange<Int>, placeholder: LocalizedStringResource) {
         self.value = value
         self.range = range
-        self.placeholder = placeholder
+        self.placeholder = String(localized: placeholder)
         self.emptyValue = nil
         _text = State(initialValue: value.wrappedValue.map(String.init) ?? "")
     }

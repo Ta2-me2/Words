@@ -177,7 +177,7 @@ final class SentenceWriter {
             options: AIOptions(temperature: 0.3, maximumTokens: 200)
         )
         guard let made = SentencePrompt.read(answer, word: word) else {
-            throw SentenceError(reason: "What came back wasn’t a sentence using “\(word)”.")
+            throw SentenceError(reason: String(localized: "What came back wasn’t a sentence using “\(word)”."))
         }
         return made
     }
@@ -207,7 +207,7 @@ final class SentenceWriter {
             options: AIOptions(temperature: 0.3, maximumTokens: 300)
         )
         guard let fill = CardFillPrompt.read(answer, word: word, language: profile.learningCode, wanted: wanted) else {
-            throw SentenceError(reason: "What came back couldn’t be used for “\(word)”.")
+            throw SentenceError(reason: String(localized: "What came back couldn’t be used for “\(word)”."))
         }
         return fill
     }

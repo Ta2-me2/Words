@@ -143,7 +143,7 @@ private struct FactRow: View {
         }
     }
 
-    private var origin: String {
+    private var origin: LocalizedStringResource {
         switch fact.source {
         case .chat: "From a chat · \(fact.date.formatted(.dateTime.day().month(.abbreviated)))"
         case .introduction: "From the introduction"

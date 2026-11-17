@@ -86,7 +86,7 @@ struct DictationSentencesView: View {
                     }
                 } header: {
                     HStack {
-                        Text("\(store.progress.sentences.count) \(store.progress.sentences.count == 1 ? "sentence" : "sentences")")
+                        Text("\(store.progress.sentences.count) sentences")
                         Spacer()
                         if !chosen.isEmpty {
                             Button("Delete \(chosen.count)", role: .destructive) {

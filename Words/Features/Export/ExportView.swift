@@ -91,7 +91,7 @@ struct ExportView: View {
             TickRow(
                 tick: model.selection.contains(.unfiled(profile.id)) ? .all : .none,
                 indent: 1,
-                title: "Words in no deck",
+                title: String(localized: "Words in no deck"),
                 detail: nil,
                 count: loose,
                 isEnabled: true
@@ -116,7 +116,7 @@ struct ExportView: View {
         }
     }
 
-    private func kind(_ title: String, symbol: String, isOn: Binding<Bool>, count: Int) -> some View {
+    private func kind(_ title: LocalizedStringResource, symbol: String, isOn: Binding<Bool>, count: Int) -> some View {
         Toggle(isOn: isOn) {
             HStack(spacing: 8) {
                 Image(systemName: symbol)
@@ -145,10 +145,10 @@ struct ExportView: View {
     }
 
     private func subtitle(_ plan: ExportPlan) -> String {
-        guard !plan.isEmpty else { return "Nothing chosen" }
-        var parts = ["\(plan.wordCount) \(plan.wordCount == 1 ? "word" : "words")"]
+        guard !plan.isEmpty else { return String(localized: "Nothing chosen") }
+        var parts = [String(localized: "\(plan.wordCount) words")]
         if !plan.mediaFiles.isEmpty {
-            parts.append("\(plan.mediaFiles.count) \(plan.mediaFiles.count == 1 ? "file" : "files")")
+            parts.append(String(localized: "\(plan.mediaFiles.count) files"))
         }
         return parts.joined(separator: " · ")
     }
@@ -164,9 +164,9 @@ struct ExportView: View {
 
             case .written(let name, let words, let missing):
                 Label {
-                    Text(missing == 0
-                         ? "Wrote \(words) \(words == 1 ? "word" : "words") to \(name)"
-                         : "Wrote \(name). \(missing) \(missing == 1 ? "file was" : "files were") missing from the library and left out.")
+                    missing == 0
+                        ? Text("Wrote \(words) words to \(name)")
+                        : Text("Wrote \(name). \(missing) files were missing from the library and left out.")
                 } icon: {
                     Image(systemName: missing == 0 ? "checkmark.circle" : "exclamationmark.triangle")
                 }
@@ -179,9 +179,9 @@ struct ExportView: View {
                     .lineLimit(2)
 
             case .choosing:
-                Text(plan.isEmpty
-                     ? "Tick a language or a deck to export."
-                     : "\(plan.wordCount) \(plan.wordCount == 1 ? "word" : "words")\(size(plan))")
+                (plan.isEmpty
+                    ? Text("Tick a language or a deck to export.")
+                    : Text(verbatim: ([String(localized: "\(plan.wordCount) words")] + size(plan)).joined(separator: " · ")))
                     .foregroundStyle(Palette.secondaryText)
             }
 
@@ -197,9 +197,9 @@ struct ExportView: View {
         .background(.bar)
     }
 
-    private func size(_ plan: ExportPlan) -> String {
-        guard plan.mediaBytes > 0 else { return "" }
-        return " · about \(plan.mediaBytes.formatted(.byteCount(style: .file)))"
+    private func size(_ plan: ExportPlan) -> [String] {
+        guard plan.mediaBytes > 0 else { return [] }
+        return [String(localized: "about \(plan.mediaBytes.formatted(.byteCount(style: .file)))")]
     }
 
     // MARK: - Writing it
@@ -209,7 +209,7 @@ struct ExportView: View {
         guard !plan.isEmpty else { return }
 
         let panel = NSSavePanel()
-        panel.title = "Export"
+        panel.title = String(localized: "Export")
         panel.nameFieldStringValue = "\(model.suggestedName(for: plan, in: store.library)).\(WordsPackage.fileExtension)"
         panel.canCreateDirectories = true
         if let type = UTType(filenameExtension: WordsPackage.fileExtension) {
@@ -252,7 +252,7 @@ private struct TickRow: View {
         }
         .buttonStyle(.plain)
         .disabled(!isEnabled)
-        .accessibilityLabel("\(title), \(count) \(count == 1 ? "word" : "words")")
+        .accessibilityLabel("\(title), \(count) words")
         .accessibilityAddTraits(tick == .all ? .isSelected : [])
     }
 

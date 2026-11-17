@@ -36,10 +36,10 @@ struct VoiceSettings: View {
                     // between a premium voice and a compact one is the
                     // difference between a word worth hearing and a word worth
                     // guessing at.
-                    ForEach(Self.tiers, id: \.title) { tier in
+                    ForEach(Self.tiers, id: \.quality.rawValue) { tier in
                         let matching = installed.filter { $0.quality == tier.quality }
                         if !matching.isEmpty {
-                            Section(tier.title) {
+                            Section(String(localized: tier.title)) {
                                 ForEach(matching, id: \.identifier) { voice in
                                     Text(label(for: voice)).tag(Optional(voice.identifier))
                                 }
@@ -108,7 +108,7 @@ struct VoiceSettings: View {
 
     // MARK: - What there is
 
-    private static let tiers: [(title: String, quality: AVSpeechSynthesisVoiceQuality)] = [
+    private static let tiers: [(title: LocalizedStringResource, quality: AVSpeechSynthesisVoiceQuality)] = [
         ("Premium", .premium),
         ("Enhanced", .enhanced),
         ("Basic", .default)
@@ -146,24 +146,24 @@ struct VoiceSettings: View {
         // is a language macOS has no voice for at all, and saying so saves a
         // trip to System Settings to look for one that was never there.
         if hasNoVoiceAtAll {
-            return "macOS has no voice for \(LanguageCatalog.name(for: learningCode)). Words are heard from your own recordings; write how one sounds under it and the card will show that instead."
+            return String(localized: "macOS has no voice for \(LanguageCatalog.name(for: learningCode)). Words are heard from your own recordings; write how one sounds under it and the card will show that instead.")
         }
 
         let counted = Self.tiers.compactMap { tier -> String? in
             let count = installed.count { $0.quality == tier.quality }
-            return count > 0 ? "\(count) \(tier.title.lowercased())" : nil
+            return count > 0 ? "\(count) \(String(localized: tier.title).lowercased())" : nil
         }
 
-        var sentence = counted.isEmpty
-            ? "No voice for this language is installed."
-            : "Installed: \(counted.joined(separator: ", "))."
+        var sentences = [counted.isEmpty
+            ? String(localized: "No voice for this language is installed.")
+            : String(localized: "Installed: \(counted.joined(separator: ", ")).")]
 
         if !missing.isEmpty {
-            sentence += " The rest are installed by macOS itself — System Settings ▸ Accessibility ▸ Spoken Content ▸ System Voice ▸ Manage Voices."
+            sentences.append(String(localized: "The rest are installed by macOS itself — System Settings ▸ Accessibility ▸ Spoken Content ▸ System Voice ▸ Manage Voices."))
         }
 
-        sentence += " Siri's own voices are not offered to applications."
-        return sentence
+        sentences.append(String(localized: "Siri's own voices are not offered to applications."))
+        return sentences.joined(separator: " ")
     }
 
     /// "Anna — German (Germany)", with a word about quality when there is one
@@ -179,7 +179,7 @@ struct VoiceSettings: View {
     private func preview() {
         // A voice is judged on a word, not on a description of itself.
         let sample = LanguageProfile(
-            name: "Preview",
+            name: "Preview", // not UI: a profile made only to be heard, never shown
             learningCode: learningCode,
             nativeCode: learningCode,
             voiceIdentifier: voiceIdentifier,

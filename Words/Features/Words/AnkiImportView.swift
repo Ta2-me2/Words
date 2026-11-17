@@ -72,7 +72,7 @@ struct AnkiImportView: View {
 
     private func done(count: Int, placement: AnkiDeckPlacement) -> some View {
         ImportSuccess(
-            title: "Imported \(count) \(count == 1 ? "Word" : "Words")",
+            title: "Imported \(count) Words",
             description: doneDescription(placement),
             showTitle: "Show in Library",
             show: {
@@ -84,13 +84,12 @@ struct AnkiImportView: View {
     }
 
     private func doneDescription(_ placement: AnkiDeckPlacement) -> String {
-        guard let top = placement.top else { return "They are in \(profile.displayName), in no deck." }
+        guard let top = placement.top else { return String(localized: "They are in \(profile.displayName), in no deck.") }
         let name = store.library.path(of: top.deck)
-        switch placement.subdecks.count {
-        case 0: return "They are in the deck “\(name)”."
-        case 1: return "They are in “\(name)” and one subdeck inside it."
-        default: return "They are in “\(name)” and \(placement.subdecks.count) subdecks inside it."
-        }
+        let subdecks = placement.subdecks.count
+        return subdecks == 0
+            ? String(localized: "They are in the deck “\(name)”.")
+            : String(localized: "They are in “\(name)” and \(subdecks) subdecks inside it.")
     }
 
     // MARK: - Deciding where things go
@@ -339,7 +338,7 @@ struct AnkiImportView: View {
                 .foregroundStyle(Palette.secondaryText)
         } else {
             let text = value?.text ?? ""
-            Text(text.isEmpty || AnkiText.isPlaceholder(text) ? "Empty in this note" : text)
+            (text.isEmpty || AnkiText.isPlaceholder(text) ? Text("Empty in this note") : Text(text))
                 .font(.caption)
                 .foregroundStyle(text.isEmpty ? Palette.tertiaryText : Palette.secondaryText)
                 .lineLimit(2)
@@ -443,18 +442,18 @@ struct AnkiImportView: View {
         let count = model.plan.usable.count
         return ImportFooter(
             summary: summary(model.plan),
-            buttonTitle: "Import \(count) \(count == 1 ? "Word" : "Words")",
+            buttonTitle: "Import \(count) Words",
             isDisabled: model.mapping.problem != nil || count == 0,
             action: { perform(model) }
         )
     }
 
     private func summary(_ plan: AnkiImportPlan) -> String {
-        var parts = ["\(plan.usable.count) \(plan.usable.count == 1 ? "word" : "words")"]
-        if plan.duplicates > 0 { parts.append("\(plan.duplicates) already here") }
-        if plan.incomplete > 0 { parts.append("\(plan.incomplete) incomplete") }
-        if plan.recordings > 0 { parts.append("\(plan.recordings) recordings") }
-        if plan.pictures > 0 { parts.append("\(plan.pictures) pictures") }
+        var parts = [String(localized: "\(plan.usable.count) words")]
+        if plan.duplicates > 0 { parts.append(String(localized: "\(plan.duplicates) already here")) }
+        if plan.incomplete > 0 { parts.append(String(localized: "\(plan.incomplete) incomplete")) }
+        if plan.recordings > 0 { parts.append(String(localized: "\(plan.recordings) recordings")) }
+        if plan.pictures > 0 { parts.append(String(localized: "\(plan.pictures) pictures")) }
         return parts.joined(separator: " · ")
     }
 

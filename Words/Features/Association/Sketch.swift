@@ -34,7 +34,7 @@ nonisolated enum SketchInk: String, CaseIterable, Identifiable, Sendable {
 
     var id: String { rawValue }
 
-    var title: String {
+    var title: LocalizedStringResource {
         switch self {
         case .pen: "Pen"
         case .marker: "Marker"
@@ -67,7 +67,7 @@ nonisolated enum SketchShape: String, CaseIterable, Identifiable, Sendable {
 
     var id: String { rawValue }
 
-    var title: String {
+    var title: LocalizedStringResource {
         switch self {
         case .line: "Line"
         case .arrow: "Arrow"
@@ -133,7 +133,7 @@ nonisolated enum SketchWidth: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    var title: String {
+    var title: LocalizedStringResource {
         switch self {
         case .thin: "Thin"
         case .medium: "Medium"

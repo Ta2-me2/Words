@@ -104,7 +104,7 @@ struct DeckEditor: View {
                 }
 
                 Section {
-                    Toggle(followLabel, isOn: $followsAbove)
+                    Toggle(isOn: $followsAbove) { Text(followLabel) }
 
                     if !followsAbove {
                         LabeledContent("New words a day") {
@@ -236,7 +236,7 @@ struct DeckEditor: View {
             ForEach(existingSubdecks) { deck in
                 LabeledContent {
                     let words = store.library.wordCount(inDeck: deck.id)
-                    Text(words == 0 ? "Empty" : "\(words) \(words == 1 ? "word" : "words")")
+                    (words == 0 ? Text("Empty") : Text("\(words) words"))
                         .monospacedDigit()
                         .foregroundStyle(Palette.secondaryText)
                 } label: {
@@ -313,7 +313,7 @@ struct DeckEditor: View {
         return "A shelf inside \(profile.displayName). Words can be studied one deck at a time."
     }
 
-    private var placementNote: String {
+    private var placementNote: LocalizedStringResource {
         if hasSubdecks {
             return "A deck with subdecks stays at the top. Decks go two levels deep."
         }
@@ -323,7 +323,7 @@ struct DeckEditor: View {
         return "Shows inside “\(parent.displayName)” and is studied with it."
     }
 
-    private var followLabel: String {
+    private var followLabel: LocalizedStringResource {
         guard let parent = store.library.deck(id: parentID) else { return "Follow the language's limit" }
         return "Follow \(parent.displayName)’s limit"
     }
@@ -363,7 +363,8 @@ struct DeckEditor: View {
 
     private var shownName: String {
         let name = trimmed(name)
-        return name.isEmpty ? (parentID == nil ? "New Deck" : "New Subdeck") : name
+        guard name.isEmpty else { return name }
+        return parentID == nil ? String(localized: "New Deck") : String(localized: "New Subdeck")
     }
 
     private var returnMakesDeck: Bool {

@@ -47,9 +47,16 @@ private struct DeckIconChoices: View {
     let close: () -> Void
 
     private enum Kind: String, CaseIterable, Identifiable {
-        case symbols = "Symbols"
-        case emoji = "Emoji"
+        case symbols
+        case emoji
         var id: String { rawValue }
+
+        var title: LocalizedStringResource {
+            switch self {
+            case .symbols: "Symbols"
+            case .emoji: "Emoji"
+            }
+        }
     }
 
     @State private var kind: Kind
@@ -73,7 +80,7 @@ private struct DeckIconChoices: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Picker("Kind", selection: $kind) {
-                ForEach(Kind.allCases) { Text($0.rawValue).tag($0) }
+                ForEach(Kind.allCases) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
             .labelsHidden()

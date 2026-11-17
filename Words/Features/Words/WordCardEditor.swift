@@ -470,9 +470,9 @@ struct WordCardEditor: View {
         .frame(width: 180)
     }
 
-    private func menuRow(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
+    private func menuRow(_ title: LocalizedStringResource, systemImage: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label(title, systemImage: systemImage)
+            Label { Text(title) } icon: { Image(systemName: systemImage) }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 5)
@@ -525,14 +525,14 @@ struct WordCardEditor: View {
     private func field(
         _ field: Field,
         _ text: Binding<String>,
-        prompt: String,
+        prompt: LocalizedStringResource,
         font: Font,
         color: Color = Palette.primaryText,
         alignment: TextAlignment = .center,
         shown: String? = nil
     ) -> some View {
         let value = shown ?? text.wrappedValue
-        return Text(value.isEmpty ? prompt : value)
+        return (value.isEmpty ? Text(prompt) : Text(value))
             .font(font)
             .multilineTextAlignment(alignment)
             .fixedSize(horizontal: false, vertical: true)
@@ -551,7 +551,7 @@ struct WordCardEditor: View {
                     // Return in the word goes on to the meaning; anywhere else
                     // the card is finished.
                     .onSubmit { if field == .term { focus = .meaning } else { add() } }
-                    .accessibilityLabel(prompt)
+                    .accessibilityLabel(Text(prompt))
                     .opacity(shown == nil ? 1 : 0)
             }
             .overlay {
@@ -728,7 +728,7 @@ struct WordCardEditor: View {
                 .keyboardShortcut("g", modifiers: .command)
                 .disabled(fillProblem != nil)
                 .opacity(isUnavailable ? 0.5 : (fillProblem == nil ? 1 : 0.7))
-                .help(fillProblem ?? "\(ai.engine.name) writes an example sentence and its translation (⌘G). It can make mistakes.")
+                .help(fillProblem ?? String(localized: "\(ai.engine.name) writes an example sentence and its translation (⌘G). It can make mistakes."))
                 .accessibilityLabel("Fill in with Wordy")
             }
         }
@@ -861,8 +861,8 @@ struct WordCardEditor: View {
         else { return "" }
 
         return mark.isSpoken
-            ? "The gender. Type the article with the word, or choose it here."
-            : "The gender. Shown beside the word on the card, and never read aloud."
+            ? String(localized: "The gender. Type the article with the word, or choose it here.")
+            : String(localized: "The gender. Shown beside the word on the card, and never read aloud.")
     }
 
     /// "die" reads better than "Feminine" for a German learner, and "жен."
@@ -943,9 +943,9 @@ struct WordCardEditor: View {
     /// nothing left that it writes.
     private var fillProblem: String? {
         if let problem = AIText.problem(ai.engine.readiness) { return problem }
-        if bareTerm.isEmpty { return "Type the word first." }
+        if bareTerm.isEmpty { return String(localized: "Type the word first.") }
         if draft.wanted(language: profile.learningCode).isEmpty {
-            return "The example is already filled in."
+            return String(localized: "The example is already filled in.")
         }
         return nil
     }
@@ -966,14 +966,14 @@ struct WordCardEditor: View {
             let target = recordingSlot ?? slot
             recordingSlot = nil
             guard let result = recorder.stop() else {
-                audioProblem = "That was too short to be a word. Nothing was kept."
+                audioProblem = String(localized: "That was too short to be a word. Nothing was kept.")
                 return
             }
             keep(result.url, seconds: result.seconds, as: target)
         } else {
             Task {
                 guard await recorder.requestAccess() else {
-                    audioProblem = "Give Words access to the microphone in System Settings, under Privacy & Security, to record in your own voice."
+                    audioProblem = String(localized: "Give Words access to the microphone in System Settings, under Privacy & Security, to record in your own voice.")
                     return
                 }
                 speaker.stop()
@@ -981,7 +981,7 @@ struct WordCardEditor: View {
                 if recorder.start(to: store.scratchURL()) {
                     recordingSlot = slot
                 } else {
-                    audioProblem = recorder.startFailure ?? "The microphone could not be started."
+                    audioProblem = recorder.startFailure ?? String(localized: "The microphone could not be started.")
                 }
             }
         }

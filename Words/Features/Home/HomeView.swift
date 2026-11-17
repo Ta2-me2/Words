@@ -192,13 +192,13 @@ struct HomeView: View {
     }
 
     private func sentence(for plan: DailyPlan) -> String {
-        guard !plan.isEmpty else { return "nothing scheduled" }
+        guard !plan.isEmpty else { return String(localized: "nothing scheduled") }
         var parts: [String] = []
         if plan.reviews > 0 {
-            parts.append("\(plan.reviews) \(plan.reviews == 1 ? "review" : "reviews")")
+            parts.append(String(localized: "\(plan.reviews) reviews"))
         }
         if plan.newWords > 0 {
-            parts.append("\(plan.newWords) new \(plan.newWords == 1 ? "word" : "words")")
+            parts.append(String(localized: "\(plan.newWords) new words"))
         }
         return parts.joined(separator: " · ")
     }
@@ -221,7 +221,7 @@ struct HomeView: View {
                             .accessibilityHidden(true)
 
                         VStack(alignment: .leading, spacing: 1) {
-                            Text("\(status.length) \(status.length == 1 ? "day" : "days")")
+                            Text("\(status.length) days")
                                 .font(.title2.weight(.semibold))
                                 .monospacedDigit()
                             Text(streakSentence(status))
@@ -238,7 +238,7 @@ struct HomeView: View {
 
                 GroupedRow(showsDivider: false) {
                     HStack(spacing: 8) {
-                        Label(freezeSentence(status), systemImage: "snowflake")
+                        Label { Text(freezeSentence(status)) } icon: { Image(systemName: "snowflake") }
                             .foregroundStyle(Palette.secondaryText)
                             .monospacedDigit()
 
@@ -264,7 +264,7 @@ struct HomeView: View {
         return status.studiedToday ? Palette.streak : Palette.tertiaryText
     }
 
-    private func streakSentence(_ status: StreakStatus) -> String {
+    private func streakSentence(_ status: StreakStatus) -> LocalizedStringResource {
         if status.studiedToday {
             return "Today counts. Tomorrow makes it \(status.length + 1)."
         }
@@ -277,12 +277,10 @@ struct HomeView: View {
         return "One card today starts a streak."
     }
 
-    private func freezeSentence(_ status: StreakStatus) -> String {
-        switch status.freezesLeft {
-        case 0: "No freezes left this week"
-        case 1: "1 freeze left this week"
-        default: "\(status.freezesLeft) freezes left this week"
-        }
+    private func freezeSentence(_ status: StreakStatus) -> LocalizedStringResource {
+        status.freezesLeft == 0
+            ? "No freezes left this week"
+            : "\(status.freezesLeft) freezes left this week"
     }
 
     // MARK: - Activity
@@ -379,7 +377,7 @@ struct HomeView: View {
                                     .font(.body.weight(total.profile.id == profile.id ? .medium : .regular))
                                     .lineLimit(1)
 
-                                Text("\(total.words) \(total.words == 1 ? "word" : "words") · \(total.known) known")
+                                Text("\(total.words) words · \(total.known) known")
                                     .font(.callout)
                                     .monospacedDigit()
                                     .foregroundStyle(Palette.secondaryText)
@@ -485,11 +483,11 @@ struct StreakWeek: View {
 
     private func description(of state: StreakDay.State) -> String {
         switch state {
-        case .studied: "studied"
-        case .frozen: "frozen"
-        case .today: "today, not studied yet"
-        case .missed: "missed"
-        case .ahead: "still to come"
+        case .studied: String(localized: "studied")
+        case .frozen: String(localized: "frozen")
+        case .today: String(localized: "today, not studied yet")
+        case .missed: String(localized: "missed")
+        case .ahead: String(localized: "still to come")
         }
     }
 }

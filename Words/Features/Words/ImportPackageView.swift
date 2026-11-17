@@ -42,8 +42,8 @@ struct ImportPackageView: View {
             case .added(let words, let filled, let duplicates, let languages):
                 ImportSuccess(
                     title: words > 0
-                        ? "Added \(words) \(words == 1 ? "Word" : "Words")"
-                        : "Filled In \(filled) \(filled == 1 ? "Word" : "Words")",
+                        ? "Added \(words) Words"
+                        : "Filled In \(filled) Words",
                     description: summary(words: words, filled: filled, duplicates: duplicates, languages: languages),
                     showTitle: "Show in Library",
                     show: { router.show(.library) },
@@ -126,14 +126,16 @@ struct ImportPackageView: View {
     private func made(_ package: WordsPackage) -> String {
         let words = package.manifest.entries.count
         let when = package.manifest.createdAt.formatted(date: .abbreviated, time: .shortened)
-        return "\(words) \(words == 1 ? "word" : "words") · written by \(package.manifest.createdBy) on \(when)"
+        return String(localized: "\(words) words · written by \(package.manifest.createdBy) on \(when)")
     }
 
     // MARK: The languages
 
     private func languages(_ package: WordsPackage) -> some View {
         VStack(alignment: .leading, spacing: Metrics.headerSpacing) {
-            SectionHeader(title: package.manifest.profiles.count == 1 ? "The Language Inside" : "The Languages Inside") {
+            SectionHeader(title: package.manifest.profiles.count == 1
+                ? LocalizedStringResource("The Language Inside")
+                : LocalizedStringResource("The Languages Inside")) {
                 Text("Goes to")
                     .font(.caption)
                     .foregroundStyle(Palette.tertiaryText)
@@ -151,12 +153,13 @@ struct ImportPackageView: View {
             .scrollBounceBehavior(.basedOnSize)
 
             if model.plan.isEmpty {
-                Label(
+                Label {
                     model.plan.duplicates > 0
-                        ? "Every word in this package is already in your library, with nothing left to fill in."
-                        : "Every language is being left out — nothing would be added.",
-                    systemImage: "exclamationmark.circle"
-                )
+                        ? Text("Every word in this package is already in your library, with nothing left to fill in.")
+                        : Text("Every language is being left out — nothing would be added.")
+                } icon: {
+                    Image(systemName: "exclamationmark.circle")
+                }
                 .font(.callout)
                 .foregroundStyle(Palette.warning)
                 .fixedSize(horizontal: false, vertical: true)
@@ -175,7 +178,7 @@ struct ImportPackageView: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(profile.name)
                     .lineLimit(1)
-                Text("\(profile.languagePair) · \(words) \(words == 1 ? "word" : "words")")
+                Text("\(profile.languagePair) · \(words) words")
                     .font(.caption)
                     .foregroundStyle(Palette.secondaryText)
                     .lineLimit(1)
@@ -252,7 +255,7 @@ struct ImportPackageView: View {
                 HStack(spacing: 6) {
                     Button { model.step(-1) } label: { Image(systemName: "chevron.left") }
                         .keyboardShortcut(.leftArrow, modifiers: [])
-                    Text(model.visible.isEmpty ? "No words" : "\(model.position + 1) of \(model.visible.count)")
+                    (model.visible.isEmpty ? Text("No words") : Text("\(model.position + 1) of \(model.visible.count)"))
                         .font(.caption)
                         .monospacedDigit()
                         .foregroundStyle(Palette.secondaryText)
@@ -289,8 +292,10 @@ struct ImportPackageView: View {
                 .animation(.easeOut(duration: 0.15), value: model.isRevealed)
 
                 HStack(spacing: 10) {
-                    Button(model.isRevealed ? "Hide Meaning" : "Show Meaning") {
+                    Button {
                         model.isRevealed.toggle()
+                    } label: {
+                        model.isRevealed ? Text("Hide Meaning") : Text("Show Meaning")
                     }
 
                     Spacer(minLength: 0)
@@ -302,15 +307,17 @@ struct ImportPackageView: View {
                 // "Nothing to Add" over a button that adds something is the
                 // one thing this panel must not do.
                 let filled = model.plan.updates.count
-                ContentUnavailableView(
+                ContentUnavailableView {
+                    Label {
+                        filled > 0 ? Text("\(filled) Words to Fill In") : Text("No Words to Look At")
+                    } icon: {
+                        Image(systemName: filled > 0 ? "square.and.pencil" : "rectangle.on.rectangle")
+                    }
+                } description: {
                     filled > 0
-                        ? "\(filled) \(filled == 1 ? "Word" : "Words") to Fill In"
-                        : "No Words to Look At",
-                    systemImage: filled > 0 ? "square.and.pencil" : "rectangle.on.rectangle",
-                    description: Text(filled > 0
-                        ? "No new words: you have every one of these already. \(filled == 1 ? "One of them is" : "\(filled) of them are") missing an example or a recording that this package can fill in, and nothing you have studied changes."
-                        : "There are no words in what you have chosen, but there is still something to add.")
-                )
+                        ? Text("No new words: you have every one of these already. \(filled) of them are missing an example or a recording that this package can fill in, and nothing you have studied changes.")
+                        : Text("There are no words in what you have chosen, but there is still something to add.")
+                }
                 .frame(height: 330)
             } else {
                 ContentUnavailableView(
@@ -348,8 +355,8 @@ struct ImportPackageView: View {
         return ImportFooter(
             summary: summary(model.plan, in: package),
             buttonTitle: count > 0
-                ? "Add \(count) \(count == 1 ? "Word" : "Words")"
-                : "Fill In \(filled) \(filled == 1 ? "Word" : "Words")",
+                ? "Add \(count) Words"
+                : "Fill In \(filled) Words",
             isDisabled: model.plan.isEmpty,
             action: {
                 speaker.stop()
@@ -359,30 +366,33 @@ struct ImportPackageView: View {
     }
 
     private func summary(_ plan: PackageImport.Plan, in package: WordsPackage) -> String {
-        var parts = ["\(plan.wordCount) \(plan.wordCount == 1 ? "word" : "words")"]
-        if !plan.updates.isEmpty { parts.append("\(plan.updates.count) filled in") }
-        if plan.duplicates > 0 { parts.append("\(plan.duplicates) already here") }
-        if plan.incomplete > 0 { parts.append("\(plan.incomplete) without a meaning") }
-        if !plan.decks.isEmpty { parts.append("\(plan.decks.count) \(plan.decks.count == 1 ? "deck" : "decks")") }
-        if !plan.media.isEmpty { parts.append("\(plan.media.count) files") }
+        var parts = [String(localized: "\(plan.wordCount) words")]
+        if !plan.updates.isEmpty { parts.append(String(localized: "\(plan.updates.count) filled in")) }
+        if plan.duplicates > 0 { parts.append(String(localized: "\(plan.duplicates) already here")) }
+        if plan.incomplete > 0 { parts.append(String(localized: "\(plan.incomplete) without a meaning")) }
+        if !plan.decks.isEmpty { parts.append(String(localized: "\(plan.decks.count) decks")) }
+        if !plan.media.isEmpty { parts.append(String(localized: "\(plan.media.count) files")) }
         if package.manifest.includesProgress, !plan.reviews.isEmpty {
-            parts.append("\(plan.reviews.count) answers")
+            parts.append(String(localized: "\(plan.reviews.count) answers"))
         }
         return parts.joined(separator: " · ")
     }
 
     private func summary(words: Int, filled: Int, duplicates: Int, languages: [String]) -> String {
-        let into = languages.isEmpty ? "" : " to \(languages.formatted(.list(type: .and)))"
-        var text = words > 0
-            ? "Added \(words) \(words == 1 ? "word" : "words")\(into)."
-            : "Nothing new was added\(into)."
+        let into = languages.formatted(.list(type: .and))
+        var sentences: [String]
+        switch (words > 0, languages.isEmpty) {
+        case (true, true): sentences = [String(localized: "Added \(words) words.")]
+        case (true, false): sentences = [String(localized: "Added \(words) words to \(into).")]
+        case (false, true): sentences = [String(localized: "Nothing new was added.")]
+        case (false, false): sentences = [String(localized: "Nothing new was added to \(into).")]
+        }
         if filled > 0 {
-            text += " \(filled) \(filled == 1 ? "word you already had" : "words you already had")"
-                + " gained an example or a recording; what you had studied is untouched."
+            sentences.append(String(localized: "\(filled) words you already had gained an example or a recording; what you had studied is untouched."))
         }
         if duplicates > 0 {
-            text += " \(duplicates) \(duplicates == 1 ? "was" : "were") already in your library."
+            sentences.append(String(localized: "\(duplicates) were already in your library."))
         }
-        return text
+        return sentences.joined(separator: " ")
     }
 }

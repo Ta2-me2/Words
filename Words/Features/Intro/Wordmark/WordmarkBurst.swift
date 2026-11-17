@@ -25,7 +25,7 @@ struct WordmarkBurst: View {
     /// their own animation.
     private let duration: Double = 3.1
 
-    private let wordmark = "Words"
+    private let wordmark = "Words" // not UI: the app's name, drawn letter by letter
     private let markSize: CGFloat = 104
     private let bodySize: CGFloat = 190
 

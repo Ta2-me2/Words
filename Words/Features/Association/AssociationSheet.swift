@@ -133,7 +133,7 @@ struct AssociationSheet: View {
                             )
                     }
                     .buttonStyle(.plain)
-                    .help(width.title)
+                    .help(Text(width.title))
                 }
 
                 Spacer(minLength: 0)
@@ -144,7 +144,7 @@ struct AssociationSheet: View {
         .animation(.easeOut(duration: 0.12), value: sketch.width)
     }
 
-    private func toolButton(_ symbol: String, help: String, isOn: Bool, action: @escaping () -> Void) -> some View {
+    private func toolButton(_ symbol: String, help: LocalizedStringResource, isOn: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .imageScale(.medium)
@@ -156,14 +156,14 @@ struct AssociationSheet: View {
                 .foregroundStyle(isOn ? Palette.selection : Palette.primaryText)
         }
         .buttonStyle(.plain)
-        .help(help)
+        .help(Text(help))
     }
 
     // MARK: - Actions
 
     private var actions: some View {
         HStack(spacing: 10) {
-            Text(sketch.isEmpty ? "" : "\(sketch.strokeCount) \(sketch.strokeCount == 1 ? "mark" : "marks")")
+            (sketch.isEmpty ? Text(verbatim: "") : Text("\(sketch.strokeCount) marks"))
                 .font(.caption)
                 .monospacedDigit()
                 .foregroundStyle(Palette.tertiaryText)

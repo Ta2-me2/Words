@@ -230,7 +230,7 @@ struct StudySessionView: View {
                         if mode.isPractice {
                             // Said plainly, because the difference between this
                             // and a review is the whole point of it.
-                            chip("Practice")
+                            chip(String(localized: "Practice"))
                         }
 
                         // Only when it is not the usual way round: a card that
@@ -244,7 +244,7 @@ struct StudySessionView: View {
                     // "Resumed" is worth a word of its own: without it, a
                     // sitting picked up where it was left looks exactly like a
                     // sitting starting again.
-                    Text(session.isFinished ? "Finished" : session.progressText)
+                    (session.isFinished ? Text("Finished") : Text(session.progressText))
                         .font(.caption)
                         .monospacedDigit()
                         .foregroundStyle(Palette.secondaryText)
@@ -339,9 +339,9 @@ struct StudySessionView: View {
         }
     }
 
-    private func menuRow(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
+    private func menuRow(_ title: LocalizedStringResource, systemImage: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label(title, systemImage: systemImage)
+            Label { Text(title) } icon: { Image(systemName: systemImage) }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 5)
@@ -645,18 +645,22 @@ struct StudySessionView: View {
     }
 
     private func hint(_ session: StudySession) -> String {
-        if isTypingInChat { return "Esc to answer with the keyboard" }
+        if isTypingInChat { return String(localized: "Esc to answer with the keyboard") }
         guard session.isRevealed else {
-            return session.currentPrompt == .meaning ? "Space to show the word" : "Space to show the meaning"
+            return session.currentPrompt == .meaning
+                ? String(localized: "Space to show the word")
+                : String(localized: "Space to show the meaning")
         }
-        let answers = mode.isPractice ? "1 – 4 to answer · nothing is rescheduled" : "1 – 4 to answer"
+        let answers = mode.isPractice
+            ? String(localized: "1 – 4 to answer · nothing is rescheduled")
+            : String(localized: "1 – 4 to answer")
         guard let entry = session.currentEntry,
               entry.audio != nil || Speaker.voice(for: profile) != nil
         else { return answers }
         guard !entry.example.isEmpty, entry.exampleAudio != nil || Speaker.voice(for: profile) != nil else {
-            return "\(answers) · P to hear it"
+            return String(localized: "\(answers) · P to hear it")
         }
-        return "\(answers) · P for the word, ⇧P for the example"
+        return String(localized: "\(answers) · P for the word, ⇧P for the example")
     }
 
     @ViewBuilder
@@ -715,19 +719,18 @@ struct StudySessionView: View {
         let cards = session.finishedCount
         guard cards > 0 else {
             return mode == .practiceToday
-                ? "Nothing has been reviewed today yet."
-                : "Nothing was due."
+                ? String(localized: "Nothing has been reviewed today yet.")
+                : String(localized: "Nothing was due.")
         }
 
-        let noun = cards == 1 ? "card" : "cards"
         guard mode == .scheduled else {
-            return "\(cards) \(noun) practised. Nothing was rescheduled."
+            return String(localized: "\(cards) cards practised. Nothing was rescheduled.")
         }
 
         let next = DueText.sentence(
             nextDue: store.library.nextDueDate(for: profile.id, deckID: deck?.id, after: .now),
             now: .now
         )
-        return "\(cards) \(noun) reviewed. \(next)"
+        return String(localized: "\(cards) cards reviewed. \(next)")
     }
 }

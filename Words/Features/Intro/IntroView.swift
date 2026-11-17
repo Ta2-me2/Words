@@ -143,11 +143,20 @@ struct IntroView: View {
         }
     }
 
-    private func line(_ title: String, _ detail: String, size: CGFloat = 30) -> some View {
+    private func line(_ title: LocalizedStringResource, _ detail: LocalizedStringResource, size: CGFloat = 30) -> some View {
+        line(Text(title), Text(detail), size: size)
+    }
+
+    /// Text that arrives already localized, from outside the view.
+    private func line(verbatim title: String, _ detail: String, size: CGFloat = 30) -> some View {
+        line(Text(title), Text(detail), size: size)
+    }
+
+    private func line(_ title: Text, _ detail: Text, size: CGFloat) -> some View {
         VStack(spacing: 6) {
-            Text(title)
+            title
                 .font(.system(size: size, weight: .semibold, design: .rounded))
-            Text(detail)
+            detail
                 .font(size < 25 ? .callout : .title3)
                 .foregroundStyle(Palette.secondaryText)
         }
@@ -205,7 +214,7 @@ struct IntroView: View {
 
         case .farewell(let result):
             let words = FirstLaunch.farewell(aiReady: aiReady)
-            line(words.title, words.detail, size: 30)
+            line(verbatim: words.title, words.detail, size: 30)
                 .id(result.meaningsCode)
 
         default:
@@ -233,7 +242,7 @@ struct IntroView: View {
 
     private var asking: some View {
         VStack(spacing: 12) {
-            TextField("", text: $model.typed, prompt: Text("привет · hola · 你好"))
+            TextField("", text: $model.typed, prompt: Text(verbatim: "привет · hola · 你好"))
                 .textFieldStyle(.plain)
                 .font(.system(size: 30, weight: .regular, design: .rounded))
                 .multilineTextAlignment(.center)
@@ -442,8 +451,8 @@ struct IntroView: View {
         }
     }
 
-    private func quiet(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(title, action: action)
+    private func quiet(_ title: LocalizedStringResource, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Text(title) }
             .buttonStyle(.plain)
             .font(.callout)
             .foregroundStyle(Palette.secondaryText)

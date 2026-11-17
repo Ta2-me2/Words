@@ -4,7 +4,7 @@
 
 ## Статус
 
-Текущий этап: **25a2. Тексты: String Catalog — виды Features**.
+Текущий этап: **25a3. Тексты: String Catalog — строки вне видов; проверка без базы**.
 
 - [x] Этап 0. Правки импорта для Words EX
 - [x] Блок «Мост» — закрыт 05.11.2026 вместе с М5 Words EX
@@ -77,7 +77,7 @@
   - [x] 24b. Мост: чаты EX в «Chats»
   - [ ] 25a. Тексты: String Catalog — делится на 25a1, 25a2, 25a3 (DECISIONS п. 177)
     - [x] 25a1. Каталог, проверка, DesignSystem и App
-    - [ ] 25a2. Виды Features
+    - [x] 25a2. Виды Features
     - [ ] 25a3. Строки вне видов; проверка без базы
   - [ ] 25b. Тексты: вычитка экранов
   - [ ] 25c. Профилирование на больших библиотеках
@@ -1097,6 +1097,8 @@
 
 **Готово, когда:** в базе нет ничего из видов `Features/` (не-виды — `WordRow`, `AnkiImportModel`, `GameKind` и т. п. — в 25a3); остальное как в 25a1.
 
+**Сделано (17.11.2026, авто).** Все виды `Words/Features/**` идут через каталог. Общие компоненты импорта (`ImportStages`), `LabelledValue`, подсказка `CountField`, помощники видов (`menuRow`, `line`, `setting`, `heading` и т. п.) и подписи инструментов `Sketch` — `LocalizedStringResource`; тексты из нескольких частей собираются из `String(localized:)`. Контекстное меню Library — `NSMenuItem.running(_:)` с `LocalizedStringResource` и `running(verbatim:)` для названий колод; панели `NSOpenPanel`/`NSSavePanel`, подсказки таблицы слов — `String(localized:)`. Ручные множественные числа заменены формами каталога: 38 ключей с `one/other` и 14 с `substitutions` (фразы с несколькими значениями). «привет · hola · 你好» — `Text(verbatim:)`. График ответов в Statistics строится по `ReviewGrade.rawValue`, наведение ищет столбец по `ReviewGrade`, не по подписи. Названия продуктов и папок («Apple Intelligence», «Ollama», «Wortfall», «Words» в заставке) — `// not UI:` с причиной. Проверка: литерал без интерполяции сравнивается с ключом как есть («90% suits…» больше не ложное нарушение), фикстура `percent-literal`. Попутно исправлены «1 phrases» (Dictation, Activity) и «1 new words a day» (знакомство) — теперь единственное число. Проверено: `selftest` 25/25; проверка — ok, 896 ключей, 569 известных нарушений (было 985; из `Features/` остались только не-виды: `WordRow`, `AnkiImportModel`, `GameKind`, `StudySession`, `CardAssistant`, `PackageImportModel`, `ExportModel`, `CompanionInstaller`); `Tests/run.sh` зелёный (4016 проверок, +104 на формы множественного числа); `xcodebuild` Debug — `BUILD SUCCEEDED`. Снимки «после» в `build/screens-25a/after-25a2/` (библиотека — копия `library-25a2`, интро — пустая `library-empty-25a2`): интро 01–07, Add Words (4 режима, список на одно слово), Library, редактор слова, Home, занятие (вопрос и ответ), Statistics (верх и низ), Chats, Games, Export, Settings (3 вкладки) — тексты те же, что в `before/` (сверка OCR); разница — шум OCR на иконках, счётчики после тестового импорта одного слова и вторая ветка подсказки занятия («P for the word, ⇧P for the example» у слова с примером). Контекстное меню Library снято (14b–14d): «Start This Word Again», «Delete Word» на одном слове, «Start 13 Words Again», «Delete 13 Words» на тринадцати.
+
 #### 25a3. Строки вне видов; проверка без базы
 
 **Входит:** `Model`, `Scheduling`, `Persistence`, `AI` (кроме файлов `words-bridge`), `Exchange`, `Anki`, `Services`, не-виды `Features`, `WordsCompanion`; деление «окну / модели» (п. 177); `ActivityLayout.swift:63` без сравнения подписей; `Library.recoveredLanguageName` пишется в данные — исключение с причиной. `Scripts/strings-baseline.txt` удаляется.
@@ -1117,6 +1119,12 @@
 - Statistics, «Remembering»: «No word has come round yet. This fills in as the words you have learned fall due — a learning step is not a memory being tested, so none of them is counted here.» — длинное объяснение.
 - Sidebar, удаление колоды: «Deleted words cannot be brought back; your review history is kept either way.» — нужно ли второе предложение.
 - Add Words → A List: «Everything after the meaning is optional. A transcription is found by its brackets, so it never needs an empty column.» — техническое описание формата.
+- From Words: «A word the language already has is never replaced. Where it has no example or no recording yet, the one in this package fills the gap — its meaning, its schedule and everything you have studied stay exactly as they are.» и «No new words: you have every one of these already. … and nothing you have studied changes.» — длинно, повторяют друг друга.
+- Statistics, «Remembering»: три вердикта («Below what the schedule aims for: …», «Above what …», «About what the schedule aims for, which is what it is meant to do.») — длинные, последний ничего не говорит.
+- Language → голоса: «The rest are installed by macOS itself — System Settings ▸ Accessibility ▸ Spoken Content ▸ System Voice ▸ Manage Voices.» и «Siri's own voices are not offered to applications.» — длинный путь и лишнее предложение.
+- Интро: «Press P too. This is the system voice and it can sound flat — later, in Settings, you can download a much better one.» — длинно.
+- Ошибки Wordy в разных местах сказаны по-разному: «Wordy couldn’t answer just now.», «… Try again, or try another model.», «Wordy couldn’t put that into words. Try again.», «Wordy couldn’t write the list. Try again.» — свести к одному тону.
+- Подсказки таблицы слов: «Your recording — click to play» и «No recording; click to hear the system voice» — разная пунктуация; подписи в нижнем регистре («nothing scheduled», «today, not studied yet») рядом с заглавными.
 
 **Готово, когда:** пользователь прошёл экраны и принял тексты.
 

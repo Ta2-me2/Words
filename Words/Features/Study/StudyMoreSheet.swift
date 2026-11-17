@@ -72,17 +72,15 @@ struct StudyMoreSheet: View {
         .task { load() }
     }
 
-    private var newWordsNote: String {
-        switch available.newWords {
-        case 0: "Every word has been started"
-        case 1: "1 not started yet"
-        default: "\(available.newWords) not started yet"
-        }
+    private var newWordsNote: LocalizedStringResource {
+        available.newWords == 0
+            ? "Every word has been started"
+            : "\(available.newWords) not started yet"
     }
 
     /// Where the reviews would come from, said plainly: bringing a word
     /// forward is a real review, and the learner should know that is what it is.
-    private var reviewsNote: String {
+    private var reviewsNote: LocalizedStringResource {
         let count = available.reviews.count
         guard count > 0 else { return "Nothing left to bring forward" }
         if heldBack > 0 {

@@ -30,9 +30,9 @@ struct SentenceButton: View {
     private var problem: String? {
         if let problem = AIText.problem(ai.engine.readiness) { return problem }
         if word.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return "Type the word first."
+            return String(localized: "Type the word first.")
         }
-        if writer.isWriting { return "\(companionName) is writing another one." }
+        if writer.isWriting { return String(localized: "\(companionName) is writing another one.") }
         return nil
     }
 
@@ -62,7 +62,7 @@ struct SentenceButton: View {
             }
             .buttonStyle(.borderless)
             .disabled(problem != nil)
-            .help(problem ?? "\(companionName) writes an example sentence using \u{201C}\(word)\u{201D}, and its translation.")
+            .help(problem ?? String(localized: "\(companionName) writes an example sentence using “\(word)”, and its translation."))
         }
     }
 }

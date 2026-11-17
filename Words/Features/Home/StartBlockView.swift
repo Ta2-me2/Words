@@ -144,11 +144,11 @@ struct StartBlockView: View {
     }
 
     @ViewBuilder
-    private func lead(_ isFirst: Bool, _ title: String, action: @escaping () -> Void) -> some View {
+    private func lead(_ isFirst: Bool, _ title: LocalizedStringResource, action: @escaping () -> Void) -> some View {
         if isFirst {
-            Button(title, action: action).buttonStyle(.borderedProminent)
+            Button(action: action) { Text(title) }.buttonStyle(.borderedProminent)
         } else {
-            Button(title, action: action)
+            Button(action: action) { Text(title) }
         }
     }
 
@@ -163,7 +163,7 @@ struct StartBlockView: View {
         }
     }
 
-    private func title(for step: StartStep) -> String {
+    private func title(for step: StartStep) -> LocalizedStringResource {
         switch step {
         case .words: "Add your first words"
         case .ai: "Choose an AI for Wordy"
@@ -172,14 +172,13 @@ struct StartBlockView: View {
         }
     }
 
-    private func detail(for step: StartStep) -> String {
+    private func detail(for step: StartStep) -> LocalizedStringResource {
         switch step {
         case .words:
             return "Type one, let Wordy write a first deck, or bring one from Anki or another copy of Words."
         case .ai:
-            let base = "Wordy answers questions about a card."
-            guard let model = installer.recommended else { return base }
-            return "\(base) Recommended for this Mac: \(model.name)."
+            guard let model = installer.recommended else { return "Wordy answers questions about a card." }
+            return "Wordy answers questions about a card. Recommended for this Mac: \(model.name)."
         case .introduction:
             return "Your goal, your level and how long you have a day. It sets how many new words a day."
         case .browser:

@@ -191,7 +191,7 @@ struct DictationScreen: View {
 
         return VStack(alignment: .leading, spacing: Metrics.headerSpacing) {
             SectionHeader(title: "What It Plays") {
-                Text("\(items.count) \(items.count == 1 ? "phrase" : "phrases")")
+                Text("\(items.count) phrases")
                     .font(.caption)
                     .monospacedDigit()
                     .foregroundStyle(Palette.secondaryText)
@@ -213,7 +213,7 @@ struct DictationScreen: View {
                 }
 
                 GroupedRow {
-                    setting("Deck", help: "Which words the first two come from. Sentences you wrote here are always played.") {
+                    setting("Deck", help: String(localized: "Which words the first two come from. Sentences you wrote here are always played.")) {
                         Picker("", selection: deckBinding) {
                             Text("The whole language").tag(UUID?.none)
                             Divider()
@@ -239,7 +239,7 @@ struct DictationScreen: View {
                 }
 
                 GroupedRow(showsDivider: false) {
-                    setting("New a day", help: "How many phrases never heard before to start in a day.") {
+                    setting("New a day", help: String(localized: "How many phrases never heard before to start in a day.")) {
                         CountField(value: dailyBinding, in: 1 ... 200)
                     }
                 }
@@ -264,7 +264,7 @@ struct DictationScreen: View {
 
     /// A row of the settings block: what it is on the left, the control on the
     /// right, like every other grouped row in the app.
-    private func setting(_ title: String, help: String, @ViewBuilder control: () -> some View) -> some View {
+    private func setting(_ title: LocalizedStringResource, help: String, @ViewBuilder control: () -> some View) -> some View {
         HStack(spacing: 12) {
             Text(title)
             Spacer(minLength: 12)
@@ -315,9 +315,9 @@ struct DictationScreen: View {
     }
 
     private func minutes(_ seconds: Double) -> String {
-        guard seconds >= 60 else { return seconds > 0 ? "under a minute" : "—" }
+        guard seconds >= 60 else { return seconds > 0 ? String(localized: "under a minute") : "—" }
         let whole = Int((seconds / 60).rounded())
-        return "\(whole) min"
+        return String(localized: "\(whole) min")
     }
 
     // MARK: - Activity
@@ -328,7 +328,7 @@ struct DictationScreen: View {
 
         return VStack(alignment: .leading, spacing: Metrics.headerSpacing) {
             SectionHeader(title: "Activity") {
-                Text(total > 0 ? "\(total) phrases" : "")
+                (total > 0 ? Text("\(total) phrases") : Text(verbatim: ""))
                     .font(.caption)
                     .monospacedDigit()
                     .foregroundStyle(Palette.secondaryText)
@@ -341,7 +341,7 @@ struct DictationScreen: View {
 
     // MARK: - The settings behind it
 
-    private func title(of source: DictationSource) -> String {
+    private func title(of source: DictationSource) -> LocalizedStringResource {
         switch source {
         case .word: "Words of this language, one at a time"
         case .example: "The example kept with a word"

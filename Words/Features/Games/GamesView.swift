@@ -105,7 +105,7 @@ struct GamesView: View {
         return GameCover(
             game: .wordFall,
             figures: figures,
-            missing: collections.isEmpty ? "Needs at least \(GameVocabulary.minimumWords) words" : nil,
+            missing: collections.isEmpty ? String(localized: "Needs at least \(GameVocabulary.minimumWords) words") : nil,
             note: tooSmall.isEmpty ? nil : tooSmallNote(tooSmall),
             canPlay: !collections.isEmpty,
             picker: {
@@ -120,11 +120,11 @@ struct GamesView: View {
     }
 
     private func tooSmallNote(_ names: [String]) -> String {
-        let reason = "a deck needs at least \(GameVocabulary.minimumWords) words to be played."
+        let least = GameVocabulary.minimumWords
         if names.count == 1, let name = names.first {
-            return "“\(name)” isn’t offered: \(reason)"
+            return String(localized: "“\(name)” isn’t offered: a deck needs at least \(least) words to be played.")
         }
-        return "\(names.count) decks aren’t offered: \(reason)"
+        return String(localized: "\(names.count) decks aren’t offered: a deck needs at least \(least) words to be played.")
     }
 
     /// The collection to open on and the figures, read from where the game
@@ -160,7 +160,7 @@ struct GamesView: View {
             figures: unreadable
                 ? GameShelf.dictationUnknown()
                 : GameShelf.dictationFigures(profile: profile, library: store.library, progress: dictation.progress, now: clock.now),
-            note: unreadable ? "Your progress couldn’t be read. Open Dictation to see why." : nil,
+            note: unreadable ? String(localized: "Your progress couldn’t be read. Open Dictation to see why.") : nil,
             picker: {
                 Picker("Words", selection: dictationDeck) {
                     Text("The whole language").tag(UUID?.none)

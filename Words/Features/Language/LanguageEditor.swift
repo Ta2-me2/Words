@@ -271,8 +271,8 @@ struct LanguageEditor: View {
     private var deletionMessage: String {
         guard case .edit(let profile) = mode else { return "" }
         let words = store.library.entries(in: profile.id).count
-        guard words > 0 else { return "It has no words in it." }
-        return "Its \(words) \(words == 1 ? "word" : "words") and decks will be deleted too. This cannot be undone."
+        guard words > 0 else { return String(localized: "It has no words in it.") }
+        return String(localized: "Its \(words) words and decks will be deleted too. This cannot be undone.")
     }
 
     private func delete() {

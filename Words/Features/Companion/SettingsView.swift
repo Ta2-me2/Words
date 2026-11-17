@@ -124,9 +124,9 @@ private struct BrowserSettings: View {
             try BrowserConnection.connect(found, bridge: bridge)
             problem = nil
         } catch BrowserConnection.Failure.noBridge {
-            problem = "This copy of Words has no browser tool in it. Build or install the app again."
+            problem = String(localized: "This copy of Words has no browser tool in it. Build or install the app again.")
         } catch BrowserConnection.Failure.write(let name, let reason) {
-            problem = "Could not connect \(name): \(reason)"
+            problem = String(localized: "Could not connect \(name): \(reason)")
         } catch {
             problem = error.localizedDescription
         }
@@ -246,7 +246,7 @@ struct CompanionSettings: View {
             isSelectable: true,
             isDimmed: false,
             isLocked: false,
-            title: "Apple Intelligence"
+            title: "Apple Intelligence" // not UI: a product name, never translated
         ) {
             ai.select(.apple)
         } icon: {
@@ -499,7 +499,7 @@ struct CompanionSettings: View {
 extension LocalModel {
     /// The maker's mark in the asset catalogue.
     var logoName: String {
-        maker == "Google" ? "GemmaLogo" : "QwenLogo"
+        maker == "Google" ? "GemmaLogo" : "QwenLogo" // not UI: a model maker, matched against data
     }
 }
 

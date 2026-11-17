@@ -101,7 +101,7 @@ struct StarterDeckSheet: View {
         case .applied(_, let count):
             result(
                 symbol: "checkmark.circle",
-                text: "\(count) \(count == 1 ? "word" : "words") added to “\(StarterDeck.deckName)”."
+                text: "\(count) words added to “\(StarterDeck.deckName)”."
             )
 
         case .undone:
@@ -136,7 +136,7 @@ struct StarterDeckSheet: View {
         }
     }
 
-    private func result(symbol: String, text: String) -> some View {
+    private func result(symbol: String, text: LocalizedStringResource) -> some View {
         VStack(spacing: 12) {
             Image(systemName: symbol)
                 .font(.system(size: 40, weight: .light))
@@ -214,7 +214,7 @@ struct StarterDeckSheet: View {
                 phase = .failed(AIText.chatProblem(
                     failure, engineName: engine.name, learning: LanguageCatalog.name(for: profile.learningCode)))
             } catch {
-                phase = .failed("Wordy couldn’t write the list. Try again.")
+                phase = .failed(String(localized: "Wordy couldn’t write the list. Try again."))
             }
         }
     }

@@ -79,7 +79,7 @@ struct DictationPhrasesSheet: View {
                 }
             }
         case .applied(let ids):
-            Label("Added \(ids.count) \(ids.count == 1 ? "sentence" : "sentences") to the dictation", systemImage: "checkmark.circle")
+            Label { Text("Added \(ids.count) sentences to the dictation") } icon: { Image(systemName: "checkmark.circle") }
                 .foregroundStyle(Palette.secondaryText)
         case .failed(let message):
             Label(message, systemImage: "exclamationmark.triangle")
@@ -150,7 +150,7 @@ struct DictationPhrasesSheet: View {
             } catch is CancellationError {
                 return
             } catch {
-                stage = .failed("Wordy couldn’t answer just now. Try again, or try another model.")
+                stage = .failed(String(localized: "Wordy couldn’t answer just now. Try again, or try another model."))
             }
         }
     }

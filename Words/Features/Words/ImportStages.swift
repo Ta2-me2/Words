@@ -15,10 +15,10 @@ import SwiftUI
 /// Nothing chosen yet: what the screen is for, and the whole of it as a place
 /// to drop a file.
 struct ImportInvitation: View {
-    let title: String
+    let title: LocalizedStringResource
     let systemImage: String
-    let description: String
-    let buttonTitle: String
+    let description: LocalizedStringResource
+    let buttonTitle: LocalizedStringResource
     /// The extension a dropped file must have for the screen to take it.
     let fileExtension: String
     let choose: () -> Void
@@ -28,11 +28,11 @@ struct ImportInvitation: View {
 
     var body: some View {
         ContentUnavailableView {
-            Label(title, systemImage: systemImage)
+            Label { Text(title) } icon: { Image(systemName: systemImage) }
         } description: {
             Text(description)
         } actions: {
-            Button(buttonTitle, action: choose)
+            Button(action: choose) { Text(buttonTitle) }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
         }
@@ -54,7 +54,7 @@ struct ImportInvitation: View {
 
 /// Reading, or adding: work with nothing to decide while it happens.
 struct ImportProgress: View {
-    let title: String
+    let title: LocalizedStringResource
     var progress: Double?
 
     var body: some View {
@@ -74,19 +74,19 @@ struct ImportProgress: View {
 
 /// The file could not be opened, and what to try instead.
 struct ImportFailure: View {
-    let title: String
+    let title: LocalizedStringResource
     let message: String
     var suggestion: String?
-    let buttonTitle: String
+    let buttonTitle: LocalizedStringResource
     let retry: () -> Void
 
     var body: some View {
         ContentUnavailableView {
-            Label(title, systemImage: "exclamationmark.triangle")
+            Label { Text(title) } icon: { Image(systemName: "exclamationmark.triangle") }
         } description: {
             Text([message, suggestion].compactMap { $0 }.joined(separator: "\n\n"))
         } actions: {
-            Button(buttonTitle, action: retry)
+            Button(action: retry) { Text(buttonTitle) }
                 .controlSize(.large)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -95,24 +95,25 @@ struct ImportFailure: View {
 
 /// It is in: what arrived, where it went, and the two things worth doing next.
 struct ImportSuccess: View {
-    let title: String
+    let title: LocalizedStringResource
+    /// Put together from several counts by the caller, already localized.
     let description: String
-    let showTitle: String
+    let showTitle: LocalizedStringResource
     let show: () -> Void
-    let againTitle: String
+    let againTitle: LocalizedStringResource
     let again: () -> Void
 
     var body: some View {
         ContentUnavailableView {
-            Label(title, systemImage: "checkmark.circle")
+            Label { Text(title) } icon: { Image(systemName: "checkmark.circle") }
         } description: {
             Text(description)
         } actions: {
-            Button(showTitle, action: show)
+            Button(action: show) { Text(showTitle) }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
 
-            Button(againTitle, action: again)
+            Button(action: again) { Text(againTitle) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -120,8 +121,9 @@ struct ImportSuccess: View {
 
 /// The band along the bottom: what would happen, and the button that does it.
 struct ImportFooter: View {
+    /// Put together from several counts by the caller, already localized.
     let summary: String
-    let buttonTitle: String
+    let buttonTitle: LocalizedStringResource
     var isDisabled: Bool = false
     let action: () -> Void
 
@@ -135,7 +137,7 @@ struct ImportFooter: View {
 
             Spacer(minLength: 12)
 
-            Button(buttonTitle, action: action)
+            Button(action: action) { Text(buttonTitle) }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .keyboardShortcut(.defaultAction)

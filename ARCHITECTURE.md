@@ -1386,9 +1386,18 @@ catalog is there so a translation is a new column, not a change to the code.
 
 - A literal in a SwiftUI call (`Text("Start Review")`, `Button("Cancel")`) goes
   through the catalog on its own. Components that take text —
-  `SectionHeader`, `SheetHeader`, `StatTile`, `LibraryEmptyState` — and the
-  titles of enums such as `AppSection` take a `LocalizedStringResource`, so a
-  literal at the call site is extracted too.
+  `SectionHeader`, `SheetHeader`, `StatTile`, `LibraryEmptyState`, the import
+  stages (`ImportInvitation`, `ImportProgress`, `ImportFailure`,
+  `ImportSuccess`, `ImportFooter`), `LabelledValue`, `CountField`'s
+  placeholder — and the titles of enums such as `AppSection` or the sketch
+  tools take a `LocalizedStringResource`, so a literal at the call site is
+  extracted too. A view's own helpers (`menuRow`, `line`, `setting`) do the
+  same; a text that is composed from several counted parts is put together
+  from `String(localized:)` pieces and passed as a `String`.
+- AppKit text — `NSMenuItem`, `NSOpenPanel`/`NSSavePanel`, tooltips in the
+  word table — is `String(localized:)`. `NSMenuItem.running(_:_:)` takes a
+  `LocalizedStringResource`; `running(verbatim:_:)` is for the owner's own
+  text, such as a deck's name in "Move to Deck".
 - Text built outside a view is `String(localized:)`, which works in `Model`
   as well: it is Foundation, not SwiftUI.
 - Data is never looked up: a word, a deck's name, a language pair go in as a
@@ -1400,7 +1409,9 @@ catalog is there so a translation is a new column, not a change to the code.
   and outside the catalog. Where the same words are both shown and sent, the
   screen gets the catalog's and the model gets the English.
 - Logic does not compare displayed strings: `DueText` works out *when* first
-  and only then says it.
+  and only then says it, and the Answers chart in Statistics is plotted by the
+  grade's raw value, so hovering finds the bar by `ReviewGrade`, not by its
+  title.
 
 `xcodebuild -exportLocalizations -project Words.xcodeproj -scheme Words
 -localizationPath <folder> -exportLanguage en` brings the catalog in line with
@@ -1412,7 +1423,9 @@ catalog. It compares the catalog with the keys the compiler extracted
 (`*.stringsdata`), then reads every string literal in `Words/` and
 `Packages/WordsCompanion`: one that reads like text and was not extracted is an
 error, unless its file is listed in `Scripts/strings-exempt.txt` with a reason
-or its line says `// not UI: <reason>`. It also catches hand-made plurals,
+or its line says `// not UI: <reason>` (a product name, a folder name, a
+value matched against data). A literal without interpolation is compared with
+its key as written, so "90% suits" is not mistaken for a format. It also catches hand-made plurals,
 localized calls in the files the `words-bridge` helper compiles (the helper has
 no catalog), and Info.plist strings missing from `InfoPlist.xcstrings`. While
 stage 25a is under way, `Scripts/strings-baseline.txt` lists the known

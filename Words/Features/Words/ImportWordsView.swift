@@ -117,7 +117,7 @@ struct ImportWordsView: View {
     private var summary: some View {
         HStack(spacing: 14) {
             if let added {
-                Label("Added \(added) \(added == 1 ? "word" : "words")", systemImage: "checkmark.circle")
+                Label { Text("Added \(added) words") } icon: { Image(systemName: "checkmark.circle") }
                     .foregroundStyle(Palette.secondaryText)
 
                 Button("Show in Library") {
@@ -151,13 +151,13 @@ struct ImportWordsView: View {
     private var countLine: String {
         var parts: [String] = []
         let ready = plan.importable.count
-        parts.append("\(ready) \(ready == 1 ? "word" : "words") ready")
+        parts.append(String(localized: "\(ready) words ready"))
 
         let duplicates = plan.duplicates.count
-        if duplicates > 0 { parts.append("\(duplicates) already here") }
+        if duplicates > 0 { parts.append(String(localized: "\(duplicates) already here")) }
 
         let problems = plan.problems.count
-        if problems > 0 { parts.append("\(problems) \(problems == 1 ? "line" : "lines") skipped") }
+        if problems > 0 { parts.append(String(localized: "\(problems) lines skipped")) }
 
         return parts.joined(separator: " · ")
     }
@@ -293,7 +293,7 @@ struct ImportWordsView: View {
                 }
             }
 
-            Button(importTitle) { performImport() }
+            Button { performImport() } label: { Text(importTitle) }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .keyboardShortcut(.defaultAction)
@@ -301,10 +301,10 @@ struct ImportWordsView: View {
         }
     }
 
-    private var importTitle: String {
+    private var importTitle: LocalizedStringResource {
         let count = plan.importable.count
         guard count > 0 else { return "Import" }
-        return "Import \(count) \(count == 1 ? "Word" : "Words")"
+        return "Import \(count) Words"
     }
 
     private var decks: [Deck] {
@@ -368,7 +368,7 @@ struct ImportWordsView: View {
                 ?? String(data: data, encoding: .utf16)
                 ?? String(data: data, encoding: .isoLatin1)
             else {
-                failure = "Its text is in an encoding this app does not recognise."
+                failure = String(localized: "Its text is in an encoding this app does not recognise.")
                 return
             }
             text = contents
