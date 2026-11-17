@@ -5,10 +5,13 @@
   Scripts/bridge-ask.py [--app PATH] chat "TEXT" --learning en --native ru
   Scripts/bridge-ask.py [--app PATH] status
   Scripts/bridge-ask.py [--app PATH] hello
+  Scripts/bridge-ask.py [--app PATH] snapshot [--cursor N]
+  Scripts/bridge-ask.py [--app PATH] settings
+  Scripts/bridge-ask.py [--app PATH] memory
 
 Prints each piece of the answer as it arrives, then the time to the first piece
 and the last frame as JSON. `ask` and `chat` start Words without a window when
-it is not running; `status` and `hello` never do. WORDS_DATA_FOLDER is passed on
+it is not running; `status`, `hello`, `snapshot`, `settings` and `memory` never do. WORDS_DATA_FOLDER is passed on
 to the broker, and from it to a Words it starts, so a throwaway library works.
 Run it as `python3 -I Scripts/bridge-ask.py ...`.
 """
@@ -103,6 +106,16 @@ elif command == "status":
     code = run({"v": 1, "id": rid, "op": "ai.status"})
 elif command == "hello":
     code = run({"v": 1, "id": rid, "op": "hello"})
+elif command == "snapshot":
+    request = {"v": 1, "id": rid, "op": "snapshot"}
+    cursor = option("--cursor")
+    if cursor is not None:
+        request["cursor"] = cursor
+    code = run(request)
+elif command == "settings":
+    code = run({"v": 1, "id": rid, "op": "settings.get"})
+elif command == "memory":
+    code = run({"v": 1, "id": rid, "op": "memory.read"})
 else:
     sys.exit(__doc__)
 proc.stdin.close()

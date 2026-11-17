@@ -4,7 +4,7 @@ import Foundation
 ///
 /// Words answers it with Wordy's instructions and what Wordy remembers about
 /// the learner, but writes nothing: the library, the chats and the memory have
-/// one writer, the app, and saving the chat is stage 24.
+/// one writer, the app, and saving the chat is stage 24b; in a chat from the browser Wordy only reads the memory.
 enum BridgeChat {
 
     nonisolated struct Request: Equatable, Sendable {

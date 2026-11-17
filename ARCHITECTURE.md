@@ -1571,7 +1571,19 @@ otherwise); `ai.status` and `ai.cancel` answer for themselves when nobody listen
 connection that ends with requests unanswered turns each into `ai-failed` /
 `interrupted`; a frame over `BridgeFrame.maxReply` (900 000 bytes, under Chrome's
 1 MiB) becomes `ai-failed` / `other`. The commands of version 1 are still
-`BridgeHandler`'s, and `hello` now also says `bridge: "2.0"` and `features: ["ai"]`.
+`BridgeHandler`'s, and `hello` now also says `bridge: "2.0"` and `features: ["ai", "settings", "memory", "stages"]`.
+
+The broker also answers `settings.get` and `memory.read` itself, without waking Words, and
+`snapshot` carries a `stage` per word and comes in pages. `BridgeStage` (Foundation only)
+decides the stage from the recognition card: no repeats is `new`, a review interval of 21
+days or more (`SchedulingState.matureDays`, kept equal by a check) is `known`, anything
+else `learning`. A page of `snapshot` is cut at 880 000 bytes; `cursor` and `next` are
+decimal indices of the first entry, and `profiles` and `decks` repeat on every page.
+`BridgeSettings` reads the chosen AI from the app's own settings through `CFPreferences`
+(domain `com.words.app`, keys `companion` and `apiConnection`), never the Keychain, so no
+key can reach an answer; `memory.read` reads `Wordy/Memory.json` and gives the general
+facts and those of the English profiles, nothing else of a fact. The broker still writes
+nothing but `Inbox/`.
 
 In Words, `BridgeHost` (`App`) owns the `BridgeSocketServer` and the `AIHub` the app uses.
 `BridgeAIResponder` answers one ask at a time, in order: it checks the engine's
@@ -1585,7 +1597,7 @@ otherwise. `Scripts/bridge-bench.py` translates a whole series through the broke
 the extension's own prompts and measures speed and answer shape. A `chat` ask gets
 Wordy's instructions and the memory block of its language from `BridgeChat` (`Model`),
 read with `FileLibraryPersistence.peek` and `MemoryStore.peek` when the app has not
-loaded them; nothing is written (saving the chat is stage 24). A Words the broker started
+loaded them; nothing is written (saving the chat is stage 24b; in a chat from the browser Wordy only reads the memory). A Words the broker started
 runs as an accessory app with a `MenuBarExtra`; its window stays closed until "Open
 Words" (`WindowContent`), and `BridgeIdle` decides from the wall clock when to unload
 the model (5 minutes without a request) and to quit (30), but only while the window

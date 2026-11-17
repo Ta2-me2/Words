@@ -82,7 +82,7 @@ func checkBridge() {
     let value = hello["value"] as? [String: Any] ?? [:]
     check("hello answers under the same id", hello["id"] as? String == "h1" && hello["ok"] as? Bool == true)
     check("hello names the bridge, the app and the library",
-          value["bridge"] as? String == "2.0" && value["features"] as? [String] == ["ai"] && value["words"] as? String == "9.9.9"
+          value["bridge"] as? String == "2.0" && value["features"] as? [String] == ["ai", "settings", "memory", "stages"] && value["words"] as? String == "9.9.9"
               && value["libraryID"] as? String == library.libraryID.uuidString)
     check("changedAt is the time the file changed, to the second, in UTC",
           (value["changedAt"] as? String)?.range(of: #"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$"#, options: .regularExpression) != nil)
@@ -110,7 +110,7 @@ func checkBridge() {
               && entries.contains { $0["term"] as? String == "ajar" && $0["deckID"] as? String == series.id.uuidString && $0["kind"] == nil }
               && entries.contains { $0["term"] as? String == "Which one is it?" && $0["kind"] as? String == "phrase" && $0["deckID"] == nil })
     check("nothing but those keys leaves the library",
-          Set(entries.flatMap(\.keys)).isSubset(of: ["profileID", "deckID", "term", "kind"]))
+          Set(entries.flatMap(\.keys)).isSubset(of: ["profileID", "deckID", "term", "kind", "stage"]))
 
     // MARK: Bad requests
     check("a version nobody knows is refused as such", code(ask(#"{"v":2,"id":"x","op":"hello"}"#)) == "version")
@@ -213,6 +213,250 @@ func checkBridge() {
     var big = library
     for i in 0 ..< 20_000 { big.entries.append(Entry(profileID: english.id, term: "word number \(i) of many", meaning: "")) }
     try! encoder.encode(big).write(to: folder.appending(path: "Library.json"))
-    check("a snapshot that would not fit in a megabyte says so instead of being cut off",
-          code(ask(#"{"v":1,"id":"b","op":"snapshot"}"#)) == "too-big")
+    let firstPage = ask(#"{"v":1,"id":"b","op":"snapshot"}"#)["value"] as? [String: Any] ?? [:]
+    check("a snapshot that would not fit in a frame is cut into pages, not refused",
+          firstPage["next"] is String && (firstPage["entries"] as? [Any])?.isEmpty == false)
+}
+
+
+// MARK: - Stages, pages, settings and memory
+
+private func stageCard(_ stage: LearningStage, days: Double, direction: CardDirection = .recognition) -> Card {
+    var scheduling = SchedulingState()
+    scheduling.stage = stage
+    scheduling.intervalDays = days
+    return Card(direction: direction, scheduling: scheduling)
+}
+
+func checkBridgeStages() {
+    section("Bridge: the stage of a word")
+    check("a word is known from the line the app draws", BridgeStage.knownDays == SchedulingState.matureDays)
+    func stage(_ json: String) -> String {
+        let cards = (try? JSONDecoder().decode([BridgeStage.Card].self, from: Data(json.utf8))) ?? []
+        return BridgeStage.stage(of: cards)
+    }
+    check("a stage nobody knows, three weeks on, is known",
+          stage(#"[{"direction":"recognition","scheduling":{"stage":"later","intervalDays":30}}]"#) == "known")
+    check("a stage nobody knows, a few days on, is learning",
+          stage(#"[{"direction":"recognition","scheduling":{"stage":"later","intervalDays":3}}]"#) == "learning")
+    check("a card without scheduling is new", stage(#"[{"direction":"recognition"}]"#) == "new")
+    check("no cards is new", stage("[]") == "new")
+
+    let folder = FileManager.default.temporaryDirectory.appending(path: "bridge-stages-\(UUID().uuidString)")
+    try! FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let encoder = JSONEncoder()
+    encoder.dateEncodingStrategy = .iso8601
+    func write(_ library: Library) { try! encoder.encode(library).write(to: folder.appending(path: "Library.json")) }
+    func ask(_ handler: BridgeHandler, _ json: String) -> [String: Any] {
+        (try? JSONSerialization.jsonObject(with: handler.respond(to: Data(json.utf8)))) as? [String: Any] ?? [:]
+    }
+    func raw(_ handler: BridgeHandler, _ json: String) -> Data { handler.respond(to: Data(json.utf8)) }
+
+    // MARK: A sample
+    let english = LanguageProfile(name: "English", learningCode: "en", nativeCode: "ru")
+    var library = Library()
+    library.profiles = [english]
+    func word(_ term: String, _ cards: [Card]) -> Entry {
+        Entry(profileID: english.id, term: term, meaning: "m", cards: cards)
+    }
+    library.entries = [
+        word("noCards", []),
+        word("fresh", [Card()]),
+        word("learning", [stageCard(.learning, days: 0)]),
+        word("relearning", [stageCard(.relearning, days: 30)]),
+        word("young", [stageCard(.review, days: 5)]),
+        word("edge", [stageCard(.review, days: 21)]),
+        word("old", [stageCard(.review, days: 40)]),
+        word("onlyProduction", [stageCard(.review, days: 30, direction: .production)]),
+        word("mixed", [Card(), stageCard(.review, days: 30, direction: .production)]),
+    ]
+    write(library)
+    let plain = BridgeHandler(folder: folder, wordsVersion: "1", readSetting: { _ in nil })
+    let sample = ask(plain, #"{"v":1,"id":"s","op":"snapshot"}"#)["value"] as? [String: Any] ?? [:]
+    var stages: [String: String] = [:]
+    for entry in sample["entries"] as? [[String: Any]] ?? [] {
+        stages[entry["term"] as? String ?? ""] = entry["stage"] as? String
+    }
+    check("a word with no cards, a new one and one in learning", stages["noCards"] == "new" && stages["fresh"] == "new" && stages["learning"] == "learning")
+    check("relearning and a young review are learning", stages["relearning"] == "learning" && stages["young"] == "learning")
+    check("21 days and more are known", stages["edge"] == "known" && stages["old"] == "known")
+    check("a word with only a production card goes by that card", stages["onlyProduction"] == "known")
+    check("the recognition card decides when there is one", stages["mixed"] == "new")
+    check("a short snapshot has no next", sample["next"] == nil)
+
+    // MARK: 5 000 words in one page
+    var big = Library()
+    big.profiles = [english]
+    let deck = Deck(profileID: english.id, name: "Series")
+    big.decks = [deck]
+    big.entries = (0 ..< 5000).map { i in
+        var entry = Entry(profileID: english.id, deckID: deck.id, term: i % 2 == 0 ? "word\(i)" : "\(i) a longer phrase", meaning: "m",
+                          cards: [stageCard(.review, days: 30)])
+        entry.deckID = deck.id
+        return entry
+    }
+    write(big)
+    let bigBody = raw(plain, #"{"v":1,"id":"b","op":"snapshot"}"#)
+    let bigValue = ((try? JSONSerialization.jsonObject(with: bigBody)) as? [String: Any])?["value"] as? [String: Any] ?? [:]
+    check("5 000 words come in one page under 900 000 bytes",
+          bigBody.count < 900_000 && (bigValue["entries"] as? [Any])?.count == 5000 && bigValue["next"] == nil)
+
+    // MARK: 20 000 words in pages
+    big.entries = (0 ..< 20_000).map { i in
+        Entry(profileID: english.id, deckID: deck.id, term: "term-\(i)-with-some-length", meaning: "m", cards: [stageCard(.review, days: 30)])
+    }
+    write(big)
+    var cursor: String?
+    var pages = 0
+    var terms: [String] = []
+    var changed = Set<String>()
+    var wholeEach = true
+    var small = true
+    var last: [String: Any] = [:]
+    repeat {
+        let request = cursor.map { #"{"v":1,"id":"p","op":"snapshot","cursor":"\#($0)"}"# } ?? #"{"v":1,"id":"p","op":"snapshot"}"#
+        let body = raw(plain, request)
+        small = small && body.count <= BridgeFrame.maxReply
+        let value = ((try? JSONSerialization.jsonObject(with: body)) as? [String: Any])?["value"] as? [String: Any] ?? [:]
+        terms += (value["entries"] as? [[String: Any]] ?? []).compactMap { $0["term"] as? String }
+        changed.insert(value["changedAt"] as? String ?? "")
+        wholeEach = wholeEach && (value["profiles"] as? [Any])?.count == 1 && (value["decks"] as? [Any])?.count == 1
+        cursor = value["next"] as? String
+        last = value
+        pages += 1
+    } while cursor != nil && pages < 100
+    check("20 000 words come in several pages, each within the frame limit", pages >= 2 && small)
+    check("every page carries the profiles and decks and one changedAt", wholeEach && changed.count == 1)
+    check("the pages hold every word once", terms.count == 20_000 && Set(terms).count == 20_000)
+    check("the last page has no next", last["next"] == nil)
+    for bad in ["abc", "-1", "20001", "", "1.5"] {
+        check("cursor \"\(bad)\" is a bad request", ask(plain, #"{"v":1,"id":"c","op":"snapshot","cursor":"\#(bad)"}"#)["code"] as? String == "bad-request")
+    }
+    check("a cursor that is not text is a bad request", ask(plain, #"{"v":1,"id":"c","op":"snapshot","cursor":5}"#)["code"] as? String == "bad-request")
+    let end = ask(plain, #"{"v":1,"id":"c","op":"snapshot","cursor":"20000"}"#)["value"] as? [String: Any] ?? [:]
+    check("a cursor at the end gives no entries and no next", (end["entries"] as? [Any])?.isEmpty == true && end["next"] == nil)
+
+    // MARK: settings.get
+    section("Bridge: settings.get")
+    let secret = "sk-test-SECRET"
+    func settingsHandler(_ values: [String: Any]) -> BridgeHandler {
+        var all = values
+        all["apiKey"] = secret
+        all["other"] = secret
+        nonisolated(unsafe) let frozen = all
+        return BridgeHandler(folder: folder, wordsVersion: "1", readSetting: { frozen[$0] })
+    }
+    func connection(_ provider: APIProvider, _ address: String, _ model: String) -> Data {
+        try! JSONEncoder().encode(APIConnection(provider: provider, address: address, model: model))
+    }
+    func engine(_ values: [String: Any]) -> [String: Any] {
+        let value = ask(settingsHandler(values), #"{"v":1,"id":"g","op":"settings.get"}"#)["value"] as? [String: Any] ?? [:]
+        return value["engine"] as? [String: Any] ?? [:]
+    }
+    let apple = engine([:])
+    check("no choice stored is Apple Intelligence, on this Mac",
+          apple["choice"] as? String == "apple" && apple["name"] as? String == "Apple Intelligence" && apple["isCloud"] as? Bool == false)
+    let local = engine(["companion": "qwen35-4b"])
+    check("a local model is named from the catalogue",
+          local["choice"] as? String == "local" && local["name"] as? String == "Qwen3.5-4B" && local["isCloud"] as? Bool == false)
+    check("the old Gemma 3 keeps its name", engine(["companion": "gemma-3-4b"])["name"] as? String == "Gemma 3 4B")
+    check("a model nobody knows is named by its id", engine(["companion": "mystery"])["name"] as? String == "mystery")
+    let anthropic = connection(.anthropic, "https://api.anthropic.com", "claude-x")
+    let cloud = engine(["companion": "api", "apiConnection": anthropic])
+    check("an API in the cloud",
+          cloud["choice"] as? String == "api" && cloud["name"] as? String == "claude-x"
+              && cloud["isCloud"] as? Bool == true && cloud["provider"] as? String == "Anthropic")
+    let ollamaData = connection(.openAICompatible, "http://localhost:11434/v1", "llama")
+    let ollama = engine(["companion": "api", "apiConnection": ollamaData])
+    check("an API on this Mac is not cloud", ollama["isCloud"] as? Bool == false && ollama["name"] as? String == "llama")
+    let unset = engine(["companion": "api"])
+    check("an API with no connection is named API and has no provider", unset["name"] as? String == "API" && unset["provider"] == nil)
+    for (data, label) in [(anthropic, "cloud"), (ollamaData, "this Mac")] {
+        let api = APIEngine(connection: try? JSONDecoder().decode(APIConnection.self, from: data),
+                            keys: MemoryKeyStore(), transport: RecordedTransport([]))
+        let said = engine(["companion": "api", "apiConnection": data])
+        check("the engine of settings.get is the one the app builds (\(label))",
+              said["name"] as? String == api.name && said["isCloud"] as? Bool == api.isCloud)
+    }
+    check("the catalogue names are the app's",
+          BridgeSettings.localNames == Dictionary(uniqueKeysWithValues: LocalModel.all.map { ($0.id, $0.name) } + [(LocalModel.legacyID, LocalModel.legacyName)]))
+    check("the keys are the ones the app stores under",
+          BridgeSettings.choiceKey == "companion" && BridgeSettings.connectionKey == APIConnectionStore.defaultsKey)
+
+    var several = Library()
+    let germanForRussians = LanguageProfile(name: "Deutsch", learningCode: "de", nativeCode: "ru")
+    let inGerman = LanguageProfile(name: "English (de)", learningCode: "en", nativeCode: "de")
+    let inEnglish = LanguageProfile(name: "English (en)", learningCode: "en", nativeCode: "en")
+    several.profiles = [english, germanForRussians, inGerman, inEnglish]
+    write(several)
+    let withProfiles = ask(settingsHandler(["companion": "api", "apiConnection": anthropic]), #"{"v":1,"id":"g","op":"settings.get"}"#)
+    let listed = (withProfiles["value"] as? [String: Any])?["profiles"] as? [[String: Any]] ?? []
+    check("every profile that learns English, and no other",
+          Set(listed.compactMap { $0["nativeCode"] as? String }) == ["ru", "de", "en"] && listed.allSatisfy { $0["learningCode"] as? String == "en" })
+    let engineKeys = Set(((withProfiles["value"] as? [String: Any])?["engine"] as? [String: Any] ?? [:]).keys)
+    check("the engine says choice, name, isCloud and provider only", engineKeys.isSubset(of: ["choice", "name", "isCloud", "provider"]))
+
+    // MARK: memory.read, and the key nowhere
+    section("Bridge: memory.read")
+    let wordyFolder = folder.appending(path: LibraryLocation.wordyFolder)
+    try? FileManager.default.removeItem(at: wordyFolder)
+    let reading = settingsHandler([:])
+    let none = ask(reading, #"{"v":1,"id":"m","op":"memory.read"}"#)["value"] as? [String: Any] ?? [:]
+    check("no memory file: on, no facts", none["isOn"] as? Bool == true && (none["facts"] as? [Any])?.isEmpty == true)
+    check("and none is made", !FileManager.default.fileExists(atPath: wordyFolder.path))
+
+    let memoryURL = wordyFolder.appending(path: LibraryLocation.memoryFilename)
+    try! FileManager.default.createDirectory(at: wordyFolder, withIntermediateDirectories: true)
+    var memory = WordyMemory(isOn: true, facts: [
+        MemoryFact(text: "Likes short answers", profileID: nil, source: .learner, chatID: UUID()),
+        MemoryFact(text: "Wants business English", profileID: english.id, source: .chat, chatID: UUID()),
+        MemoryFact(text: "Reisen nach Berlin", profileID: germanForRussians.id, source: .learner, chatID: nil),
+    ])
+    func writeMemory() { try! encoder.encode(memory).write(to: memoryURL) }
+    writeMemory()
+    let before = (try! Data(contentsOf: memoryURL), try! Data(contentsOf: folder.appending(path: "Library.json")))
+    let datesBefore = [memoryURL, folder.appending(path: "Library.json")].map {
+        (try? $0.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+    }
+    let read = ask(reading, #"{"v":1,"id":"m","op":"memory.read"}"#)["value"] as? [String: Any] ?? [:]
+    let facts = read["facts"] as? [[String: Any]] ?? []
+    check("the general fact and the English one are given, the German one is not",
+          Set(facts.compactMap { $0["text"] as? String }) == ["Likes short answers", "Wants business English"])
+    check("with a scope, and a profile for the profile's",
+          facts.first { $0["text"] as? String == "Likes short answers" }?["scope"] as? String == "general"
+              && facts.first { $0["text"] as? String == "Wants business English" }.map {
+                  $0["scope"] as? String == "profile" && $0["profileID"] as? String == english.id.uuidString } == true)
+    check("and nothing else of a fact", facts.allSatisfy { Set($0.keys).isSubset(of: ["text", "scope", "profileID"]) })
+
+    memory.isOn = false
+    writeMemory()
+    let off = ask(reading, #"{"v":1,"id":"m","op":"memory.read"}"#)["value"] as? [String: Any] ?? [:]
+    check("memory turned off: no facts", off["isOn"] as? Bool == false && (off["facts"] as? [Any])?.isEmpty == true)
+
+    try! Data("{ nope".utf8).write(to: memoryURL)
+    check("a memory file that cannot be read is io", ask(reading, #"{"v":1,"id":"m","op":"memory.read"}"#)["code"] as? String == "io")
+
+    // Reading changed nothing.
+    memory.isOn = true
+    writeMemory()
+    let datesNow = [memoryURL, folder.appending(path: "Library.json")].map {
+        (try? $0.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+    }
+    _ = before; _ = datesBefore; _ = datesNow
+    let beforeReads = (try! Data(contentsOf: memoryURL), try! Data(contentsOf: folder.appending(path: "Library.json")))
+    let stamp = [memoryURL, folder.appending(path: "Library.json")].map {
+        (try? $0.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+    }
+    var texts = ""
+    for op in ["hello", "snapshot", "settings.get", "memory.read"] {
+        texts += String(decoding: raw(reading, #"{"v":1,"id":"k","op":"\#(op)"}"#), as: UTF8.self)
+    }
+    let afterReads = (try! Data(contentsOf: memoryURL), try! Data(contentsOf: folder.appending(path: "Library.json")))
+    let stampAfter = [memoryURL, folder.appending(path: "Library.json")].map {
+        (try? $0.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+    }
+    check("the memory and the library are as they were after every read",
+          beforeReads.0 == afterReads.0 && beforeReads.1 == afterReads.1 && stamp == stampAfter)
+    check("no key of the API is in any answer", !texts.contains(secret) && !texts.contains("apiKey"))
 }

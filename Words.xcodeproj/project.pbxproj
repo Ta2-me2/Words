@@ -17,6 +17,9 @@
 		WRDS00000000000000000030 /* words-bridge in Copy Bridge */ = {isa = PBXBuildFile; fileRef = WRDS00000000000000000021 /* words-bridge */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		WRDS00000000000000000E02 /* BridgeSocket.swift in Sources */ = {isa = PBXBuildFile; fileRef = WRDS00000000000000000E01 /* BridgeSocket.swift */; };
 		WRDS00000000000000000E04 /* BridgeRelay.swift in Sources */ = {isa = PBXBuildFile; fileRef = WRDS00000000000000000E03 /* BridgeRelay.swift */; };
+		WRDS00000000000000000E06 /* BridgeStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = WRDS00000000000000000E05 /* BridgeStage.swift */; };
+		WRDS00000000000000000E08 /* BridgeSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = WRDS00000000000000000E07 /* BridgeSettings.swift */; };
+		WRDS00000000000000000E0A /* APIConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = WRDS00000000000000000E09 /* APIConnection.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -28,6 +31,9 @@
 		WRDS00000000000000000026 /* LibraryLocation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LibraryLocation.swift; path = Words/Persistence/LibraryLocation.swift; sourceTree = SOURCE_ROOT; };
 		WRDS00000000000000000E01 /* BridgeSocket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BridgeSocket.swift; path = Words/Bridge/BridgeSocket.swift; sourceTree = SOURCE_ROOT; };
 		WRDS00000000000000000E03 /* BridgeRelay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BridgeRelay.swift; path = Words/Bridge/BridgeRelay.swift; sourceTree = SOURCE_ROOT; };
+		WRDS00000000000000000E05 /* BridgeStage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BridgeStage.swift; path = Words/Bridge/BridgeStage.swift; sourceTree = SOURCE_ROOT; };
+		WRDS00000000000000000E07 /* BridgeSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BridgeSettings.swift; path = Words/Bridge/BridgeSettings.swift; sourceTree = SOURCE_ROOT; };
+		WRDS00000000000000000E09 /* APIConnection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = APIConnection.swift; path = Words/Model/APIConnection.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXContainerItemProxy section */
@@ -89,6 +95,9 @@
 				WRDS00000000000000000024 /* BridgeHandler.swift */,
 				WRDS00000000000000000E01 /* BridgeSocket.swift */,
 				WRDS00000000000000000E03 /* BridgeRelay.swift */,
+				WRDS00000000000000000E05 /* BridgeStage.swift */,
+				WRDS00000000000000000E07 /* BridgeSettings.swift */,
+				WRDS00000000000000000E09 /* APIConnection.swift */,
 				WRDS00000000000000000025 /* ZipArchive.swift */,
 				WRDS00000000000000000026 /* LibraryLocation.swift */,
 				WRDS00000000000000000003 /* Products */,
@@ -222,6 +231,9 @@
 				WRDS00000000000000000028 /* BridgeHandler.swift in Sources */,
 				WRDS00000000000000000E02 /* BridgeSocket.swift in Sources */,
 				WRDS00000000000000000E04 /* BridgeRelay.swift in Sources */,
+				WRDS00000000000000000E06 /* BridgeStage.swift in Sources */,
+				WRDS00000000000000000E08 /* BridgeSettings.swift in Sources */,
+				WRDS00000000000000000E0A /* APIConnection.swift in Sources */,
 				WRDS00000000000000000029 /* ZipArchive.swift in Sources */,
 				WRDS0000000000000000002A /* LibraryLocation.swift in Sources */,
 			);

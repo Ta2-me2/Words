@@ -9,9 +9,8 @@ import Foundation
 nonisolated struct BridgeHandler {
 
     static let bridgeVersion = "2.0"
-    /// What this Words can do beyond version 1 (BRIDGE.md, "Мост 2.0"); stage 24
-    /// adds "settings", "memory" and "stages".
-    static let features = ["ai"]
+    /// What this Words can do beyond version 1 (BRIDGE.md, "Мост 2.0").
+    static let features = ["ai", "settings", "memory", "stages"]
     static let maxPack = 60 * 1024 * 1024
 
     /// The folder the library lives in: `LibraryLocation.folder`, passed in so
@@ -21,6 +20,8 @@ nonisolated struct BridgeHandler {
     var newID: @Sendable () -> UUID = { UUID() }
     /// The time a file is written, for its name: the checks set their own.
     var now: @Sendable () -> Date = { Date() }
+    /// A setting of the app by key: the checks give their own.
+    var readSetting: @Sendable (String) -> Any? = { BridgeSettings.live($0) }
 
     private var libraryURL: URL { folder.appending(path: "Library.json") }
     private var inboxURL: URL { folder.appending(path: "Inbox", directoryHint: .isDirectory) }
@@ -34,7 +35,7 @@ nonisolated struct BridgeHandler {
         guard data.count <= BridgeFrame.maxReply else {
             // Chrome would drop the connection on this; say why instead.
             return Self.encode(Self.failure(id: reply["id"] as? String ?? "", code: "too-big",
-                                            error: "Библиотека слишком велика для браузера: ответ больше 1 МБ. Постраничной выдачи пока нет"))
+                                            error: "Ответ больше 900 000 байт"))
         }
         return data
     }
@@ -57,7 +58,9 @@ nonisolated struct BridgeHandler {
 
         switch op {
         case "hello": return hello(id: id)
-        case "snapshot": return snapshot(id: id)
+        case "snapshot": return snapshot(id: id, request: request)
+        case "settings.get": return settings(id: id)
+        case "memory.read": return memory(id: id)
         case "push": return push(id: id, request: request)
         case "remove": return remove(id: id, request: request)
         default: return Self.failure(id: id, code: "bad-request", error: "Неизвестная операция: \(op)")
@@ -82,7 +85,10 @@ nonisolated struct BridgeHandler {
 
     // MARK: - snapshot
 
-    private func snapshot(id: String) -> [String: Any] {
+    /// A page of the snapshot stays well under `BridgeFrame.maxReply`.
+    static let snapshotBudget = 880_000
+
+    private func snapshot(id: String, request: [String: Any]) -> [String: Any] {
         switch readLibrary() {
         case .failure(let failure): return failure.reply(id: id)
         case .success(let read):
@@ -92,19 +98,113 @@ nonisolated struct BridgeHandler {
             // own meanings language.
             let profiles = read.library.profiles.filter { $0.learningCode == "en" }
             let ids = Set(profiles.map(\.id))
-            return Self.success(id: id, [
+            let all = read.library.entries.filter { ids.contains($0.profileID) }
+
+            var start = 0
+            if let raw = request["cursor"], !(raw is NSNull) {
+                guard let text = raw as? String, !text.isEmpty, text.allSatisfy(\.isASCII), text.allSatisfy(\.isNumber),
+                      let number = Int(text), number <= all.count
+                else { return Self.failure(id: id, code: "bad-request", error: "cursor не разобран") }
+                start = number
+            }
+
+            var value: [String: Any] = [
                 "changedAt": read.changedAt,
                 "profiles": profiles.map { ["id": $0.id, "learningCode": $0.learningCode, "nativeCode": $0.nativeCode] },
                 "decks": read.library.decks.filter { ids.contains($0.profileID) }
                     .map { ["id": $0.id, "name": $0.name] },
-                "entries": read.library.entries.filter { ids.contains($0.profileID) }.map { entry -> [String: Any] in
-                    var out: [String: Any] = ["profileID": entry.profileID, "term": entry.term]
-                    if let deck = entry.deckID { out["deckID"] = deck }
-                    if let kind = entry.kind { out["kind"] = kind }
-                    return out
-                },
-            ])
+                "entries": [Any](),
+                // The longest `next` there can be, to count its room.
+                "next": String(all.count),
+            ]
+            let size = Self.size(of: Self.success(id: id, value))
+
+            var page: [[String: Any]] = []
+            var used = size
+            var index = start
+            while index < all.count {
+                let item = Self.entryObject(all[index])
+                let itemSize = (try? JSONSerialization.data(withJSONObject: item, options: [.withoutEscapingSlashes]).count) ?? 0
+                if used + itemSize + 1 > Self.snapshotBudget, !page.isEmpty { break }
+                page.append(item)
+                used += itemSize + 1
+                index += 1
+            }
+            value["entries"] = page
+            if index < all.count { value["next"] = String(index) } else { value["next"] = nil }
+            return Self.success(id: id, value)
         }
+    }
+
+    private static func entryObject(_ entry: Stored.Entry) -> [String: Any] {
+        var out: [String: Any] = [
+            "profileID": entry.profileID, "term": entry.term,
+            "stage": BridgeStage.stage(of: entry.cards ?? []),
+        ]
+        if let deck = entry.deckID { out["deckID"] = deck }
+        if let kind = entry.kind { out["kind"] = kind }
+        return out
+    }
+
+    private static func size(of object: [String: Any]) -> Int {
+        (try? JSONSerialization.data(withJSONObject: object, options: [.withoutEscapingSlashes]).count) ?? 0
+    }
+
+    // MARK: - settings.get
+
+    /// The AI chosen in Words and the English profiles, without any key.
+    private func settings(id: String) -> [String: Any] {
+        var profiles: [[String: String]] = []
+        switch readLibrary() {
+        case .failure(.missing): break
+        case .failure(let failure): return failure.reply(id: id)
+        case .success(let read):
+            profiles = read.library.profiles.filter { $0.learningCode == "en" }
+                .map { ["id": $0.id, "learningCode": $0.learningCode, "nativeCode": $0.nativeCode] }
+        }
+        return Self.success(id: id, ["engine": BridgeSettings.engine(read: readSetting), "profiles": profiles])
+    }
+
+    // MARK: - memory.read
+
+    private struct StoredMemory: Decodable {
+        var isOn: Bool?
+        var facts: [StoredFact]?
+        struct StoredFact: Decodable { var text: String; var profileID: String? }
+    }
+
+    /// What Wordy remembers, read and nothing else: general facts and those of
+    /// the English profiles. Nothing here creates or changes `Memory.json`.
+    private func memory(id: String) -> [String: Any] {
+        let url = folder.appending(path: LibraryLocation.wordyFolder, directoryHint: .isDirectory)
+            .appending(path: LibraryLocation.memoryFilename)
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            return Self.success(id: id, ["isOn": true, "facts": [[String: Any]]()])
+        }
+        let stored: StoredMemory
+        do {
+            stored = try JSONDecoder().decode(StoredMemory.self, from: Data(contentsOf: url))
+        } catch {
+            return Self.failure(id: id, code: "io", error: "Memory.json не читается: \(error.localizedDescription)")
+        }
+        let isOn = stored.isOn ?? true
+        var facts: [[String: Any]] = []
+        if isOn {
+            var english: Set<String> = []
+            if case .success(let read) = readLibrary() {
+                english = Set(read.library.profiles.filter { $0.learningCode == "en" }.map(\.id))
+            }
+            for fact in stored.facts ?? [] {
+                guard let profile = fact.profileID else {
+                    facts.append(["text": fact.text, "scope": "general"])
+                    continue
+                }
+                if english.contains(profile) {
+                    facts.append(["text": fact.text, "scope": "profile", "profileID": profile])
+                }
+            }
+        }
+        return Self.success(id: id, ["isOn": isOn, "facts": facts])
     }
 
     // MARK: - push
@@ -222,7 +322,10 @@ nonisolated struct BridgeHandler {
 
         struct Profile: Decodable { var id: String; var learningCode: String; var nativeCode: String }
         struct Deck: Decodable { var id: String; var profileID: String; var name: String }
-        struct Entry: Decodable { var profileID: String; var deckID: String?; var term: String; var kind: String? }
+        struct Entry: Decodable {
+            var profileID: String; var deckID: String?; var term: String; var kind: String?
+            var cards: [BridgeStage.Card]?
+        }
     }
 
     private func readLibrary() -> Result<Read, ReadFailure> {
