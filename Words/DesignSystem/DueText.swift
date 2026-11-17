@@ -7,31 +7,48 @@ import Foundation
 /// anybody can hold.
 nonisolated enum DueText {
 
-    static func describe(_ due: Date?, now: Date, calendar: Calendar = .current) -> String {
-        guard let due else { return "—" }
-        if due <= now { return "Ready" }
+    /// The day a card is next wanted, before it is put into words.
+    private enum When {
+        case none, ready, laterToday, tomorrow
+        case weekday(String)
+        case date(String)
+    }
+
+    private static func when(_ due: Date?, now: Date, calendar: Calendar) -> When {
+        guard let due else { return .none }
+        if due <= now { return .ready }
 
         let today = calendar.startOfDay(for: now)
         let target = calendar.startOfDay(for: due)
         let days = calendar.dateComponents([.day], from: today, to: target).day ?? 0
 
         switch days {
-        case ..<1: return "Later today"
-        case 1: return "Tomorrow"
-        case 2...6: return due.formatted(.dateTime.weekday(.wide))
-        default: return due.formatted(.dateTime.day().month(.abbreviated))
+        case ..<1: return .laterToday
+        case 1: return .tomorrow
+        case 2...6: return .weekday(due.formatted(.dateTime.weekday(.wide)))
+        default: return .date(due.formatted(.dateTime.day().month(.abbreviated)))
+        }
+    }
+
+    static func describe(_ due: Date?, now: Date, calendar: Calendar = .current) -> String {
+        switch when(due, now: now, calendar: calendar) {
+        case .none: "—"
+        case .ready: String(localized: "Ready")
+        case .laterToday: String(localized: "Later today")
+        case .tomorrow: String(localized: "Tomorrow")
+        case .weekday(let day), .date(let day): day
         }
     }
 
     /// The same thing said in a sentence, for the day's summary.
     static func sentence(nextDue: Date?, now: Date, calendar: Calendar = .current) -> String {
-        guard let nextDue else { return "Nothing scheduled yet." }
-        let when = describe(nextDue, now: now, calendar: calendar)
-        switch when {
-        case "Ready": return "Ready to review."
-        case "Later today": return "Next review later today."
-        case "Tomorrow": return "Next review tomorrow."
-        default: return "Next review \(when)."
+        guard let nextDue else { return String(localized: "Nothing scheduled yet.") }
+        switch when(nextDue, now: now, calendar: calendar) {
+        case .none: return String(localized: "Nothing scheduled yet.")
+        case .ready: return String(localized: "Ready to review.")
+        case .laterToday: return String(localized: "Next review later today.")
+        case .tomorrow: return String(localized: "Next review tomorrow.")
+        case .weekday(let day), .date(let day): return String(localized: "Next review \(day).")
         }
     }
 }

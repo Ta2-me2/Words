@@ -1,0 +1,16 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%@ is ready": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "It is ready"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

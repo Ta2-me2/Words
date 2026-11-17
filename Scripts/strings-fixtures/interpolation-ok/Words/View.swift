@@ -1,0 +1,1 @@
+Text("\(count) words left")

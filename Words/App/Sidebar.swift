@@ -57,8 +57,10 @@ struct Sidebar: View {
         ) { deck in
             let words = store.library.wordCount(inDeck: deck.id)
             if words == 0 {
-                Button(deck.isSubdeck ? "Delete Subdeck" : "Delete Deck", role: .destructive) {
+                Button(role: .destructive) {
                     delete(deck, includingWords: false)
+                } label: {
+                    deck.isSubdeck ? Text("Delete Subdeck") : Text("Delete Deck")
                 }
             } else {
                 // Two different things a learner can mean, and the app cannot
@@ -66,11 +68,17 @@ struct Sidebar: View {
                 // a deck that came in as a package is the words. Asking is
                 // cheaper than a hundred and sixty words left behind unfiled —
                 // or a hundred and sixty words gone that were meant to stay.
-                Button("Delete \(deck.isSubdeck ? "Subdeck" : "Deck") and \(wordNoun(words))", role: .destructive) {
+                Button(role: .destructive) {
                     delete(deck, includingWords: true)
+                } label: {
+                    deck.isSubdeck
+                        ? Text("Delete Subdeck and \(words) Words")
+                        : Text("Delete Deck and \(words) Words")
                 }
-                Button(keepingTitle(for: deck)) {
+                Button {
                     delete(deck, includingWords: false)
+                } label: {
+                    Text(keepingTitle(for: deck))
                 }
             }
             Button("Cancel", role: .cancel) { }
@@ -100,7 +108,7 @@ struct Sidebar: View {
     }
 
     private func row(_ section: AppSection, badge: Int = 0) -> some View {
-        Label(section.title, systemImage: section.symbol)
+        Label { Text(section.title) } icon: { Image(systemName: section.symbol) }
             .badge(badge)
             .tag(SidebarItem.section(section))
     }
@@ -177,28 +185,30 @@ struct Sidebar: View {
     private func deletionMessage(for deck: Deck) -> String {
         let words = store.library.wordCount(inDeck: deck.id)
         let subdecks = deck.isSubdeck ? 0 : store.library.subdecks(of: deck.id).count
-        let taking = subdecks == 0 ? "" : "Its \(subdecks) \(subdecks == 1 ? "subdeck goes" : "subdecks go") with it. "
+        let taking = subdecks == 0 ? [] : [String(localized: "Its \(subdecks) subdecks go with it.")]
 
         guard words > 0 else {
-            if deck.isSubdeck { return "The subdeck is empty." }
-            return taking + (subdecks == 0 ? "The deck is empty." : "There are no words in them.")
+            if deck.isSubdeck { return String(localized: "The subdeck is empty.") }
+            let empty = subdecks == 0
+                ? String(localized: "The deck is empty.")
+                : String(localized: "There are no words in them.")
+            return (taking + [empty]).joined(separator: " ")
         }
 
         let owned = mediaSummary(forDeck: deck.id)
-        let holding = "It holds \(wordNoun(words).lowercased())\(owned.isEmpty ? "" : ", with \(owned)")."
-        return taking + holding + " Deleted words cannot be brought back; your review history is kept either way."
+        let holding = owned.isEmpty
+            ? String(localized: "It holds \(words) words.")
+            : String(localized: "It holds \(words) words, with \(owned).")
+        let gone = String(localized: "Deleted words cannot be brought back; your review history is kept either way.")
+        return (taking + [holding, gone]).joined(separator: " ")
     }
 
     /// "Keep Words in “Germany”", or "Keep Words Without a Deck".
-    private func keepingTitle(for deck: Deck) -> String {
+    private func keepingTitle(for deck: Deck) -> LocalizedStringResource {
         if let parent = store.library.deck(id: deck.parentID) {
             return "Keep Words in “\(parent.displayName)”"
         }
         return "Keep Words Without a Deck"
-    }
-
-    private func wordNoun(_ count: Int) -> String {
-        "\(count) \(count == 1 ? "Word" : "Words")"
     }
 
     /// What goes with the words besides the words: said because a deck that
@@ -210,10 +220,14 @@ struct Sidebar: View {
         let recordings = words.count { $0.audio != nil || $0.exampleAudio != nil }
         let pictures = words.count { $0.picture != nil || $0.hasAssociation }
 
-        var parts: [String] = []
-        if recordings > 0 { parts.append("\(recordings) \(recordings == 1 ? "recording" : "recordings")") }
-        if pictures > 0 { parts.append("\(pictures) \(pictures == 1 ? "picture" : "pictures")") }
-        return parts.joined(separator: " and ")
+        let recorded = String(localized: "\(recordings) recordings")
+        let pictured = String(localized: "\(pictures) pictures")
+        switch (recordings > 0, pictures > 0) {
+        case (true, true): return String(localized: "\(recorded) and \(pictured)")
+        case (true, false): return recorded
+        case (false, true): return pictured
+        case (false, false): return ""
+        }
     }
 
     private func delete(_ deck: Deck, includingWords: Bool) {
@@ -265,10 +279,10 @@ struct ProfileSwitcher: View {
                     .font(.title3)
 
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(current?.displayName ?? "No Language")
+                    (current.map { Text($0.displayName) } ?? Text("No Language"))
                         .font(.body.weight(.medium))
                         .lineLimit(1)
-                    Text(current?.languagePair ?? "Add one to begin")
+                    (current.map { Text($0.languagePair) } ?? Text("Add one to begin"))
                         .font(.caption)
                         .foregroundStyle(Palette.secondaryText)
                         .lineLimit(1)

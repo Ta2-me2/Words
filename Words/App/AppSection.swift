@@ -31,7 +31,7 @@ nonisolated enum AppSection: String, CaseIterable, Identifiable, Sendable {
 
     var id: String { rawValue }
 
-    var title: String {
+    var title: LocalizedStringResource {
         switch self {
         case .home: "Home"
         case .add: "Add Words"

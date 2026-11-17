@@ -1377,6 +1377,50 @@ the toolbar's search field collapse into a button for a frame or two mid-
 animation. It happens with nothing but the search field in the toolbar, so it is
 `NSSearchToolbarItem` itself; a wider window does not do it.
 
+### Interface text
+
+Every piece of interface text is in a String Catalog,
+`Words/Resources/Localizable.xcstrings` (and `InfoPlist.xcstrings` for the
+microphone prompt and the app's name). English is the only language; the
+catalog is there so a translation is a new column, not a change to the code.
+
+- A literal in a SwiftUI call (`Text("Start Review")`, `Button("Cancel")`) goes
+  through the catalog on its own. Components that take text —
+  `SectionHeader`, `SheetHeader`, `StatTile`, `LibraryEmptyState` — and the
+  titles of enums such as `AppSection` take a `LocalizedStringResource`, so a
+  literal at the call site is extracted too.
+- Text built outside a view is `String(localized:)`, which works in `Model`
+  as well: it is Foundation, not SwiftUI.
+- Data is never looked up: a word, a deck's name, a language pair go in as a
+  plain `String` (or `"\(name)"`, whose key is just `%@`).
+- A number with a noun is one key with `%lld` and `one`/`other` forms in the
+  catalog (or `substitutions` when the sentence has more than one value);
+  never `n == 1 ? "word" : "words"`.
+- Text for a model — prompts, tool descriptions, tool results — stays English
+  and outside the catalog. Where the same words are both shown and sent, the
+  screen gets the catalog's and the model gets the English.
+- Logic does not compare displayed strings: `DueText` works out *when* first
+  and only then says it.
+
+`xcodebuild -exportLocalizations -project Words.xcodeproj -scheme Words
+-localizationPath <folder> -exportLanguage en` brings the catalog in line with
+the code: new keys are added, missing ones marked stale. Code under
+`#if DEBUG` (the Wordy gallery) is left out.
+
+`Scripts/strings-check.py`, after a build, checks that nothing goes around the
+catalog. It compares the catalog with the keys the compiler extracted
+(`*.stringsdata`), then reads every string literal in `Words/` and
+`Packages/WordsCompanion`: one that reads like text and was not extracted is an
+error, unless its file is listed in `Scripts/strings-exempt.txt` with a reason
+or its line says `// not UI: <reason>`. It also catches hand-made plurals,
+localized calls in the files the `words-bridge` helper compiles (the helper has
+no catalog), and Info.plist strings missing from `InfoPlist.xcstrings`. While
+stage 25a is under way, `Scripts/strings-baseline.txt` lists the known
+violations; a new one fails, and so does a line that no longer matches, so the
+list only shrinks. `strings-check.py selftest` runs the fixtures in
+`Scripts/strings-fixtures/`. The WordFall game's own strings are outside the
+catalog until its SDK is changed.
+
 ### Measuring models: `Spikes/ModelSpike`
 
 Which local models the app offers was decided from measurements, not
@@ -1426,6 +1470,15 @@ The app target pulls MLX and macro packages; after an Xcode or SDK update, delet
 
 ```
 Tests/run.sh
+```
+
+`Tests/run.sh` also compiles the String Catalog next to the binary, so
+`String(localized:)` in the checks reads the forms the app ships
+(`Tests/StringCatalogChecks.swift`). After a build of the app:
+
+```
+python3 -I Scripts/strings-check.py selftest
+python3 -I Scripts/strings-check.py
 ```
 
 The script builds into a temporary folder of its own (removed on exit), so two

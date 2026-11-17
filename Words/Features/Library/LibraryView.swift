@@ -47,7 +47,7 @@ struct LibraryView: View {
         @Bindable var router = router
 
         content
-            .navigationTitle(deck?.displayName ?? AppSection.library.title)
+            .navigationTitle(deck.map { Text($0.displayName) } ?? Text(AppSection.library.title))
             .navigationSubtitle(subtitle)
             .searchable(text: $router.searchText, placement: .toolbar, prompt: "Search words")
             .toolbar {

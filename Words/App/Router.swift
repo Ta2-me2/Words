@@ -193,7 +193,7 @@ nonisolated enum AddMode: String, CaseIterable, Identifiable, Sendable {
 
     var id: String { rawValue }
 
-    var title: String {
+    var title: LocalizedStringResource {
         switch self {
         case .single: "One Word"
         case .list: "A List"

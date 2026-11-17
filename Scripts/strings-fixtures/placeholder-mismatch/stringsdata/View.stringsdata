@@ -1,0 +1,15 @@
+{
+ "source": "Words/View.swift",
+ "tables": {
+  "Localizable": [
+   {
+    "comment": "",
+    "key": "%@ is ready",
+    "location": {
+     "startingColumn": 1,
+     "startingLine": 1
+    }
+   }
+  ]
+ }
+}

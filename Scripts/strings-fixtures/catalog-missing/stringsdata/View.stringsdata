@@ -1,0 +1,23 @@
+{
+ "source": "Words/View.swift",
+ "tables": {
+  "Localizable": [
+   {
+    "comment": "",
+    "key": "Start",
+    "location": {
+     "startingColumn": 1,
+     "startingLine": 1
+    }
+   },
+   {
+    "comment": "",
+    "key": "Stop",
+    "location": {
+     "startingColumn": 1,
+     "startingLine": 2
+    }
+   }
+  ]
+ }
+}

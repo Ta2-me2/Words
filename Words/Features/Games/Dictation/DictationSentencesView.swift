@@ -17,7 +17,7 @@ struct DictationSentencesView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SheetHeader(title: "Your Sentences", subtitle: profile.languagePair)
+            SheetHeader(title: "Your Sentences", subtitle: "\(profile.languagePair)")
 
             Form {
                 Section {

@@ -26,7 +26,7 @@ struct DictationPhrasesSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SheetHeader(title: "New Phrases from Wordy", subtitle: profile.languagePair)
+            SheetHeader(title: "New Phrases from Wordy", subtitle: "\(profile.languagePair)")
 
             Form {
                 Section {

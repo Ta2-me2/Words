@@ -37,7 +37,7 @@ extension View {
 
 /// A quiet rule above a group of content.
 struct SectionHeader<Trailing: View>: View {
-    let title: String
+    let title: LocalizedStringResource
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
@@ -52,7 +52,7 @@ struct SectionHeader<Trailing: View>: View {
 }
 
 extension SectionHeader where Trailing == EmptyView {
-    init(_ title: String) {
+    init(_ title: LocalizedStringResource) {
         self.init(title: title) { EmptyView() }
     }
 }
@@ -98,7 +98,7 @@ struct GroupedRow<Content: View>: View {
 /// dash reads as "nothing here today", which is the truth.
 struct StatTile: View {
     let value: Int
-    let label: String
+    let label: LocalizedStringResource
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
@@ -111,14 +111,14 @@ struct StatTile: View {
                 .foregroundStyle(Palette.secondaryText)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(value) \(label)")
+        .accessibilityLabel("\(value) \(String(localized: label))")
     }
 }
 
 /// The title block at the top of a sheet.
 struct SheetHeader: View {
-    let title: String
-    var subtitle: String?
+    let title: LocalizedStringResource
+    var subtitle: LocalizedStringResource?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {

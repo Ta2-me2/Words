@@ -4,7 +4,7 @@
 
 ## Статус
 
-Текущий этап: **25a. Тексты: String Catalog**.
+Текущий этап: **25a2. Тексты: String Catalog — виды Features**.
 
 - [x] Этап 0. Правки импорта для Words EX
 - [x] Блок «Мост» — закрыт 05.11.2026 вместе с М5 Words EX
@@ -75,7 +75,10 @@
   - [x] 23b. Мост: перевод серии
   - [x] 24a. Мост: стадии, страницы, общие настройки, память
   - [x] 24b. Мост: чаты EX в «Chats»
-  - [ ] 25a. Тексты: String Catalog
+  - [ ] 25a. Тексты: String Catalog — делится на 25a1, 25a2, 25a3 (DECISIONS п. 177)
+    - [x] 25a1. Каталог, проверка, DesignSystem и App
+    - [ ] 25a2. Виды Features
+    - [ ] 25a3. Строки вне видов; проверка без базы
   - [ ] 25b. Тексты: вычитка экранов
   - [ ] 25c. Профилирование на больших библиотеках
   - [ ] 25d. Wordy: настройка моделей на живом приложении
@@ -1080,10 +1083,40 @@
 
 **Проверка:** авто.
 
+Делится на три части (решение пользователя 17.11.2026, DECISIONS п. 177). Общее для каждой: `python3 -I Scripts/strings-check.py selftest`, сборка, `python3 -I Scripts/strings-check.py`, `Tests/run.sh`; снимки «после» тех же экранов в `build/screens-25a/after-25aN/` сравниваются со снимками `build/screens-25a/before/` (библиотека — `build/screens-25a/library`, интро — пустая папка).
+
+#### 25a1. Каталог, проверка, DesignSystem и App
+
+**Готово, когда:** `selftest` и проверка (с базой) зелёные; в базе нет ничего из `Words/DesignSystem/` и `Words/App/`; `Tests/run.sh` зелёный; `xcodebuild` собирается; снимки совпадают.
+
+**Сделано (17.11.2026, авто).** Каталоги `Words/Resources/Localizable.xcstrings` (633 ключа) и `InfoPlist.xcstrings`, наполнены `xcodebuild -exportLocalizations`. Проверка `Scripts/strings-check.py` (+ `strings-exempt.txt`, `strings-baseline.txt`, 24 фикстуры в `Scripts/strings-fixtures/`). Компоненты `SectionHeader`, `SheetHeader`, `StatTile`, `LibraryEmptyState` и подписи `AppSection`, `AppSettings.Appearance`, режимы Add Words (`Router.swift`) — `LocalizedStringResource`; `DueText` строит текст из перечисления, а не сравнивает подписи; `ActivityCalendar`, `Sidebar` (удаление колоды), `WordsApp` (`NSAlert` при выходе) — через каталог, множественное число — формами каталога. Попутно, чтобы собралось: `DeckEditor` (заголовок), `LanguageChoice`, подзаголовки с языковой парой. `Tests/StringCatalogChecks.swift` (20 проверок: формы множественного числа, тексты `DueText` как раньше); `Tests/run.sh` компилирует каталог рядом с бинарником. Проверено: `selftest` 24/24; проверка — ok, 985 известных нарушений в базе (было 1124 до правок; в DesignSystem и App — 0); `Tests/run.sh` зелёный (3912 проверок); `xcodebuild` Debug — `BUILD SUCCEEDED`. Снимки до/после (интро, список языков, Home, Library, Statistics, Chats, Games, Add Words, Export, Settings, меню приложения): тексты те же, разница — только активное окно и порядок строк Library после двух повторов. Контекстное меню Library в фоне не снимается — проверить в 25a2.
+
+#### 25a2. Виды Features
+
+**Входит:** все виды `Words/Features/**`: тернарники, помощники, поля `title/label/message: String` в структурах видов, `.help`/`.accessibilityLabel`, алерты, контекстное меню Library (`NSMenuItem.running`), панели `NSOpenPanel`/`NSSavePanel`, множественные числа в видах; «привет · hola · 你好» в `IntroView` — без перевода. `StatisticsView.swift:219` — сравнение по `ReviewGrade`, не по подписи.
+
+**Готово, когда:** в базе нет ничего из видов `Features/` (не-виды — `WordRow`, `AnkiImportModel`, `GameKind` и т. п. — в 25a3); остальное как в 25a1.
+
+#### 25a3. Строки вне видов; проверка без базы
+
+**Входит:** `Model`, `Scheduling`, `Persistence`, `AI` (кроме файлов `words-bridge`), `Exchange`, `Anki`, `Services`, не-виды `Features`, `WordsCompanion`; деление «окну / модели» (п. 177); `ActivityLayout.swift:63` без сравнения подписей; `Library.recoveredLanguageName` пишется в данные — исключение с причиной. `Scripts/strings-baseline.txt` удаляется.
+
+**Готово, когда:** `strings-check.py` без базы зелёный; в `StringCatalogChecks` — формы множественного числа для строк `Model` и тексты как раньше (`IntervalText`, `ReviewGrade.title`, `AIText`), тексты для модели не зависят от каталога; снимки совпадают; Debug и Release собираются, в `Words.app/Contents/Resources/en.lproj/` есть каталог.
+
+**Долг (не входит в 25a, п. 177):** строки игры `WordFallSDK` (≈70: «Game Sounds», «WELL DONE!», названия тем, `loadingStage`, ошибки `Vocabulary`/`Progress`) — до правки SDK.
+
 ### Этап 25b. Тексты: вычитка экранов
 *Спека: F39, §8.6 п. 8; IDEA п. 3.*
 
 **Входит:** пройти все экраны по скриншотам: убрать лишнее, сделать универсальным (не под одного человека и не под один язык), один тон; список правок согласовать до правки каталога.
+
+Критерии пользователя (17.11.2026): текст лаконичный; без лишних предложений, свойственных ИИ; без бесполезных повторов; без лишних подробных описаний; без упоминаний русского языка — пользователь может его не знать.
+
+Черновик находок (собирается в 25a; правки — только после согласования):
+- `Features/Companion/SettingsView.swift:261` — «…Russian is not among its languages yet.»: упоминание русского.
+- Statistics, «Remembering»: «No word has come round yet. This fills in as the words you have learned fall due — a learning step is not a memory being tested, so none of them is counted here.» — длинное объяснение.
+- Sidebar, удаление колоды: «Deleted words cannot be brought back; your review history is kept either way.» — нужно ли второе предложение.
+- Add Words → A List: «Everything after the meaning is optional. A transcription is found by its brackets, so it never needs an empty column.» — техническое описание формата.
 
 **Готово, когда:** пользователь прошёл экраны и принял тексты.
 

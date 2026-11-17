@@ -1,0 +1,1 @@
+Text("\(name) is ready")

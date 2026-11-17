@@ -212,6 +212,7 @@ checkWordyCardText()
 checkWordyWritingReplies()
 checkChatChangeMarks()
 await checkWordyApplyInChat()
+checkStringCatalog()
 
 print("")
 if failures == 0 {

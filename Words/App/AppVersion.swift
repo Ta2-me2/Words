@@ -10,9 +10,9 @@ nonisolated enum AppVersion {
         let version = info?["CFBundleShortVersionString"] as? String
         let build = info?["CFBundleVersion"] as? String
         return switch (version, build) {
-        case let (version?, build?): "Words \(version) (\(build))"
-        case let (version?, nil): "Words \(version)"
-        default: "Words"
+        case let (version?, build?): "Words \(version) (\(build))" // not UI: the app name and its version, nothing to translate
+        case let (version?, nil): "Words \(version)" // not UI: the app name and its version, nothing to translate
+        default: "Words" // not UI: the app name and its version, nothing to translate
         }
     }
 }

@@ -70,13 +70,13 @@ final class BridgeHost {
     }
 
     func hideStrayWindow() {
-        note("window suppressed")
+        note("window suppressed") // not UI: log line
         DispatchQueue.main.async { NSApp.windows.forEach { $0.close() } }
     }
 
     func windowOpened() {
         guard !windowWasOpened else { return }
-        note("window opened")
+        note("window opened") // not UI: log line
         windowWasOpened = true
         NSApp.setActivationPolicy(.regular)
     }
@@ -115,15 +115,15 @@ final class BridgeHost {
             try FileManager.default.createDirectory(at: LibraryLocation.folder, withIntermediateDirectories: true)
             try server.start()
             self.server = server
-            note("listening on \(server.path)")
+            note("listening on \(server.path)") // not UI: log line
         } catch BridgeSocketError.alreadyListening {
             // Another Words answers the browser. One started for the broker has
             // nothing to do; the learner's own goes on without the socket.
-            note("another Words listens")
+            note("another Words listens") // not UI: log line
             if Self.launchedHeadless { NSApp.terminate(nil) }
             return
         } catch {
-            note("socket failed: \(error)")
+            note("socket failed: \(error)") // not UI: log line
         }
 
         lastActivity = Date()
@@ -161,11 +161,11 @@ final class BridgeHost {
             case .unload:
                 await ai.engine.unload()
                 loadedChoice = nil
-                note("unloaded")
+                note("unloaded") // not UI: log line
             case .quit:
                 // The socket goes before the app does, so the next request
                 // starts a Words of its own instead of finding a dying one.
-                note("quitting")
+                note("quitting") // not UI: log line
                 server?.stop()
                 server = nil
                 NSApp.terminate(nil)

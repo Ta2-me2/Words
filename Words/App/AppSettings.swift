@@ -19,7 +19,7 @@ final class AppSettings {
 
         var id: String { rawValue }
 
-        var title: String {
+        var title: LocalizedStringResource {
             switch self {
             case .system: "System"
             case .light: "Light"

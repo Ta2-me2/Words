@@ -6,20 +6,20 @@ import SwiftUI
 /// sees. It says what the screen is for and offers the one action that makes
 /// sense there — never a welcome mat that has to be got past.
 struct LibraryEmptyState: View {
-    let title: String
-    let message: String
+    let title: LocalizedStringResource
+    let message: LocalizedStringResource
     let symbol: String
-    var actionTitle: String?
+    var actionTitle: LocalizedStringResource?
     var action: (() -> Void)?
 
     var body: some View {
         ContentUnavailableView {
-            Label(title, systemImage: symbol)
+            Label { Text(title) } icon: { Image(systemName: symbol) }
         } description: {
             Text(message)
         } actions: {
             if let actionTitle, let action {
-                Button(actionTitle, action: action)
+                Button(action: action) { Text(actionTitle) }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
             }

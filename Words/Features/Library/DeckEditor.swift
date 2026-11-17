@@ -295,19 +295,22 @@ struct DeckEditor: View {
 
     // MARK: - Saying what will happen
 
-    private var title: String {
+    private var title: LocalizedStringResource {
         switch mode {
         case .add(_, let parentID): parentID == nil ? "New Deck" : "New Subdeck"
         case .edit(let deck): deck.isSubdeck ? "Subdeck" : "Deck"
         }
     }
 
-    private var subtitle: String? {
+    private var subtitle: LocalizedStringResource? {
         guard !isEditing else { return nil }
         if let parent = store.library.deck(id: parentID) {
             return "A deck inside “\(parent.displayName)”, studied on its own or together with it."
         }
-        return "A shelf inside \(profile?.displayName ?? "this language"). Words can be studied one deck at a time."
+        guard let profile else {
+            return "A shelf inside this language. Words can be studied one deck at a time."
+        }
+        return "A shelf inside \(profile.displayName). Words can be studied one deck at a time."
     }
 
     private var placementNote: String {

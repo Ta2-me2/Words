@@ -40,7 +40,7 @@ struct WordEditor: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SheetHeader(title: "Word", subtitle: profile.languagePair)
+            SheetHeader(title: "Word", subtitle: "\(profile.languagePair)")
 
             Form {
                 Section {

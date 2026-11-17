@@ -4,8 +4,8 @@ import SwiftUI
 /// would rather point than type.
 struct LanguageChoice: View {
 
-    var title: String = "Which language?"
-    var subtitle: String = "The one you want to learn."
+    var title: LocalizedStringResource = "Which language?"
+    var subtitle: LocalizedStringResource = "The one you want to learn."
     var onPick: (String) -> Void
     /// `nil` where a made-up language makes no sense (the meanings' language
     /// needs a text for it; a made-up one has none).

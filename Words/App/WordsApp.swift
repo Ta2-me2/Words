@@ -122,10 +122,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 problems += await WortfallHost.shared.flushAll()
                 problems += await DictationStore.flushAll()
                 if let chats, await !chats.flush() {
-                    problems.append(chats.writeFailure ?? "A conversation with Wordy could not be saved.")
+                    problems.append(chats.writeFailure ?? String(localized: "A conversation with Wordy could not be saved."))
                 }
                 if let memory, await !memory.flush() {
-                    problems.append(memory.writeFailure ?? "What Wordy remembers could not be saved.")
+                    problems.append(memory.writeFailure ?? String(localized: "What Wordy remembers could not be saved."))
                 }
 
                 if problems.isEmpty {
@@ -154,12 +154,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private static func askWhatToDo(about problems: [String]) -> Answer {
         let alert = NSAlert()
         alert.alertStyle = .critical
-        alert.messageText = "Your latest changes couldn’t be saved"
+        alert.messageText = String(localized: "Your latest changes couldn’t be saved")
         alert.informativeText = problems.joined(separator: "\n")
-            + "\n\nIf you quit now, what you did since the last save is lost."
-        alert.addButton(withTitle: "Try Again")
-        alert.addButton(withTitle: "Don’t Quit")
-        alert.addButton(withTitle: "Quit Without Saving")
+            + "\n\n" + String(localized: "If you quit now, what you did since the last save is lost.")
+        alert.addButton(withTitle: String(localized: "Try Again"))
+        alert.addButton(withTitle: String(localized: "Don’t Quit"))
+        alert.addButton(withTitle: String(localized: "Quit Without Saving"))
         switch alert.runModal() {
         case .alertFirstButtonReturn: return .tryAgain
         case .alertSecondButtonReturn: return .stay
@@ -219,7 +219,7 @@ struct WordsCommands: Commands {
         CommandGroup(after: .sidebar) {
             Divider()
             ForEach(Array(AppSection.allCases.enumerated()), id: \.element) { index, section in
-                Button(section.title) { router.show(section) }
+                Button { router.show(section) } label: { Text(section.title) }
                     .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
                     .disabled(router.profileID == nil)
             }

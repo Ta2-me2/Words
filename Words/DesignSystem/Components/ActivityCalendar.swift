@@ -136,6 +136,6 @@ struct ActivityCalendar: View {
 
     private static func description(of day: ActivityDay) -> String {
         let date = day.date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
-        return "\(day.count) \(day.count == 1 ? "review" : "reviews") · \(date)"
+        return "\(String(localized: "\(day.count) reviews")) · \(date)"
     }
 }
