@@ -574,7 +574,7 @@ func checkDictationSitting() {
         session.advance()
     }
 
-    check("tomorrow, nothing waiting", DictationMaterial.tomorrowText((0, 0)) == "nothing waiting")
+    check("tomorrow, nothing waiting", DictationMaterial.tomorrowText((0, 0)) == "Nothing waiting")
     check("tomorrow, only repeats", DictationMaterial.tomorrowText((2, 0)) == "2 to go over")
     check("tomorrow, only new", DictationMaterial.tomorrowText((0, 3)) == "3 new")
     check("tomorrow, both", DictationMaterial.tomorrowText((2, 3)) == "2 to go over · 3 new")

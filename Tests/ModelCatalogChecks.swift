@@ -74,7 +74,7 @@ func checkModelCatalog() {
     check("the classes have names",
           LocalModel.Tier.allCases.map(AIText.tierTitle) == ["Fast", "Medium", "Heavy"])
     check("each mark says what it means in the app",
-          AIText.abilityHelp(.seesPictures).contains("picture") && AIText.abilityHelp(.toolCalling).contains("Wordy")
+          AIText.abilityHelp(.seesPictures).contains("picture") && AIText.abilityHelp(.toolCalling).contains("approval")
           && AIText.abilityHelp(.seesPictures) != AIText.abilityHelp(.toolCalling))
 
     section("A model the Mac cannot take shows how far short it falls")

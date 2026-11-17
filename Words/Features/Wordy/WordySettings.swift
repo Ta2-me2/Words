@@ -37,7 +37,7 @@ struct WordySettings: View {
                 ))
             } footer: {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Wordy notes things like how you like answers. Turned off, he neither writes nor reads them.")
+                    Text("Wordy remembers things like how you like answers.")
                     if let name = memory.setAside {
                         Text("A memory file that could not be read was set aside as \(name).")
                     }

@@ -201,7 +201,7 @@ nonisolated enum DictationMaterial {
         if plan.new > 0 {
             parts.append(String(localized: "\(plan.new) new"))
         }
-        return parts.isEmpty ? String(localized: "nothing waiting") : parts.joined(separator: " · ")
+        return parts.isEmpty ? String(localized: "Nothing waiting") : parts.joined(separator: " · ")
     }
 
     /// How many of today's new phrases are still owed.

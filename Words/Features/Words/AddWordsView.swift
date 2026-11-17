@@ -30,7 +30,6 @@ struct AddWordsView: View {
             package: ImportPackageView()
         )
         .navigationTitle(AppSection.add.title)
-        .navigationSubtitle(profile.languagePair)
         .toolbar {
             ToolbarItem(id: "add.mode", placement: .principal) {
                 AddModePicker()

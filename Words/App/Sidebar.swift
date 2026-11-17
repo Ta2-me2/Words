@@ -199,7 +199,7 @@ struct Sidebar: View {
         let holding = owned.isEmpty
             ? String(localized: "It holds \(words) words.")
             : String(localized: "It holds \(words) words, with \(owned).")
-        let gone = String(localized: "Deleted words cannot be brought back; your review history is kept either way.")
+        let gone = String(localized: "This cannot be undone.")
         return (taking + [holding, gone]).joined(separator: " ")
     }
 

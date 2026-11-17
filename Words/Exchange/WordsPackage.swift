@@ -100,7 +100,7 @@ nonisolated struct WordsPackage: Sendable {
             case .tooNew:
                 nil
             case .damaged:
-                String(localized: "Ask whoever sent it for another copy — a file that was cut short while it was being copied reads like this.")
+                String(localized: "The file may be incomplete. Ask for another copy.")
             }
         }
     }

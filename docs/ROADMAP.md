@@ -4,7 +4,7 @@
 
 ## Статус
 
-Текущий этап: **25b. Тексты: вычитка экранов**.
+Текущий этап: **25c. Профилирование на больших библиотеках**.
 
 - [x] Этап 0. Правки импорта для Words EX
 - [x] Блок «Мост» — закрыт 05.11.2026 вместе с М5 Words EX
@@ -79,7 +79,7 @@
     - [x] 25a1. Каталог, проверка, DesignSystem и App
     - [x] 25a2. Виды Features
     - [x] 25a3. Строки вне видов; проверка без базы
-  - [ ] 25b. Тексты: вычитка экранов
+  - [x] 25b. Тексты: вычитка экранов
   - [ ] 25c. Профилирование на больших библиотеках
   - [ ] 25d. Wordy: настройка моделей на живом приложении
   - [ ] 26. Выпуск 2.0
@@ -1116,25 +1116,114 @@
 
 Критерии пользователя (17.11.2026): текст лаконичный; без лишних предложений, свойственных ИИ; без бесполезных повторов; без лишних подробных описаний; без упоминаний русского языка — пользователь может его не знать.
 
-Черновик находок (собирается в 25a; правки — только после согласования):
-- `Features/Companion/SettingsView.swift:261` — «…Russian is not among its languages yet.»: упоминание русского.
-- Statistics, «Remembering»: «No word has come round yet. This fills in as the words you have learned fall due — a learning step is not a memory being tested, so none of them is counted here.» — длинное объяснение.
-- Sidebar, удаление колоды: «Deleted words cannot be brought back; your review history is kept either way.» — нужно ли второе предложение.
-- Add Words → A List: «Everything after the meaning is optional. A transcription is found by its brackets, so it never needs an empty column.» — техническое описание формата.
-- From Words: «A word the language already has is never replaced. Where it has no example or no recording yet, the one in this package fills the gap — its meaning, its schedule and everything you have studied stay exactly as they are.» и «No new words: you have every one of these already. … and nothing you have studied changes.» — длинно, повторяют друг друга.
-- Statistics, «Remembering»: три вердикта («Below what the schedule aims for: …», «Above what …», «About what the schedule aims for, which is what it is meant to do.») — длинные, последний ничего не говорит.
-- Language → голоса: «The rest are installed by macOS itself — System Settings ▸ Accessibility ▸ Spoken Content ▸ System Voice ▸ Manage Voices.» и «Siri's own voices are not offered to applications.» — длинный путь и лишнее предложение.
-- Интро: «Press P too. This is the system voice and it can sound flat — later, in Settings, you can download a much better one.» — длинно.
-- Ошибки Wordy в разных местах сказаны по-разному: «Wordy couldn’t answer just now.», «… Try again, or try another model.», «Wordy couldn’t put that into words. Try again.», «Wordy couldn’t write the list. Try again.» — свести к одному тону.
-- Подсказки таблицы слов: «Your recording — click to play» и «No recording; click to hear the system voice» — разная пунктуация; подписи в нижнем регистре («nothing scheduled», «today, not studied yet») рядом с заглавными.
-- (25a3) Ошибки ИИ: три набора одних и тех же причин в `AIText` (`connectionProblem`, `chatProblem`, `sentenceProblem`) — «Try again.», «Ask again.», «Try again later.», «Try again in a minute.» вразнобой; «Acts for you. Wordy can add words, fill in examples and change study settings, after you approve.» — длинно.
-- (25a3) Отказы Wordy (`WordyRefusal`) в окне звучат от первого лица («I can't delete words…»), а остальное окно — от третьего; «Put all the new words of one answer in one add_words call, with one deck.» — инструкция модели, попадает и в окно.
-- (25a3) Импорт Anki: пять фраз о записях («Words’ voice reads the word and the example. None of the deck’s recordings are imported.» и др.) — длинные и похожие; «Skipped: this word with this meaning is already in the library or earlier in the deck.» — длинно.
-- (25a3) Пакет: «Ask whoever sent it for another copy — a file that was cut short while it was being copied reads like this.» — длинно; README пакета пишется на языке интерфейса отправителя.
-- (25a3) Составные подписи, которые плохо переводятся: «Remembered, \<span.title.lowercased()>», «Only one field can be the \<slot.title.lowercased()>.», «Ready: today's review of \<title.lowercased()>» — строчные буквы и порядок слов английские; названия выборок Wordy («Difficult words», «Due today») приходят из инструментов по-английски и видны на кнопке Start.
-- (25a3) Подсказка-вопрос Wordy («Give me a hint») показывается из каталога, а в чат и модели уходит английский вопрос: после перевода интерфейса пузырь вопроса будет английским (п. 177, решение 3).
+Список правок (17.11.2026, ждёт согласования; правится только принятое). Формат: текущий → предложенный · критерий. Критерии: **К** — лаконично, **ИИ** — лишняя фраза, **П** — повтор, **Д** — подробное описание, **Я** — один язык/человек, **Т** — тон. Снимки — `build/screens-25a/after-25a2`, `after-25a3`; Диктант, листы и алерты — по каталогу и коду (снимков нет).
 
-**Готово, когда:** пользователь прошёл экраны и принял тексты.
+**A. Знакомство**
+- A1. «Press P too. This is the system voice and it can sound flat — later, in Settings, you can download a much better one.» → «Press P to hear it. Better voices are in Settings.» · К, Д
+- A2. «Press Show Meaning, then choose how easy the word was. That is how every review goes.» → «Show the meaning, then rate how well you knew it.» · ИИ
+- A3. «Add the language you are learning, and the language you want its words explained in.» и «The language you are learning, and the one its words are explained in.» → одна фраза «The language you learn and the language of its meanings.» · П
+- A4. «Type one, let Wordy write a first deck, or bring one from Anki or another copy of Words.» → «Type words, let Wordy write a first deck, or import from Anki or Words.» · К
+
+**B. Home**
+- B1. «Wordy answers questions about a card. Recommended for this Mac: %@.» → «Wordy answers questions about your cards. Recommended: %@.» · К
+- B2. «Your goal, your level and how long you have a day. It sets how many new words a day.» → «Your goal, level and daily time set how many new words you get.» · К
+- B3. «%lld held back by your daily limit first, then words due in the coming days» → «%lld held back by the daily limit, then words due soon» · К
+- B4. «nothing scheduled», «today, not studied yet», «nothing waiting» → с заглавной: «Nothing scheduled», «Today, not studied yet», «Nothing waiting» · Т
+
+**C. Add Words**
+- C1. A List, подсказка: «Everything after the meaning is optional. A transcription is found by its brackets, so it never needs an empty column.» → «Only the word and meaning are required.» · Д. Пример в подсказке (Haus, Mutter) — немецкий при любом языке профиля; §8.6 п. 8 просит пример по языку профиля — это правка кода, предлагаю сделать здесь же (английский пример для прочих языков). · Я
+- C2. «Instructions that make an AI write a list in this format» → «Ask any AI for a list in this format» · К
+- C3. «Paste it into a chat with an AI, then say what you need — “100 %@ words for level A1”. Paste the list it writes back here.» → «Paste it into any AI chat and ask, for example, “100 %@ words for A1”. Paste the answer here.» · К
+- C4. From Anki: «Drop an .apkg file here, or choose one. You will see how its cards come out in Words, and decide where each part goes, before anything is added.» → «Drop an .apkg file here or choose one. You’ll see a preview before anything is added.» · Д
+- C5. From Words: «Drop a .%@ file here, or choose one. You will see every language and word inside it, and how its cards come out, before anything is added.» → «Drop a .%@ file here or choose one. You’ll see a preview before anything is added.» · Д, П с C4
+- C6. «A word the language already has is never replaced. Where it has no example or no recording yet, the one in this package fills the gap — its meaning, its schedule and everything you have studied stay exactly as they are.» → «Words you already have aren’t replaced; only a missing example or recording is filled in.» · Д, ИИ
+- C7. «No new words: you have every one of these already. %lld of them are missing an example or a recording that this package can fill in, and nothing you have studied changes.» → «No new words. %lld can get a missing example or recording.» · П с C6
+- C8. «%lld words you already had gained an example or a recording; what you had studied is untouched.» → «%lld words you had got an example or recording.» · П
+- C9. «It carries its owner's schedule: the words will arrive part-learned.» → «Includes the sender’s progress.» · К
+- C10. Записи Anki, пять фраз → одна форма «Recordings: …»:
+  «The deck’s recordings are used for the word and the example.» → «Recordings: word and example.»;
+  «The deck has recordings of the word only. Words’ voice reads the examples.» → «Recordings: word only. The system voice reads the example.»;
+  «The deck has recordings of the example only. Words’ voice reads the word.» → «Recordings: example only. The system voice reads the word.»;
+  «Words’ voice reads the word and the example. None of the deck’s recordings are imported.» → «Recordings aren’t imported. The system voice reads everything.»;
+  «No recordings are assigned. Words’ voice reads everything.» → «No recordings. The system voice reads everything.» · К, Т («Words’ voice» и «the system voice» — одно и то же)
+- C11. «Skipped: this word with this meaning is already in the library or earlier in the deck.» → «Skipped: already added.» · К
+- C12. «The deck is divided more finely than Words goes. Those smaller parts are merged into the subdeck above them.» → «Decks nested deeper than two levels are merged into their parent.» · К
+- C13. «The number beside a row is what that row itself holds. Ticking a deck ticks the decks inside it.» (Anki и Export) → «Ticking a deck ticks its subdecks.» · Д
+- C14. «Files are matched to words by their name — “Mutter.m4a” to Mutter.» → «Files are matched to words by name: “house.m4a” → house.» · Я
+- C15. «This is not an Anki package — it is not a zip archive.» → «This isn’t an Anki package.» · Д
+- C16. «Ask whoever sent it for another copy — a file that was cut short while it was being copied reads like this.» → «The file may be incomplete. Ask for another copy.» · К
+- C17. One Word, род: «The gender. Shown beside the word on the card, and never read aloud.» → «Shown beside the word on the card.»; «The gender. Type the article with the word, or choose it here.» → «Type the article with the word, or choose it here.» · П (подпись поля уже «Gender»)
+- C18. «macOS has no voice for %@. Words are heard from your own recordings; write how one sounds under it and the card will show that instead.» и «macOS has no voice for %@. Record the word, or write how it sounds under it.» → обе «macOS has no voice for %@. Record the word or add a transcription.» · П, Д
+- C19. Микрофон, два варианта → один: «Allow microphone access in System Settings ▸ Privacy & Security.» · П
+
+**D. Library, колоды, удаление**
+- D1. «Deleted words cannot be brought back; your review history is kept either way.» → «This cannot be undone.» · ИИ
+- D2. «A deck studied on its own gets its own allowance of new words, so working through one shelf does not use up another's day.» → «A deck studied on its own has its own new-word limit.» · Д
+- D3. «A shelf inside %@. Words can be studied one deck at a time.» / «A shelf inside this language. …» → «A deck in %@.» / «A deck in this language.» · Т («shelf» — третье слово для колоды)
+- D4. «Studying “%@” studies every deck inside it. A subdeck holds words, not decks of its own.» → «Studying “%@” includes its subdecks.» · Д
+- D5. «This is already a subdeck, and a subdeck cannot hold others. Everything goes straight into it.» → «A subdeck can’t hold others; words go straight into it.» · К
+- D6. Forget: «Its intervals and due dates are lost; the history of answers is kept. This cannot be undone.» (и «Their …») → «Its schedule is reset; answer history is kept. This cannot be undone.» · К
+- D7. «The conversation is removed from this Mac and cannot be brought back. The word stays in your library.» → «This cannot be undone. The word stays in your library.» · К
+- D8. Подсказки таблицы: «Your recording — click to play», «An imported recording — click to play», «No recording; click to hear the system voice» → «Your recording. Click to play.», «Imported recording. Click to play.», «No recording. Click to hear the system voice.» · Т
+- D9. «Young is a word still waiting under three weeks; known is one waiting longer, which is where the line is usually drawn.» → «Young: interval under 3 weeks. Known: 3 weeks or more.» · Д
+
+**E. Study**
+- E1. «You knew this word before you added it. It is counted as known, and comes back in about a month.» → «Marked as known. It comes back in about a month.» · К
+- E2. «This one keeps going. A picture might hold it.» → «Keeps slipping. Try adding a picture.» · Т (непонятная метафора)
+- E3. «When it is hidden, the chat opens from the button in the sitting’s header.» → «When hidden, open the chat from the button above the card.» · К
+
+**F. Statistics**
+- F1. «No word has come round yet. This fills in as the words you have learned fall due — a learning step is not a memory being tested, so none of them is counted here.» → «No reviews yet. Learned words show up here once they’re due.» · Д
+- F2. Вердикты: «Below what the schedule aims for: …» → «Below target. Raising retention in settings shortens intervals.»; «Above what the schedule aims for — …» → «Above target. Lowering retention saves reviews.»; «About what the schedule aims for, which is what it is meant to do.» → «On target.» · К, ИИ
+- F3. «Only %lld reviews have come round so far — the figure settles as more words fall due.» → «Only %lld reviews so far; the figure will settle.» · К
+- F4. «The line across each bar is what the schedule aims for. A band that falls short of it is one where the intervals have outrun your memory.» → «The line marks the target. Bars below it mean intervals are too long.» · Д
+- F5. «Easy on a word never seen before means “I knew this already”, and the word is set aside for a month rather than days. This is the row that says whether that holds.» → «Words marked Easy on first sight: were they really known?» · Д
+- F6. «Add words and review them. Every answer is kept, and this screen is built from them.» → «Statistics appear after your first reviews.» · ИИ
+
+**G. Настройки языка и учёба**
+- G1. «How many unseen words a day may be started. It keeps a long list of new words from becoming a wall of reviews tomorrow.» → «New words to start each day.» · ИИ
+- G2. «Leave empty for no limit. A limit does not make reviews go away: whatever it holds back waits until tomorrow.» → «Empty means no limit. Reviews over the limit wait until tomorrow.» · К
+- G3. «In random order, a day's new words are drawn from anywhere in the language or deck — the same ones all day, different ones tomorrow.» → «Random: new words are picked from the whole language or deck, once a day.» · К
+- G4. Retention: «How many of your words you want to still know when they come up again.» → «Share of words you should still remember at review.»; «90% suits most people. A change applies from each word's next answer.» → «90% suits most people.»; «At %lld%%, about %lld in 100 will have slipped by then — those simply get learned again.» → «At %lld%%, about %lld in 100 will be forgotten.» · Д
+- G5. Голоса: «The rest are installed by macOS itself — System Settings ▸ Accessibility ▸ Spoken Content ▸ System Voice ▸ Manage Voices.» → «More voices: System Settings ▸ Accessibility ▸ Spoken Content.»; «Siri's own voices are not offered to applications.» → убрать · Д
+- G6. «A language the app does not know. It works like any other, without the gender help.» → «Works like any other, without gender hints.»; «Name it and give it a flag. Everything else works the same.» → «Name it and give it a flag.» · П
+
+**H. Settings → Wordy / AI**
+- H1. «Built into macOS. Nothing to download. Russian is not among its languages yet.» → «Built into macOS. Nothing to download.» · Я
+- H2. Вкладка «AI Companion» и «the companion» в текстах → «AI» и «Wordy»: «The companion answers questions about the card in front of you during a sitting — the word, the sentence, the grammar.» → убрать (повтор B1); «The companion ran out of room. Try again.» → «Wordy ran out of room. Try again.»; «The companion wouldn’t write a sentence for “%@”.» → «Wordy couldn’t write a sentence for “%@”.»; «This companion doesn’t write that language yet.» → «This model doesn’t support that language yet.»; «This Mac can’t run the companion.» → «This Mac can’t run this model.» · Т
+- H3. «Wordy notes things like how you like answers. Turned off, he neither writes nor reads them.» → «Wordy remembers things like how you like answers.» · П (переключатель уже говорит)
+- H4. «Acts for you. Wordy can add words, fill in examples and change study settings, after you approve.» → «Can add words, write examples and change settings, with your approval.» · К
+- H5. «Reads pictures. It can look at the photo or drawing on a card.» → «Reads pictures on cards.» · П
+- H6. «Everything you ask goes to %@, under its terms. The key stays in your Keychain, not in a file.» → «Questions go to %@ under its terms. The key is kept in Keychain.» · К
+
+**I. Ошибки ИИ — один тон: «что случилось. Try again.»**
+- I1. «… Try again in a minute.», «… Try again later.», «… Try again in a moment.», «Ask again.», «wait a moment and …» → везде «Try again.» (кроме перегрузки и квоты: «Try again later.»)
+- I2. «%@ is having trouble on its side. Try again in a minute./later.» → «%@ is having problems. Try again later.»
+- I3. «Too many at once — wait a moment and try again.» и «Too many questions at once. Wait a moment and ask again.» → «Too many requests. Try again later.»
+- I4. «The answer was cut off. Ask again.» / «… Try again.» → «The answer was cut off. Try again.»
+- I5. «%@ can’t be reached: this Mac is offline. Check the connection and ask again.» и «No connection. Check it and try again.» → «No internet connection. Try again.»
+- I6. «Wordy couldn’t answer just now.» / «… Try again, or try another model.» / «Wordy couldn’t put that into words. Try again.» → «Wordy couldn’t answer. Try again.»; «What came back wasn’t a list of words. Try again, or try another model.» → «Wordy couldn’t write the list. Try again.» (= уже существующая строка) · П, Т
+
+**J. Чат Wordy**
+- J1. Отказы в окне — от первого лица оставить (это реплики Wordy в чате, как в интро). «Put all the new words of one answer in one add_words call, with one deck.» в окне → «I can add words to one deck per answer.» (для модели — без изменений) · Т, Д
+- J2. «%lld %@ words for your level. Nothing is added until you say so.» и «Wordy builds %lld sentences on your own words. Nothing is added until you apply it.» → одно окончание «Nothing is added until you apply.» · Т
+- J3. «Conversations from your reviews and practice end up here too.» → «Chats from reviews show up here too.» · К
+
+**K. Export**
+- K1. «Turning one off leaves the words and takes only the files off them.» → «Words are exported without these files.» · К
+- K2. My progress: «The dates, the schedule and every answer behind it. Leave it off to hand somebody a deck they can start from the beginning; turn it on to keep a copy of your own work.» → «Schedule and answer history. Leave off to share a deck to start from scratch.» · Д
+
+**L. Игры**
+- L1. «A dot for every letter. Which word it is, is yours to hear.» → «A dot for every letter.» · ИИ
+- L2. «The oldest words first. A sentence is written for each, and goes onto that word as its example — so it turns up on the card during an ordinary sitting, and in the dictation game.» → «Oldest words first. Each gets a sentence as its example.» · Д
+- L3. «Deleting one forgets how it was going, too.» → «Its progress is deleted too.» · Т
+
+**M. Мост**
+- M1. «Lets Words EX see the words you know and add the ones from a series to your decks. Words does not have to be open.» → «Words EX sees your words and adds new ones from series. Words doesn’t need to be open.» · К
+
+**Не трогаем в 25b (предложение):** составные подписи со строчными (`Remembered, %@`, `Only one field can be the %@.`, `Ready: today's review of %@`), названия выборок Wordy из инструментов и пузырь «Give me a hint» — это подготовка к переводу, не текст на английском; записать в SPEC §8 как задачу этапа перевода. Строки WordFallSDK — не правятся (п. 177).
+
+**Закрыт (17.11.2026).** Список A–M принят пользователем целиком; сверх списка по его просьбе убран подзаголовок «язык → язык» под названием экрана (Home, Add Words, Statistics, Games, Dictation, Wortfall; в Library и Export подзаголовок — счётчики, оставлен). Тексты изменены в коде и каталоге, формы множественного числа перенесены (`%lld words got an example or recording.`, `Only %lld reviews so far…`), проверки с точным текстом поправлены. `Tests/run.sh`, `strings-check` и сборка зелёные; пользователь прошёл экраны и подтвердил. Не вошло (задача этапа перевода): составные подписи со строчными буквами, названия выборок Wordy, пузырь «Give me a hint» (п. 177).
 
 **Проверка:** вручную.
 

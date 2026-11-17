@@ -62,7 +62,7 @@ struct AnkiImportView: View {
         ImportInvitation(
             title: "Import an Anki Deck",
             systemImage: "square.and.arrow.down.on.square",
-            description: "Drop an .apkg file here, or choose one. You will see how its cards come out in Words, and decide where each part goes, before anything is added.",
+            description: "Drop an .apkg file here or choose one. You’ll see a preview before anything is added.",
             buttonTitle: "Choose Deck…",
             fileExtension: "apkg",
             choose: { isChoosingFile = true },
@@ -231,12 +231,12 @@ struct AnkiImportView: View {
                 if !placement.canHoldSubdecks {
                     Text(model.target == .none
                          ? "Without a deck there is nothing to put subdecks in."
-                         : "This is already a subdeck, and a subdeck cannot hold others. Everything goes straight into it.")
+                         : "A subdeck can’t hold others; words go straight into it.")
                         .font(.caption)
                         .foregroundStyle(Palette.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 } else if model.subdeckStyle == .firstLevel, model.layout.hasDeeperLevels {
-                    Text("The deck is divided more finely than Words goes. Those smaller parts are merged into the subdeck above them.")
+                    Text("Decks nested deeper than two levels are merged into their parent.")
                         .font(.caption)
                         .foregroundStyle(Palette.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)

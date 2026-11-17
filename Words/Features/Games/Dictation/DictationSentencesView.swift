@@ -97,7 +97,7 @@ struct DictationSentencesView: View {
                         }
                     }
                 } footer: {
-                    Text("Deleting one forgets how it was going, too.")
+                    Text("Its progress is deleted too.")
                 }
             }
             .formStyle(.grouped)

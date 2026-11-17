@@ -18,7 +18,7 @@ nonisolated enum DictationPhrases {
 
         var message: String {
             switch self {
-            case .unreadable: "What came back wasn’t a list of sentences. Try again, or try another model."
+            case .unreadable: "Wordy couldn’t write the sentences. Try again."
             case .nothingNew: "You already have every sentence Wordy thought of. Try again for others."
             }
         }

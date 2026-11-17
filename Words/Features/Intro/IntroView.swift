@@ -199,7 +199,7 @@ struct IntroView: View {
             if revealed {
                 VStack(spacing: 8) {
                     line("Tap the speaker to hear it.",
-                         "Press P too. This is the system voice and it can sound flat — later, in Settings, you can download a much better one.",
+                         "Press P to hear it. Better voices are in Settings.",
                          size: 19)
                     Text("Now tell me how it went: Again if you forgot, Easy if it came at once.")
                         .font(.callout)
@@ -208,7 +208,7 @@ struct IntroView: View {
                 .transition(.blurReplace)
             } else {
                 line("Here is a card.",
-                     "Press Show Meaning, then choose how easy the word was. That is how every review goes.",
+                     "Show the meaning, then rate how well you knew it.",
                      size: 19)
             }
 

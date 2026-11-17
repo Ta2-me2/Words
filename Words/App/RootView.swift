@@ -142,7 +142,7 @@ struct RootView: View {
             } else {
                 LibraryEmptyState(
                     title: "No Languages",
-                    message: "Add the language you are learning, and the language you want its words explained in.",
+                    message: "The language you learn and the language of its meanings.",
                     symbol: "character.book.closed",
                     actionTitle: "Add Language"
                 ) {

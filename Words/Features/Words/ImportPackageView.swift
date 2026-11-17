@@ -26,7 +26,7 @@ struct ImportPackageView: View {
                 ImportInvitation(
                     title: "Open a Words Package",
                     systemImage: "shippingbox",
-                    description: "Drop a .\(WordsPackage.fileExtension) file here, or choose one. You will see every language and word inside it, and how its cards come out, before anything is added.",
+                    description: "Drop a .\(WordsPackage.fileExtension) file here or choose one. You’ll see a preview before anything is added.",
                     buttonTitle: "Choose Package…",
                     fileExtension: WordsPackage.fileExtension,
                     choose: { isChoosingFile = true },
@@ -315,7 +315,7 @@ struct ImportPackageView: View {
                     }
                 } description: {
                     filled > 0
-                        ? Text("No new words: you have every one of these already. \(filled) of them are missing an example or a recording that this package can fill in, and nothing you have studied changes.")
+                        ? Text("No new words. \(filled) can get a missing example or recording.")
                         : Text("There are no words in what you have chosen, but there is still something to add.")
                 }
                 .frame(height: 330)
@@ -330,7 +330,7 @@ struct ImportPackageView: View {
 
             if package.manifest.includesProgress {
                 Label(
-                    "It carries its owner's schedule: the words will arrive part-learned.",
+                    "Includes the sender’s progress.",
                     systemImage: "clock.arrow.circlepath"
                 )
                 .font(.caption)
@@ -338,7 +338,7 @@ struct ImportPackageView: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
 
-            Text("A word the language already has is never replaced. Where it has no example or no recording yet, the one in this package fills the gap — its meaning, its schedule and everything you have studied stay exactly as they are.")
+            Text("Words you already have aren’t replaced; only a missing example or recording is filled in.")
                 .font(.caption)
                 .foregroundStyle(Palette.tertiaryText)
                 .fixedSize(horizontal: false, vertical: true)
@@ -388,7 +388,7 @@ struct ImportPackageView: View {
         case (false, false): sentences = [String(localized: "Nothing new was added to \(into).")]
         }
         if filled > 0 {
-            sentences.append(String(localized: "\(filled) words you already had gained an example or a recording; what you had studied is untouched."))
+            sentences.append(String(localized: "\(filled) words got an example or recording."))
         }
         if duplicates > 0 {
             sentences.append(String(localized: "\(duplicates) were already in your library."))

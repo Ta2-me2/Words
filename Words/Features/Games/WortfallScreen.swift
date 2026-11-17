@@ -48,7 +48,6 @@ struct WortfallScreen: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .navigationTitle(GameKind.wordFall.title)
-        .navigationSubtitle(profile.languagePair)
         .toolbar {
             ToolbarItem(id: "games.back", placement: .navigation) {
                 Button(action: close) {

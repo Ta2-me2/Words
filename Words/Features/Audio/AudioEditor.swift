@@ -62,7 +62,7 @@ struct AudioEditor: View {
             Button("Open System Settings…") { openMicrophoneSettings() }
             Button("Cancel", role: .cancel) { }
         } message: {
-            Text("Give Words access to the microphone in Privacy & Security to record a word in your own voice.")
+            Text("Allow microphone access in System Settings ▸ Privacy & Security.")
         }
     }
 
@@ -108,7 +108,7 @@ struct AudioEditor: View {
                 // between "go and install one" and "record it yourself":
                 // macOS has no voice for Georgian and never offers one.
                 Text(VoiceCatalog.voices(for: profile.learningCode).isEmpty
-                     ? "macOS has no voice for \(LanguageCatalog.name(for: profile.learningCode)). Record the word, or write how it sounds under it."
+                     ? "macOS has no voice for \(LanguageCatalog.name(for: profile.learningCode)). Record the word or add a transcription."
                      : "No voice installed for \(LanguageCatalog.name(for: profile.learningCode)).")
                     .font(.callout)
                     .foregroundStyle(Palette.secondaryText)

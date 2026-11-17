@@ -25,7 +25,7 @@ nonisolated enum StarterDeck {
 
         var message: String {
             switch self {
-            case .unreadable: String(localized: "What came back wasn’t a list of words. Try again, or try another model.")
+            case .unreadable: String(localized: "Wordy couldn’t write the list. Try again.")
             case .nothingNew: String(localized: "You already have every word Wordy thought of. Try again for others.")
             case .refused(let refusal): refusal.message
             }

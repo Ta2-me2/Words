@@ -46,10 +46,6 @@ func checkStringCatalog() {
           String(localized: "\(1) Words to Fill In") == "1 Word to Fill In")
     check("%lld Words to Fill In, many",
           String(localized: "\(3) Words to Fill In") == "3 Words to Fill In")
-    check("No new words: you have every one of these already. %lld of them are missing an example or a recording that this package can fill in, and nothing you have studied changes., one",
-          String(localized: "No new words: you have every one of these already. \(1) of them are missing an example or a recording that this package can fill in, and nothing you have studied changes.") == "No new words: you have every one of these already. One of them is missing an example or a recording that this package can fill in, and nothing you have studied changes.")
-    check("No new words: you have every one of these already. %lld of them are missing an example or a recording that this package can fill in, and nothing you have studied changes., many",
-          String(localized: "No new words: you have every one of these already. \(3) of them are missing an example or a recording that this package can fill in, and nothing you have studied changes.") == "No new words: you have every one of these already. 3 of them are missing an example or a recording that this package can fill in, and nothing you have studied changes.")
     check("Add %lld Words, one",
           String(localized: "Add \(1) Words") == "Add 1 Word")
     check("Add %lld Words, many",
@@ -74,10 +70,10 @@ func checkStringCatalog() {
           String(localized: "Added \(1) words to \("Spanish").") == "Added 1 word to Spanish.")
     check("Added %lld words to %@., many",
           String(localized: "Added \(3) words to \("Spanish").") == "Added 3 words to Spanish.")
-    check("%lld words you already had gained an example or a recording; what you had studied is untouched., one",
-          String(localized: "\(1) words you already had gained an example or a recording; what you had studied is untouched.") == "1 word you already had gained an example or a recording; what you had studied is untouched.")
-    check("%lld words you already had gained an example or a recording; what you had studied is untouched., many",
-          String(localized: "\(3) words you already had gained an example or a recording; what you had studied is untouched.") == "3 words you already had gained an example or a recording; what you had studied is untouched.")
+    check("%lld words got an example or recording., one",
+          String(localized: "\(1) words got an example or recording.") == "1 word got an example or recording.")
+    check("%lld words got an example or recording., many",
+          String(localized: "\(3) words got an example or recording.") == "3 words got an example or recording.")
     check("%lld were already in your library., one",
           String(localized: "\(1) were already in your library.") == "1 was already in your library.")
     check("%lld were already in your library., many",
@@ -174,10 +170,10 @@ func checkStringCatalog() {
           String(localized: "\(1) phrases") == "1 phrase")
     check("%lld phrases, many",
           String(localized: "\(3) phrases") == "3 phrases")
-    check("Only %lld reviews have come round so far — the figure settles as more words fall due., one",
-          String(localized: "Only \(1) reviews have come round so far — the figure settles as more words fall due.") == "Only 1 review has come round so far — the figure settles as more words fall due.")
-    check("Only %lld reviews have come round so far — the figure settles as more words fall due., many",
-          String(localized: "Only \(3) reviews have come round so far — the figure settles as more words fall due.") == "Only 3 reviews have come round so far — the figure settles as more words fall due.")
+    check("Only %lld reviews so far; the figure will settle., one",
+          String(localized: "Only \(1) reviews so far; the figure will settle.") == "Only 1 review so far; the figure will settle.")
+    check("Only %lld reviews so far; the figure will settle., many",
+          String(localized: "Only \(3) reviews so far; the figure will settle.") == "Only 3 reviews so far; the figure will settle.")
     check("%lld reviews · %@, one",
           String(localized: "\(1) reviews · \("Spanish")") == "1 review · Spanish")
     check("%lld reviews · %@, many",
@@ -285,7 +281,7 @@ func checkStringCatalogOutsideViews() {
     check("the stages are named as before",
           [LearningStage.new, .learning, .review, .relearning].map(\.title) == ["New", "Learning", "Review", "Relearning"])
     check("AIText: Apple Intelligence turned off",
-          AIText.problem(.turnedOff) == "Apple Intelligence is turned off. Turn it on in System Settings, or install a companion in Settings.")
+          AIText.problem(.turnedOff) == "Apple Intelligence is turned off. Turn it on in System Settings, or install a model in Settings.")
     check("AIText: a model not installed is named",
           AIText.problem(.notInstalled("Qwen3.5-4B")) == "Qwen3.5-4B isn’t installed. Install it in Settings, or choose Apple Intelligence there.")
     check("AIText: gigabytes keep one decimal", AIText.gigabytes(1_500_000_000) == "1.5 GB")

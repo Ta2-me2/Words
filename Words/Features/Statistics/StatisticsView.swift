@@ -32,7 +32,7 @@ struct StatisticsView: View {
             if summary.words == 0 {
                 LibraryEmptyState(
                     title: "Nothing to Count Yet",
-                    message: "Add words and review them. Every answer is kept, and this screen is built from them.",
+                    message: "Statistics appear after your first reviews.",
                     symbol: "chart.bar"
                 )
             } else {
@@ -51,7 +51,6 @@ struct StatisticsView: View {
             }
         }
         .navigationTitle(AppSection.statistics.title)
-        .navigationSubtitle(profile.languagePair)
     }
 
     private var summary: ProfileSummary {

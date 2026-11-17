@@ -32,7 +32,7 @@ struct StarterDeckSheet: View {
         VStack(spacing: 0) {
             SheetHeader(
                 title: "A First Deck from Wordy",
-                subtitle: "\(StarterDeck.wordCount) \(profile.displayName) words for your level. Nothing is added until you say so."
+                subtitle: "\(StarterDeck.wordCount) \(profile.displayName) words for your level. Nothing is added until you apply."
             )
 
             content

@@ -97,7 +97,6 @@ struct DictationScreen: View {
             .pageInsets()
         }
         .navigationTitle(GameKind.dictation.title)
-        .navigationSubtitle(profile.languagePair)
         .toolbar {
             ToolbarItem(placement: .navigation) {
                 Button("Games", systemImage: "chevron.left", action: close)

@@ -146,7 +146,7 @@ struct VoiceSettings: View {
         // is a language macOS has no voice for at all, and saying so saves a
         // trip to System Settings to look for one that was never there.
         if hasNoVoiceAtAll {
-            return String(localized: "macOS has no voice for \(LanguageCatalog.name(for: learningCode)). Words are heard from your own recordings; write how one sounds under it and the card will show that instead.")
+            return String(localized: "macOS has no voice for \(LanguageCatalog.name(for: learningCode)). Record the word or add a transcription.")
         }
 
         let counted = Self.tiers.compactMap { tier -> String? in
@@ -159,10 +159,9 @@ struct VoiceSettings: View {
             : String(localized: "Installed: \(counted.joined(separator: ", ")).")]
 
         if !missing.isEmpty {
-            sentences.append(String(localized: "The rest are installed by macOS itself — System Settings ▸ Accessibility ▸ Spoken Content ▸ System Voice ▸ Manage Voices."))
+            sentences.append(String(localized: "More voices: System Settings ▸ Accessibility ▸ Spoken Content."))
         }
 
-        sentences.append(String(localized: "Siri's own voices are not offered to applications."))
         return sentences.joined(separator: " ")
     }
 

@@ -112,7 +112,7 @@ struct DeckEditor: View {
                         }
                     }
                 } footer: {
-                    Text("A deck studied on its own gets its own allowance of new words, so working through one shelf does not use up another's day.")
+                    Text("A deck studied on its own has its own new-word limit.")
                 }
             }
             .formStyle(.grouped)
@@ -281,7 +281,7 @@ struct DeckEditor: View {
         } header: {
             Text("Subdecks")
         } footer: {
-            Text("Studying “\(shownName)” studies every deck inside it. A subdeck holds words, not decks of its own.")
+            Text("Studying “\(shownName)” includes its subdecks.")
         }
     }
 
@@ -308,9 +308,9 @@ struct DeckEditor: View {
             return "A deck inside “\(parent.displayName)”, studied on its own or together with it."
         }
         guard let profile else {
-            return "A shelf inside this language. Words can be studied one deck at a time."
+            return "A deck in this language."
         }
-        return "A shelf inside \(profile.displayName). Words can be studied one deck at a time."
+        return "A deck in \(profile.displayName)."
     }
 
     private var placementNote: LocalizedStringResource {

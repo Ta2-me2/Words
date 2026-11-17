@@ -90,7 +90,6 @@ struct GamesView: View {
             .pageInsets()
         }
         .navigationTitle(AppSection.games.title)
-        .navigationSubtitle(profile.languagePair)
     }
 
     // MARK: - WordFall

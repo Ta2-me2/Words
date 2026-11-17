@@ -69,7 +69,7 @@ nonisolated enum ListHint {
         let format = genders.isEmpty
             ? "word;meaning;[transcription];example;translation;note"
             : "word;meaning;gender (\(genders.joined(separator: ", ")));[transcription];example;translation;note"
-        let footer = String(localized: "Everything after the meaning is optional. A transcription is found by its brackets, so it never needs an empty column.")
+        let footer = String(localized: "Only the word and meaning are required.")
 
         guard let l = samples[learning] else { return [format, footer].joined(separator: "\n") }
 

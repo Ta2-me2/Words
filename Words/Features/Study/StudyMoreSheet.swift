@@ -84,7 +84,7 @@ struct StudyMoreSheet: View {
         let count = available.reviews.count
         guard count > 0 else { return "Nothing left to bring forward" }
         if heldBack > 0 {
-            return "\(heldBack) held back by your daily limit first, then words due in the coming days"
+            return "\(heldBack) held back by the daily limit, then words due soon"
         }
         return "Words due in the coming days, brought forward"
     }

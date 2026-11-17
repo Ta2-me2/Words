@@ -109,7 +109,7 @@ struct LanguageEditor: View {
         VStack(spacing: 0) {
             SheetHeader(
                 title: isEditing ? "Language" : "New Language",
-                subtitle: isEditing ? nil : "The language you are learning, and the one its words are explained in."
+                subtitle: isEditing ? nil : "The language you learn and the language of its meanings."
             )
 
             Form {
@@ -186,7 +186,7 @@ struct LanguageEditor: View {
                     LabeledContent("New words a day") {
                         CountField(value: $dailyNewLimit, in: LanguageProfile.Defaults.newLimitRange)
                     }
-                    .help("How many unseen words a day may be started. It keeps a long list of new words from becoming a wall of reviews tomorrow.")
+                    .help("New words to start each day.")
 
                     LabeledContent("On weekdays") {
                         CountField(value: $weekdayNewLimit, in: LanguageProfile.Defaults.newLimitRange, placeholder: "Same")
@@ -205,12 +205,12 @@ struct LanguageEditor: View {
                             Text(order.title).tag(order)
                         }
                     }
-                    .help("In random order, a day's new words are drawn from anywhere in the language or deck — the same ones all day, different ones tomorrow.")
+                    .help("Random: new words are picked from the whole language or deck, once a day.")
 
                     LabeledContent("Reviews a day") {
                         CountField(value: $dailyReviewLimit, in: LanguageProfile.Defaults.reviewLimitRange, placeholder: "No limit")
                     }
-                    .help("Leave empty for no limit. A limit does not make reviews go away: whatever it holds back waits until tomorrow.")
+                    .help("Empty means no limit. Reviews over the limit wait until tomorrow.")
 
                     // The one number that decides how much work a day holds.
                     // Explained on request rather than printed under the slider,
@@ -432,16 +432,16 @@ private struct RetentionInfo: View {
                 Text("Words remembered")
                     .font(.headline)
 
-                Text("How many of your words you want to still know when they come up again.")
+                Text("Share of words you should still remember at review.")
 
-                Text("At \(percent)%, about \(100 - percent) in 100 will have slipped by then — those simply get learned again.")
+                Text("At \(percent)%, about \(100 - percent) in 100 will be forgotten.")
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text("**Higher** — words come back sooner: less forgetting, more reviews each day.")
                     Text("**Lower** — fewer reviews, more forgetting.")
                 }
 
-                Text("90% suits most people. A change applies from each word's next answer.")
+                Text("90% suits most people.")
                     .foregroundStyle(Palette.secondaryText)
             }
             .font(.callout)

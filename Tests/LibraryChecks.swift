@@ -415,7 +415,7 @@ func checkWordActionPrompts() {
     let again = WordActionPrompt(.startAgain, ids: Set(words.prefix(7).map(\.id)), in: library)
     check("starting over names the number", again?.title == "Start 7 words again?" && again?.buttonTitle == "Start 7 Words Again")
     check("starting over says what is lost and what is kept",
-          again?.message.contains("intervals") == true && again?.message.contains("kept") == true)
+          again?.message.contains("schedule") == true && again?.message.contains("kept") == true)
 }
 
 /// The Library screen's rows and figures come from one pass, are the same as

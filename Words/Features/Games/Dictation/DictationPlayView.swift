@@ -362,9 +362,9 @@ struct DictationPlayView: View {
                     AIPrompt(text: request),
                     options: AIOptions(temperature: 0.3, maximumTokens: 220)
                 )
-                text = DictationHelp.read(answer, sentences: sentences) ?? String(localized: "Wordy couldn’t put that into words. Try again.")
+                text = DictationHelp.read(answer, sentences: sentences) ?? String(localized: "Wordy couldn’t answer. Try again.")
             } catch {
-                text = String(localized: "Wordy couldn’t answer just now.")
+                text = String(localized: "Wordy couldn’t answer. Try again.")
             }
             guard session.item?.key == key else { return }
             done(text)

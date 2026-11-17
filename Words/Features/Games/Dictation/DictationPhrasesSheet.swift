@@ -37,7 +37,7 @@ struct DictationPhrasesSheet: View {
                     }
                     .disabled(stage == .writing)
                 } footer: {
-                    Text("Wordy builds \(DictationPhrases.count) sentences on your own words. Nothing is added until you apply it.")
+                    Text("Wordy builds \(DictationPhrases.count) sentences on your own words. Nothing is added until you apply.")
                 }
 
                 Section { content }
@@ -150,7 +150,7 @@ struct DictationPhrasesSheet: View {
             } catch is CancellationError {
                 return
             } catch {
-                stage = .failed(String(localized: "Wordy couldn’t answer just now. Try again, or try another model."))
+                stage = .failed(String(localized: "Wordy couldn’t answer. Try again."))
             }
         }
     }

@@ -175,12 +175,12 @@ struct StartBlockView: View {
     private func detail(for step: StartStep) -> LocalizedStringResource {
         switch step {
         case .words:
-            return "Type one, let Wordy write a first deck, or bring one from Anki or another copy of Words."
+            return "Type words, let Wordy write a first deck, or import from Anki or Words."
         case .ai:
-            guard let model = installer.recommended else { return "Wordy answers questions about a card." }
-            return "Wordy answers questions about a card. Recommended for this Mac: \(model.name)."
+            guard let model = installer.recommended else { return "Wordy answers questions about your cards." }
+            return "Wordy answers questions about your cards. Recommended: \(model.name)."
         case .introduction:
-            return "Your goal, your level and how long you have a day. It sets how many new words a day."
+            return "Your goal, level and daily time set how many new words you get."
         case .browser:
             return "Words from series in your browser arrive in Words on their own."
         }

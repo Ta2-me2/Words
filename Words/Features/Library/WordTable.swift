@@ -400,9 +400,9 @@ final class WordCell: NSTableCellView {
             let symbol = isSpeaking ? "speaker.wave.2.fill" : (row.audio.hasClip ? "waveform" : "speaker.wave.2")
             button.image = Self.symbol(symbol, description: row.audio.hasClip ? String(localized: "Play recording") : String(localized: "Listen"))
             toolTip = switch row.audio {
-            case .clip(.recorded): String(localized: "Your recording — click to play")
-            case .clip(.imported): String(localized: "An imported recording — click to play")
-            case .voice: String(localized: "No recording; click to hear the system voice")
+            case .clip(.recorded): String(localized: "Your recording. Click to play.")
+            case .clip(.imported): String(localized: "Imported recording. Click to play.")
+            case .voice: String(localized: "No recording. Click to hear the system voice.")
             case .none: nil
             }
 

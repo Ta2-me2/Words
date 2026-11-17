@@ -12,11 +12,11 @@ nonisolated enum AIText {
         case .ready:
             nil
         case .turnedOff:
-            String(localized: "Apple Intelligence is turned off. Turn it on in System Settings, or install a companion in Settings.")
+            String(localized: "Apple Intelligence is turned off. Turn it on in System Settings, or install a model in Settings.")
         case .preparing:
             String(localized: "Apple Intelligence is still getting ready on this Mac. Try again in a few minutes.")
         case .unsupported:
-            String(localized: "This Mac can’t run the companion.")
+            String(localized: "This Mac can’t run this model.")
         case .notInstalled(let name):
             String(localized: "\(name) isn’t installed. Install it in Settings, or choose Apple Intelligence there.")
         case .retired(let name):
@@ -66,9 +66,9 @@ nonisolated enum AIText {
     /// What a mark beside a model's name means, said when the pointer rests on it.
     static func abilityHelp(_ ability: AICapabilities) -> String {
         if ability == .seesPictures {
-            return String(localized: "Reads pictures. It can look at the photo or drawing on a card.")
+            return String(localized: "Reads pictures on cards.")
         }
-        return String(localized: "Acts for you. Wordy can add words, fill in examples and change study settings, after you approve.")
+        return String(localized: "Can add words, write examples and change settings, with your approval.")
     }
 
     /// How far a Mac is from a model it cannot take: what it has, what is
@@ -120,7 +120,7 @@ nonisolated enum AIText {
         case .badKey:
             String(localized: "\(service) didn’t accept the key. Check it and try again.")
         case .rateLimited:
-            String(localized: "\(service) says there are too many requests, or the quota is used up. Try again in a moment.")
+            String(localized: "\(service) says there are too many requests or the quota is used up. Try again later.")
         case .modelMissing(let name):
             String(localized: "\(service) has nothing called “\(name)”. Check the address and the model name.")
         case .contextFull, .unsupportedLanguage, .refused:
@@ -128,7 +128,7 @@ nonisolated enum AIText {
         case .timeout:
             String(localized: "\(service) took too long to answer.")
         case .serverError:
-            String(localized: "\(service) is having trouble on its side. Try again later.")
+            String(localized: "\(service) is having problems. Try again later.")
         case .interrupted:
             String(localized: "The answer from \(service) was cut off. Try again.")
         case .other(let text):
@@ -150,17 +150,17 @@ nonisolated enum AIText {
         case .refused:
             String(localized: "\(engineName) can’t help with that one. Try asking about the card another way.")
         case .rateLimited:
-            String(localized: "Too many questions at once. Wait a moment and ask again.")
+            String(localized: "Too many requests. Try again later.")
         case .timeout:
             String(localized: "The answer took too long. Try again.")
         case .serverError:
-            String(localized: "\(engineName) is having trouble on its side. Try again in a minute.")
+            String(localized: "\(engineName) is having problems. Try again later.")
         case .interrupted:
-            String(localized: "The answer was cut off. Ask again.")
+            String(localized: "The answer was cut off. Try again.")
         case .contextFull:
             String(localized: "This conversation got too long. Start over to keep asking.")
         case .noNetwork:
-            String(localized: "\(engineName) can’t be reached: this Mac is offline. Check the connection and ask again.")
+            String(localized: "No internet connection. Try again.")
         case .badKey:
             String(localized: "\(engineName) didn’t accept its key. Check it in Settings.")
         case .modelMissing(let name):
@@ -174,21 +174,21 @@ nonisolated enum AIText {
     static func sentenceProblem(_ failure: AIFailure, word: String) -> String {
         switch failure {
         case .unsupportedLanguage:
-            String(localized: "This companion doesn’t write that language yet.")
+            String(localized: "This model doesn’t support that language yet.")
         case .refused:
-            String(localized: "The companion wouldn’t write a sentence for “\(word)”.")
+            String(localized: "Wordy couldn’t write a sentence for “\(word)”.")
         case .rateLimited:
-            String(localized: "Too many at once — wait a moment and try again.")
+            String(localized: "Too many requests. Try again later.")
         case .timeout:
             String(localized: "It took too long. Try again.")
         case .serverError:
-            String(localized: "The service is having trouble. Try again later.")
+            String(localized: "The service is having problems. Try again later.")
         case .interrupted:
             String(localized: "The answer was cut off. Try again.")
         case .contextFull:
-            String(localized: "The companion ran out of room. Try again.")
+            String(localized: "Wordy ran out of room. Try again.")
         case .noNetwork:
-            String(localized: "No connection. Check it and try again.")
+            String(localized: "No internet connection. Try again.")
         case .badKey:
             String(localized: "The key wasn’t accepted. Check it in Settings.")
         case .modelMissing(let name):

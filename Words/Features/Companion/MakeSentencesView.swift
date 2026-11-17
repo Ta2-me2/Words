@@ -65,7 +65,7 @@ struct MakeSentencesView: View {
             } header: {
                 Text("What there is")
             } footer: {
-                Text("The oldest words first. A sentence is written for each, and goes onto that word as its example — so it turns up on the card during an ordinary sitting, and in the dictation game.")
+                Text("Oldest words first. Each gets a sentence as its example.")
             }
 
             if candidates.isEmpty {

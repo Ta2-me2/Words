@@ -15,7 +15,7 @@ struct ListPromptButton: View {
 
     var body: some View {
         Button("AI Prompt…") { isShown.toggle() }
-            .help("Instructions that make an AI write a list in this format")
+            .help("Ask any AI for a list in this format")
             .popover(isPresented: $isShown, arrowEdge: .bottom) {
                 ListPromptEditor(profile: profile)
             }
@@ -41,7 +41,7 @@ private struct ListPromptEditor: View {
                 Text("Prompt for an AI")
                     .font(.headline)
 
-                Text("Paste it into a chat with an AI, then say what you need — “100 \(LanguageCatalog.name(for: profile.learningCode)) words for level A1”. Paste the list it writes back here.")
+                Text("Paste it into any AI chat and ask, for example, “100 \(LanguageCatalog.name(for: profile.learningCode)) words for A1”. Paste the answer here.")
                     .font(.callout)
                     .foregroundStyle(Palette.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)

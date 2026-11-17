@@ -16,10 +16,10 @@ func checkAIChoiceAndTexts() {
 
     check("an engine that is ready has nothing to say", AIText.problem(.ready) == nil)
     check("Apple Intelligence turned off",
-          AIText.problem(.turnedOff) == "Apple Intelligence is turned off. Turn it on in System Settings, or install a companion in Settings.")
+          AIText.problem(.turnedOff) == "Apple Intelligence is turned off. Turn it on in System Settings, or install a model in Settings.")
     check("Apple Intelligence still preparing",
           AIText.problem(.preparing) == "Apple Intelligence is still getting ready on this Mac. Try again in a few minutes.")
-    check("a Mac that cannot run it", AIText.problem(.unsupported) == "This Mac can’t run the companion.")
+    check("a Mac that cannot run it", AIText.problem(.unsupported) == "This Mac can’t run this model.")
     check("a model that is not on disk",
           AIText.problem(.notInstalled("Gemma 3 4B")) == "Gemma 3 4B isn’t installed. Install it in Settings, or choose Apple Intelligence there.")
 
@@ -34,7 +34,7 @@ func checkAIChoiceAndTexts() {
           AIText.chatProblem(.other("Something broke."), engineName: "Fake", learning: "German") == "Something broke."
           && AIText.sentenceProblem(.other("Something broke."), word: "Haus") == "Something broke.")
     check("the old words are the old words",
-          AIText.chatProblem(.rateLimited, engineName: "Fake", learning: "German") == "Too many questions at once. Wait a moment and ask again."
+          AIText.chatProblem(.rateLimited, engineName: "Fake", learning: "German") == "Too many requests. Try again later."
           && AIText.sentenceProblem(.refused, word: "Haus").contains("“Haus”"))
     check("a missing model is named in both",
           AIText.chatProblem(.modelMissing("Gemma 3 4B"), engineName: "Fake", learning: "German").contains("Gemma 3 4B")

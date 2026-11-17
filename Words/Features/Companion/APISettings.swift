@@ -72,7 +72,7 @@ struct APISettings: View {
             if let problem {
                 Text(problem).foregroundStyle(.red)
             } else if !draft.isOnThisMac {
-                Text("Everything you ask goes to \(draft.serviceName), under its terms. The key stays in your Keychain, not in a file.")
+                Text("Questions go to \(draft.serviceName) under its terms. The key is kept in Keychain.")
             } else {
                 Text("This server runs on your Mac. Nothing you ask it leaves it.")
             }

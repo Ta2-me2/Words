@@ -78,7 +78,7 @@ struct InventLanguage: View {
         VStack(spacing: 0) {
             SheetHeader(
                 title: "Your Language",
-                subtitle: "Name it and give it a flag. Everything else works the same."
+                subtitle: "Name it and give it a flag."
             )
 
             Form {

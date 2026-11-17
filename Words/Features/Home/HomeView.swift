@@ -63,7 +63,6 @@ struct HomeView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in readStart() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in readStart() }
         .navigationTitle(AppSection.home.title)
-        .navigationSubtitle(profile.languagePair)
     }
 
     // MARK: - A package from the browser that did not open
@@ -192,7 +191,7 @@ struct HomeView: View {
     }
 
     private func sentence(for plan: DailyPlan) -> String {
-        guard !plan.isEmpty else { return String(localized: "nothing scheduled") }
+        guard !plan.isEmpty else { return String(localized: "Nothing scheduled") }
         var parts: [String] = []
         if plan.reviews > 0 {
             parts.append(String(localized: "\(plan.reviews) reviews"))
@@ -485,7 +484,7 @@ struct StreakWeek: View {
         switch state {
         case .studied: String(localized: "studied")
         case .frozen: String(localized: "frozen")
-        case .today: String(localized: "today, not studied yet")
+        case .today: String(localized: "Today, not studied yet")
         case .missed: String(localized: "missed")
         case .ahead: String(localized: "still to come")
         }

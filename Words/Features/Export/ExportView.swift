@@ -24,7 +24,7 @@ struct ExportView: View {
                 } header: {
                     Text("What to take")
                 } footer: {
-                    Text("The number beside a row is what that row itself holds. Ticking a deck ticks the decks inside it.")
+                    Text("Ticking a deck ticks its subdecks.")
                 }
 
                 Section {
@@ -34,14 +34,14 @@ struct ExportView: View {
                 } header: {
                     Text("Files")
                 } footer: {
-                    Text("Turning one off leaves the words and takes only the files off them.")
+                    Text("Words are exported without these files.")
                 }
 
                 Section {
                     Toggle(isOn: $model.selection.includesProgress) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("My progress")
-                            Text("The dates, the schedule and every answer behind it. Leave it off to hand somebody a deck they can start from the beginning; turn it on to keep a copy of your own work.")
+                            Text("Schedule and answer history. Leave off to share a deck to start from scratch.")
                                 .font(.caption)
                                 .foregroundStyle(Palette.secondaryText)
                                 .fixedSize(horizontal: false, vertical: true)

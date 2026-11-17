@@ -861,8 +861,8 @@ struct WordCardEditor: View {
         else { return "" }
 
         return mark.isSpoken
-            ? String(localized: "The gender. Type the article with the word, or choose it here.")
-            : String(localized: "The gender. Shown beside the word on the card, and never read aloud.")
+            ? String(localized: "Type the article with the word, or choose it here.")
+            : String(localized: "Shown beside the word on the card.")
     }
 
     /// "die" reads better than "Feminine" for a German learner, and "жен."
@@ -973,7 +973,7 @@ struct WordCardEditor: View {
         } else {
             Task {
                 guard await recorder.requestAccess() else {
-                    audioProblem = String(localized: "Give Words access to the microphone in System Settings, under Privacy & Security, to record in your own voice.")
+                    audioProblem = String(localized: "Allow microphone access in System Settings ▸ Privacy & Security.")
                     return
                 }
                 speaker.stop()

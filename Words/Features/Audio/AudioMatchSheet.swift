@@ -23,7 +23,7 @@ struct AudioMatchSheet: View {
         VStack(spacing: 0) {
             SheetHeader(
                 title: "Add Recordings",
-                subtitle: "Files are matched to words by their name — “Mutter.m4a” to Mutter."
+                subtitle: "Files are matched to words by name: “house.m4a” → house."
             )
 
             content

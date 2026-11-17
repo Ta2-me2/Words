@@ -146,7 +146,7 @@ struct AssistantPanel: View {
             case .unsupported:
                 unavailable(
                     title: "Not available on this Mac",
-                    message: "This Mac can’t run the companion.",
+                    message: "This Mac can’t run this model.",
                     opensSettings: false
                 )
             case .retired(let name):

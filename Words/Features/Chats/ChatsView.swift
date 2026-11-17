@@ -54,7 +54,7 @@ struct ChatsView: View {
             Button("Delete Chat", role: .destructive) { delete(chat) }
             Button("Cancel", role: .cancel) {}
         } message: { _ in
-            Text("The conversation is removed from this Mac and cannot be brought back. The word stays in your library.")
+            Text("This cannot be undone. The word stays in your library.")
         }
     }
 
@@ -140,7 +140,7 @@ struct ChatsView: View {
                 Color.clear.frame(width: Self.bigWordy * 1.25, height: Self.bigWordy * 1.25)
                 Text(shelf.isEmpty ? "Ask Wordy anything" : "Pick a chat, or start a new one")
                     .font(.title3.weight(.medium))
-                Text("Conversations from your reviews and practice end up here too.")
+                Text("Chats from reviews show up here too.")
                     .font(.callout)
                     .foregroundStyle(Palette.secondaryText)
                 Button("New Chat", action: newChat)

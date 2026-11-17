@@ -34,7 +34,7 @@ struct RememberingSection: View {
                 overTime(periods)
                 declaredKnown
             } else {
-                Text("No word has come round yet. This fills in as the words you have learned fall due — a learning step is not a memory being tested, so none of them is counted here.")
+                Text("No reviews yet. Learned words show up here once they’re due.")
                     .font(.callout)
                     .foregroundStyle(Palette.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
@@ -74,15 +74,15 @@ struct RememberingSection: View {
     /// that cries wolf at every wobble teaches the learner to ignore it.
     private func verdict(share: Double, total: Int) -> LocalizedStringResource {
         guard total >= TrueRetention.enoughToJudge else {
-            return "Only \(total) reviews have come round so far — the figure settles as more words fall due."
+            return "Only \(total) reviews so far; the figure will settle."
         }
         if share < target - 0.07 {
-            return "Below what the schedule aims for: words are coming back round before you can recall them. Asking for a higher share in this language's settings shortens every interval."
+            return "Below target. Raising retention in settings shortens intervals."
         }
         if share > target + 0.07 {
-            return "Above what the schedule aims for — you are remembering more than it plans for. Asking for a lower share would stretch the intervals and save you reviews."
+            return "Above target. Lowering retention saves reviews."
         }
-        return "About what the schedule aims for, which is what it is meant to do."
+        return "On target."
     }
 
     // MARK: - By how long the word waited
@@ -125,7 +125,7 @@ struct RememberingSection: View {
                 }
             }
 
-            Text("The line across each bar is what the schedule aims for. A band that falls short of it is one where the intervals have outrun your memory.")
+            Text("The line marks the target. Bars below it mean intervals are too long.")
                 .font(.caption)
                 .foregroundStyle(Palette.tertiaryText)
                 .fixedSize(horizontal: false, vertical: true)
@@ -164,7 +164,7 @@ struct RememberingSection: View {
                 }
             }
 
-            Text("Young is a word still waiting under three weeks; known is one waiting longer, which is where the line is usually drawn.")
+            Text("Young: interval under 3 weeks. Known: 3 weeks or more.")
                 .font(.caption)
                 .foregroundStyle(Palette.tertiaryText)
                 .fixedSize(horizontal: false, vertical: true)
@@ -209,7 +209,7 @@ struct RememberingSection: View {
                     Spacer(minLength: 0)
                 }
 
-                Text("Easy on a word never seen before means “I knew this already”, and the word is set aside for a month rather than days. This is the row that says whether that holds.")
+                Text("Words marked Easy on first sight: were they really known?")
                     .font(.caption)
                     .foregroundStyle(Palette.tertiaryText)
                     .fixedSize(horizontal: false, vertical: true)

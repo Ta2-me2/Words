@@ -19,7 +19,7 @@ struct SettingsView: View {
             Tab("Wordy", systemImage: "brain.head.profile", value: AppSettings.SettingsTab.wordy) {
                 WordySettings()
             }
-            Tab("AI Companion", systemImage: "sparkles", value: AppSettings.SettingsTab.ai) {
+            Tab("AI", systemImage: "sparkles", value: AppSettings.SettingsTab.ai) {
                 CompanionSettings()
             }
         }
@@ -101,7 +101,7 @@ private struct BrowserSettings: View {
             if let problem {
                 Text(problem).foregroundStyle(.red)
             } else {
-                Text("Lets Words EX see the words you know and add the ones from a series to your decks. Words does not have to be open.")
+                Text("Words EX sees your words and adds new ones from series. Words doesn’t need to be open.")
             }
         }
         .onAppear { reload() }
@@ -160,13 +160,11 @@ struct CompanionSettings: View {
             Section {
                 Toggle("Show Wordy beside the card", isOn: $settings.showsWordyInSittings)
             } footer: {
-                Text("When it is hidden, the chat opens from the button in the sitting’s header.")
+                Text("When hidden, open the chat from the button above the card.")
             }
 
             Section {
                 appleRow
-            } footer: {
-                Text("The companion answers questions about the card in front of you during a sitting — the word, the sentence, the grammar.")
             }
 
             Section {
@@ -258,7 +256,7 @@ struct CompanionSettings: View {
         } badges: {
             abilityMarks(AppleEngine().capabilities)
         } detail: {
-            Text("Built into macOS. Nothing to download. Russian is not among its languages yet.")
+            Text("Built into macOS. Nothing to download.")
         } status: {
             switch AppleEngine.currentReadiness {
             case .ready:

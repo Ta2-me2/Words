@@ -614,7 +614,7 @@ struct StudySessionView: View {
         }
         .buttonStyle(.borderless)
         .foregroundStyle(Palette.secondaryText)
-        .help("This one keeps going. A picture might hold it.")
+        .help("Keeps slipping. Try adding a picture.")
         .padding(.top, 4)
     }
 
@@ -695,7 +695,7 @@ struct StudySessionView: View {
                 .controlSize(.large)
                 .keyboardShortcut(gradeShortcut(grade, session: session))
                 .help(grade == .easy && session.isFirstSight
-                      ? "You knew this word before you added it. It is counted as known, and comes back in about a month."
+                      ? "Marked as known. It comes back in about a month."
                       : "")
         }
     }

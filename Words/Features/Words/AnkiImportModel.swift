@@ -299,7 +299,7 @@ final class AnkiImportModel {
         guard let current else { return nil }
         if current.term.isEmpty { return String(localized: "Skipped: the word is empty in this note.") }
         if current.meaning.isEmpty { return String(localized: "Skipped: the meaning is empty in this note.") }
-        if current.isDuplicate { return String(localized: "Skipped: this word with this meaning is already in the library or earlier in the deck.") }
+        if current.isDuplicate { return String(localized: "Skipped: already added.") }
         return nil
     }
 
@@ -308,15 +308,15 @@ final class AnkiImportModel {
         let example = plan.words.contains { $0.exampleAudio != nil }
         switch (audio, word, example) {
         case (.ourVoice, _, _):
-            return String(localized: "Words’ voice reads the word and the example. None of the deck’s recordings are imported.")
+            return String(localized: "Recordings aren’t imported. The system voice reads everything.")
         case (.deck, true, true):
-            return String(localized: "The deck’s recordings are used for the word and the example.")
+            return String(localized: "Recordings: word and example.")
         case (.deck, true, false):
-            return String(localized: "The deck has recordings of the word only. Words’ voice reads the examples.")
+            return String(localized: "Recordings: word only. The system voice reads the example.")
         case (.deck, false, true):
-            return String(localized: "The deck has recordings of the example only. Words’ voice reads the word.")
+            return String(localized: "Recordings: example only. The system voice reads the word.")
         case (.deck, false, false):
-            return String(localized: "No recordings are assigned. Words’ voice reads everything.")
+            return String(localized: "No recordings. The system voice reads everything.")
         }
     }
 }

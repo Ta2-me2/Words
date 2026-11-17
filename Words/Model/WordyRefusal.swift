@@ -116,7 +116,7 @@ nonisolated enum WordyRefusal: Error, Hashable, Sendable {
         case .nothingToDo:
             String(localized: "Nothing would change.")
         case .oneDeckPerCard:
-            String(localized: "Put all the new words of one answer in one add_words call, with one deck.")
+            String(localized: "I can add words to one deck per answer.")
         }
     }
 }

@@ -25,7 +25,7 @@ struct CustomLanguagesView: View {
         VStack(spacing: 0) {
             SheetHeader(
                 title: "Your Languages",
-                subtitle: "A language the app does not know. It works like any other, without the gender help."
+                subtitle: "Works like any other, without gender hints."
             )
 
             Form {

@@ -42,8 +42,8 @@ nonisolated struct WordActionPrompt: Equatable, Sendable {
                 : String(localized: "Their history and files are deleted too. This cannot be undone.")
         case .startAgain:
             term != nil
-                ? String(localized: "Its intervals and due dates are lost; the history of answers is kept. This cannot be undone.")
-                : String(localized: "Their intervals and due dates are lost; the history of answers is kept. This cannot be undone.")
+                ? String(localized: "Its schedule is reset; answer history is kept. This cannot be undone.")
+                : String(localized: "Their schedule is reset; answer history is kept. This cannot be undone.")
         }
     }
 
