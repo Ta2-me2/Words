@@ -1,7 +1,7 @@
 import Foundation
 
 /// A model the spike measures. Revisions are pinned so a run can be repeated.
-public struct SpikeModel: Sendable, Codable, Hashable {
+nonisolated public struct SpikeModel: Sendable, Codable, Hashable {
     public enum Family: String, Sendable, Codable {
         case qwen35, gemma4, apple
     }

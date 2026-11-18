@@ -1,7 +1,7 @@
 import Foundation
 
 /// What was measured about one model, as the recommendation needs it.
-public struct Measured: Sendable, Equatable {
+nonisolated public struct Measured: Sendable, Equatable {
     public let id: String
     public let tokensPerSecond: Double
     public let peakBytesLong: Int64
@@ -17,7 +17,7 @@ public struct Measured: Sendable, Equatable {
     }
 }
 
-public enum Thresholds {
+nonisolated public enum Thresholds {
     public static let ramSteps = [8, 16, 24, 32]
     /// The share of memory a model may take; the rest is the system, the browser and Words.
     public static let memoryShare = 0.5

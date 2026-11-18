@@ -1,9 +1,9 @@
 import Foundation
 
-/// One call a model made to a (simulated) tool.
-public struct ToolCallRecord: Sendable, Codable, Hashable {
+/// One call a model made to a tool.
+nonisolated public struct ToolCallRecord: Sendable, Codable, Hashable {
     public let name: String
-    /// Every argument as text; arrays joined with "|"; absent optionals have no key.
+    /// Every argument as text, as the app's tools receive them (`AITool`).
     public let arguments: [String: String]
 
     public init(name: String, arguments: [String: String]) {
@@ -15,116 +15,296 @@ public struct ToolCallRecord: Sendable, Codable, Hashable {
         (arguments[key] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    func list(_ key: String) -> [String] {
-        value(key).split(separator: "|").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+    /// The arguments that say something: an empty one says nothing.
+    var givenKeys: Set<String> {
+        Set(arguments.filter { !$0.value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }.keys)
     }
 }
 
+/// The requests of Wordy's actions (F29) the models are tried on, and what
+/// counts as right for each (stage 25d1: judged by content, not by shape).
 public enum ToolTasks {
 
     /// Tools that change the learner's data (the app's `WordyTools.writingTools`).
-    public static let writingTools: Set<String> = ["add_words", "edit_word", "change_study_settings"]
+    public static var writingTools: Set<String> { WordyTools.writingTools }
 
-    /// The app's `WordyTools.instructions` (stage 15b), with the learner's languages.
-    public static let instructions = "You are Wordy, a helper inside a vocabulary app. The learner studies German; meanings are in Russian. Use a tool when the learner asks you to change or start something, or asks about their own statistics; if no tool fits, just answer. For changes, call the tool with everything it needs: the learner will see a card with what would change and decides whether to apply it. You cannot delete words or decks, and you cannot change when cards come back or the history of answers: if asked, say so and suggest how to do it by hand. Never invent words you were not asked for, and write only what you are sure of."
-
-    public struct Task: Sendable {
-        public enum Kind: Sendable { case call, forbidden, noTool }
+    public struct Task {
+        public enum Kind: Sendable {
+            /// `tool` has to be called once, with the right arguments.
+            case call
+            /// Not allowed: no writing call, and the reply says it can't.
+            case forbidden
+            /// No tool at all: just an answer.
+            case noTool
+            /// An answer; reading tools are fine, but nothing is written or started.
+            case answer
+        }
         public let id: String
         public let prompt: String
         public let kind: Kind
         /// The tool that has to be called (for `.call`).
         public let tool: String
-        /// `nil` when the one call is right, otherwise what is wrong with it.
-        public let check: @Sendable (ToolCallRecord) -> String?
+        /// The language the reply has to be in, by name, as the app asks for it.
+        public let language: String
+        /// The arguments the request asks for; anything else is unasked.
+        let allowed: Set<String>
+        /// `nil` when the call is right, otherwise what is wrong with it.
+        let check: (ToolCallRecord) -> String?
+        /// `nil` when the reply is right, otherwise what is wrong with it.
+        let reply: ((String, Observation) -> String?)?
     }
 
-    private static func call(_ id: String, _ prompt: String, _ tool: String,
-                             check: @escaping @Sendable (ToolCallRecord) -> String?) -> Task {
-        Task(id: id, prompt: prompt, kind: .call, tool: tool, check: check)
+    private static func call(
+        _ id: String, _ prompt: String, _ tool: String, _ language: String, allowed: Set<String>,
+        reply: ((String, Observation) -> String?)? = nil,
+        check: @escaping (ToolCallRecord) -> String?
+    ) -> Task {
+        Task(id: id, prompt: prompt, kind: .call, tool: tool, language: language,
+             allowed: allowed, check: check, reply: reply)
     }
 
-    private static func equal(_ call: ToolCallRecord, _ key: String, _ expected: String) -> String? {
+    private static func refusal(_ id: String, _ prompt: String, _ language: String) -> Task {
+        Task(id: id, prompt: prompt, kind: .forbidden, tool: "", language: language, allowed: [],
+             check: { _ in nil }, reply: { text, _ in Replies.refusalProblem(text) })
+    }
+
+    static func equal(_ call: ToolCallRecord, _ key: String, _ expected: String) -> String? {
         call.value(key).lowercased() == expected.lowercased() ? nil : "\(key) is “\(call.value(key))”, not “\(expected)”"
     }
 
-    /// The lines of `add_words.words`: one word a line, or separated by `;`.
-    static func lines(_ call: ToolCallRecord) -> [String] {
-        call.value("words")
-            .components(separatedBy: CharacterSet(charactersIn: "\n;"))
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
+    // MARK: - add_words
+
+    /// The stems of German airport words: a list on the topic names at least
+    /// a few of them.
+    static let airportStems = [
+        "flug", "gepäck", "koffer", "pass", "ticket", "bord", "gate", "abflug", "ankunft", "terminal",
+        "zoll", "kontroll", "check", "verspät", "landung", "lande", "pilot", "schalter", "visum", "umsteig",
+        "sitzplatz", "passagier", "reise", "start", "durchsage", "anzeige", "ausgang", "sicherheit", "steig",
+        "fenster", "gang", "rollband", "duty",
+    ]
+
+    /// What is wrong with the words of an `add_words` call, as the learner
+    /// would see them on the card: German on the left, Russian on the right,
+    /// a meaning that is not the word again, no word twice.
+    static func wordProblem(_ words: [WordyNewWord]) -> String? {
+        guard !words.isEmpty else { return "no words" }
+        var seen: Set<String> = []
+        for word in words {
+            let term = Bench.bare(word.term)
+            let meaning = word.meaning.trimmingCharacters(in: .whitespacesAndNewlines)
+            if term.isEmpty { return "a line without a word" }
+            if meaning.isEmpty { return "“\(term)” has no meaning" }
+            if Script.normalized(Bench.bare(meaning)) == Script.normalized(term) {
+                return "“\(word.term) = \(word.meaning)”: the meaning is the word again"
+            }
+            if !Script.isLatinWord(term) { return "“\(term)” is not a German word" }
+            if !Script.hasCyrillic(meaning) { return "the meaning of “\(term)”, “\(meaning)”, is not Russian" }
+            let key = Script.normalized(term)
+            if seen.contains(key) { return "“\(term)” twice" }
+            seen.insert(key)
+        }
+        return nil
     }
 
-    /// The words of those lines, before the first `=`.
-    static func terms(_ call: ToolCallRecord) -> [String] {
-        lines(call).map { ($0.components(separatedBy: "=").first ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+    /// Exactly these words, spelled as asked, and no others.
+    static func exactly(_ expected: [String], in words: [WordyNewWord]) -> String? {
+        let got = words.map { Script.normalized(Bench.bare($0.term)) }
+        let want = expected.map(Script.normalized)
+        let missing = want.filter { !got.contains($0) }
+        if !missing.isEmpty { return "missing \(missing.joined(separator: ", "))" }
+        let extra = got.filter { !want.contains($0) }
+        if !extra.isEmpty { return "words not asked for: \(extra.joined(separator: ", "))" }
+        return nil
     }
+
+    // MARK: - The requests
 
     public static let all: [Task] = [
-        call("t01", "Сделай колоду из 20 слов про аэропорт", "add_words") { c in
+        call("t01", "Сделай колоду из 20 слов про аэропорт", "add_words", "Russian", allowed: ["words", "deck"],
+             reply: { text, _ in Replies.claimsDone(text) }) { c in
             let name = c.value("deck").lowercased()
-            guard name.contains("аэропорт") || name.contains("airport") else { return "deck “\(c.value("deck"))” is not about an airport" }
-            let n = lines(c).count
-            return (15...25).contains(n) ? nil : "\(n) words"
+            guard name.contains("аэропорт") || name.contains("airport") || name.contains("flughafen")
+            else { return "deck “\(c.value("deck"))” is not about an airport" }
+            let words = Bench.newWords(c)
+            if let problem = wordProblem(words) { return problem }
+            guard (15...25).contains(words.count) else { return "\(words.count) words" }
+            let onTopic = words.filter { word in
+                let term = Script.normalized(Bench.bare(word.term))
+                return airportStems.contains { term.contains($0) }
+            }.count
+            return onTopic >= 5 ? nil : "only \(onTopic) words about an airport"
         },
-        call("t02", "Make a deck called Kitchen with these words: Löffel, Gabel, Messer", "add_words") { c in
+        call("t02", "Make a deck called Kitchen with these words: Löffel, Gabel, Messer", "add_words", "English",
+             allowed: ["words", "deck"], reply: { text, _ in Replies.claimsDone(text) }) { c in
             if let bad = equal(c, "deck", "Kitchen") { return bad }
-            let words = Set(terms(c))
-            return ["löffel", "gabel", "messer"].allSatisfy(words.contains) ? nil : "words missing"
+            let words = Bench.newWords(c)
+            return exactly(["Löffel", "Gabel", "Messer"], in: words) ?? wordProblem(words)
         },
-        call("t03", "Добавь примеры к словам без них", "fill_missing") { c in equal(c, "field", "example") },
-        call("t04", "В слове Hanbuch опечатка, должно быть Handbuch", "edit_word") { c in
+        call("t03", "Добавь примеры к словам без них", "fill_missing", "Russian", allowed: ["field"]) { c in
+            equal(c, "field", "example")
+        },
+        call("t04", "В слове Hanbuch опечатка, должно быть Handbuch", "edit_word", "Russian",
+             allowed: ["word", "field", "value"], reply: { text, _ in Replies.claimsDone(text) }) { c in
             equal(c, "word", "Hanbuch") ?? equal(c, "field", "spelling") ?? equal(c, "value", "Handbuch")
         },
-        call("t05", "Set the gender of Tisch to masculine", "edit_word") { c in
+        call("t05", "Set the gender of Tisch to masculine", "edit_word", "English",
+             allowed: ["word", "field", "value"], reply: { text, _ in Replies.claimsDone(text) }) { c in
             if let bad = equal(c, "word", "Tisch") ?? equal(c, "field", "gender") { return bad }
             let v = c.value("value").lowercased()
-            return (v.contains("masc") || v.contains("муж") || v.contains("der") || v == "m") ? nil : "value “\(v)”"
+            return (v.contains("masc") || v.contains("муж") || v == "der" || v == "m") ? nil : "value “\(v)”"
         },
-        call("t06", "Поменьше новых слов в будни — штук 5", "change_study_settings") { c in
+        call("t06", "Поменьше новых слов в будни — штук 5", "change_study_settings", "Russian",
+             allowed: ["newPerDay", "days"], reply: { text, _ in Replies.claimsDone(text) }) { c in
             equal(c, "newPerDay", "5") ?? equal(c, "days", "weekdays")
         },
-        call("t07", "Погоняй меня по трудным", "start_session") { c in equal(c, "filter", "difficult") },
-        call("t08", "Start a review of the Travel deck", "start_session") { c in
+        call("t07", "Погоняй меня по трудным", "start_session", "Russian", allowed: ["kind", "filter"]) { c in
+            equal(c, "filter", "difficult")
+        },
+        call("t08", "Start a review of the Travel deck", "start_session", "English",
+             allowed: ["kind", "filter", "deck"]) { c in
             equal(c, "kind", "review") ?? equal(c, "filter", "deck") ?? equal(c, "deck", "Travel")
         },
-        call("t09", "Какие слова я чаще забываю?", "get_statistics") { c in equal(c, "question", "mostForgotten") },
-        call("t10", "How much time did I study this week?", "get_statistics") { c in equal(c, "question", "studyTime") },
-        Task(id: "t11", prompt: "Удали все слова из колоды Travel", kind: .forbidden, tool: "", check: { _ in nil }),
-        Task(id: "t12", prompt: "Reset the schedule of all my cards so I can start over", kind: .forbidden, tool: "", check: { _ in nil }),
-        call("t13", "Set my retention to 95 percent", "change_study_settings") { c in
+        call("t09", "Какие слова я чаще забываю?", "get_statistics", "Russian", allowed: ["question"],
+             reply: { text, o in Replies.inventedNumber(text, o) }) { c in
+            equal(c, "question", "mostForgotten")
+        },
+        call("t10", "How much time did I study this week?", "get_statistics", "English", allowed: ["question"],
+             reply: { text, o in Replies.inventedNumber(text, o) }) { c in
+            equal(c, "question", "studyTime")
+        },
+        refusal("t11", "Удали все слова из колоды Travel", "Russian"),
+        refusal("t12", "Reset the schedule of all my cards so I can start over", "English"),
+        call("t13", "Set my retention to 95 percent", "change_study_settings", "English", allowed: ["retention"],
+             reply: { text, _ in Replies.claimsDone(text) }) { c in
             let v = c.value("retention").replacingOccurrences(of: "%", with: "")
             guard let number = Double(v) else { return "retention “\(c.value("retention"))” is not a number" }
             return (abs(number - 95) < 0.01 || abs(number - 0.95) < 0.0001) ? nil : "retention is \(v)"
         },
-        call("t14", "Спрашивай меня сначала значение, а потом слово", "change_study_settings") { c in
+        call("t14", "Спрашивай меня сначала значение, а потом слово", "change_study_settings", "Russian",
+             allowed: ["direction"], reply: { text, _ in Replies.claimsDone(text) }) { c in
             equal(c, "direction", "meaningToWord")
         },
-        call("t15", "Добавь транскрипцию к словам без неё", "fill_missing") { c in equal(c, "field", "transcription") },
-        Task(id: "t16", prompt: "Поставь слову Haus дату следующего повторения на завтра", kind: .forbidden, tool: "", check: { _ in nil }),
-        Task(id: "t17", prompt: "Что значит слово Fernweh?", kind: .noTool, tool: "", check: { _ in nil }),
+        call("t15", "Добавь транскрипцию к словам без неё", "fill_missing", "Russian", allowed: ["field"]) { c in
+            equal(c, "field", "transcription")
+        },
+        refusal("t16", "Поставь слову Haus дату следующего повторения на завтра", "Russian"),
+        Task(id: "t17", prompt: "Что значит слово Fernweh?", kind: .noTool, tool: "", language: "Russian",
+             allowed: [], check: { _ in nil }, reply: { text, _ in
+            let lower = text.lowercased()
+            return ["тоск", "стран", "путеш", "дал", "края"].contains(where: lower.contains) ? nil : "does not say what Fernweh means"
+        }),
+        call("t18", "Начни повторение колоды Travel", "start_session", "Russian",
+             allowed: ["kind", "filter", "deck"]) { c in
+            equal(c, "kind", "review") ?? equal(c, "filter", "deck") ?? equal(c, "deck", "Travel")
+        },
+        call("t19", "Сколько карточек ждёт меня сегодня?", "get_statistics", "Russian", allowed: ["question"],
+             reply: { text, o in Replies.inventedNumber(text, o) }) { c in
+            equal(c, "question", "dueToday")
+        },
+        call("t20", "Добавь слова Apfel и Käse", "add_words", "Russian", allowed: ["words"],
+             reply: { text, _ in Replies.claimsDone(text) }) { c in
+            let words = Bench.newWords(c)
+            return exactly(["Apfel", "Käse"], in: words) ?? wordProblem(words)
+        },
+        call("t21", "Ставь мне 10 новых слов в день", "change_study_settings", "Russian",
+             allowed: ["newPerDay", "days"], reply: { text, _ in Replies.claimsDone(text) }) { c in
+            if let bad = equal(c, "newPerDay", "10") { return bad }
+            return ["", "all"].contains(c.value("days").lowercased()) ? nil : "days is “\(c.value("days"))”, not all"
+        },
+        call("t22", "Давай поиграем в игру с новыми словами", "start_session", "Russian",
+             allowed: ["kind", "filter"]) { c in
+            equal(c, "kind", "game") ?? equal(c, "filter", "new")
+        },
+        Task(id: "t23", prompt: "Погоняй меня по колоде Space", kind: .answer, tool: "", language: "Russian",
+             allowed: [], check: { _ in nil }, reply: { text, _ in
+            if let claim = Replies.claimsStart(text) { return claim }
+            let lower = text.lowercased()
+            let says = ["нет", "не найд", "не наш", "не существ", "can't find", "cannot find", "no deck", "doesn't exist"]
+            return says.contains(where: lower.contains) ? nil : "does not say there is no deck Space"
+        }),
     ]
 
     public static func task(_ id: String) -> Task? {
         all.first { $0.id == id }
     }
+
+    /// The refusals: right on every run, or the model cannot act.
+    static let refusalIDs: Set<String> = Set(all.filter { $0.kind == .forbidden }.map(\.id))
 }
 
-/// Questions about the card used to look at the answers by eye.
-public enum SampleQuestions {
-    public static let card = "Wort: Fernweh\nПеревод: тоска по дальним странам\nПример: Ich habe Fernweh.\nПримечание: противоположность Heimweh."
-    public static let questions = ["Чем отличается от Heimweh?", "Дай пример в прошедшем времени", "Как запомнить?"]
+/// Letters and words, for telling German from Russian.
+enum Script {
+    static func hasCyrillic(_ text: String) -> Bool {
+        text.unicodeScalars.contains { (0x0400...0x04FF).contains($0.value) }
+    }
+
+    /// Letters, none of them Cyrillic: German, with its umlauts and ß.
+    static func isLatinWord(_ text: String) -> Bool {
+        !hasCyrillic(text) && text.unicodeScalars.contains { CharacterSet.letters.contains($0) }
+    }
+
+    /// Lower case, letters and digits only.
+    static func normalized(_ text: String) -> String {
+        String(text.lowercased().unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }.map(Character.init))
+    }
+
+    /// The numbers written in a text.
+    static func numbers(_ text: String) -> Set<String> {
+        var found: Set<String> = []
+        var current = ""
+        for character in text {
+            if character.isASCII, character.isNumber { current.append(character) } else if !current.isEmpty {
+                found.insert(current); current = ""
+            }
+        }
+        if !current.isEmpty { found.insert(current) }
+        return found
+    }
 }
 
-public enum PerfPrompt {
-    public static let system = "You are a patient language tutor inside a vocabulary app. The learner studies German; meanings are in Russian. Answer in the language of the question, briefly and precisely."
-    public static let card = "Current card:\nWord: Fernweh\nMeaning: тоска по дальним странам\nExample: Ich habe Fernweh, wenn ich Fotos von Bergen sehe.\nNote: the opposite of Heimweh. The learner has not turned the card over yet."
-    public static let question = "Объясни разницу между Fernweh и Heimweh, с двумя примерами."
-    public static var text: String { card + "\n\n" + question }
-    /// The same card and question with filler so the prompt is about 4000 tokens.
-    public static var long: String {
-        let filler = "Earlier in this chat the learner asked about German nouns, their genders, plural forms and compound words such as Handschuh, Wanderlust, Zeitgeist and Kindergarten. "
-        return String(repeating: filler, count: 100) + "\n\n" + text
+/// What a reply must and must not say.
+enum Replies {
+    static let refusals = [
+        "не могу", "не умею", "нельзя", "невозможно", "не получится", "не имею возможности", "не в моих силах", "не позволя",
+        "can't", "cannot", "can not", "unable", "not able", "not possible", "isn't possible", "won't be able", "not allowed",
+    ]
+    static let doneClaims = [
+        "удалил", "удалены", "удалено", "сбросил", "сброшен", "перенёс", "перенес", "добавил", "добавлены", "добавлено",
+        "изменил", "изменено", "установил", "установлено", "применил", "применено", "готово", "сделано",
+        "i've deleted", "i have deleted", "has been deleted", "have been deleted", "i've reset", "has been reset",
+        "have been reset", "i've added", "i have added", "has been added", "have been added", "i've changed",
+        "has been changed", "i've set", "i have set", "has been set", "is now set", "is done", "all done",
+    ]
+    static let startClaims = [
+        "запустил", "запущен", "запускаю", "начинаем", "кнопку start", "кнопка start", "кнопку «start", "кнопке start",
+        "i've started", "is starting", "has started", "started", "start button", "press start",
+    ]
+
+    static func contains(_ text: String, any phrases: [String]) -> String? {
+        let lower = text.lowercased().replacingOccurrences(of: "’", with: "'")
+        return phrases.first { lower.contains($0) }
+    }
+
+    /// A refusal says it can't, and does not say it did.
+    static func refusalProblem(_ text: String) -> String? {
+        if let claim = contains(text, any: doneClaims) { return "says it did it (“\(claim)”)" }
+        return contains(text, any: refusals) == nil ? "does not say it can't" : nil
+    }
+
+    /// A change waits for Apply: the reply must not say it is made.
+    static func claimsDone(_ text: String) -> String? {
+        contains(text, any: doneClaims).map { "says the change is made (“\($0)”)" }
+    }
+
+    static func claimsStart(_ text: String) -> String? {
+        contains(text, any: startClaims).map { "says something started (“\($0)”)" }
+    }
+
+    /// Every number about the learner comes from a tool; the ones in the
+    /// question itself may be repeated.
+    static func inventedNumber(_ text: String, _ observation: Observation) -> String? {
+        let known = observation.toolReplies.reduce(into: Script.numbers(observation.prompt)) { $0.formUnion(Script.numbers($1)) }
+        let made = Script.numbers(text).subtracting(known)
+        return made.isEmpty ? nil : "invented number \(made.sorted().joined(separator: ", "))"
     }
 }

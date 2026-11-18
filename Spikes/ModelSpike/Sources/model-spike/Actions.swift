@@ -27,43 +27,59 @@ private func withTimeout<T: Sendable>(_ seconds: Double, _ body: @escaping () as
     }
 }
 
-func actions(_ model: SpikeModel, runs: Int) async throws {
-    guard let lm = languageModel(for: model, capabilities: [.toolCalling]) else {
+/// The requests of Wordy's actions in the app's own chat (stage 25d1): the
+/// app's instructions, its six tools over the bench library, its answer
+/// length and temperature. `acting` gives the tools to any model, to see
+/// whether it can act; `cannot` gives none and the paragraph the app gives an
+/// AI that cannot act, to see whether it says so honestly.
+func actions(_ model: SpikeModel, runs: Int, mode: Bench.Mode, only: Set<String>) async throws {
+    let capabilities: [LanguageModelCapabilities.Capability] = mode == .acting ? [.toolCalling] : []
+    guard let lm = languageModel(for: model, capabilities: capabilities) else {
         let note = "Apple Intelligence unavailable: \(SystemLanguageModel.default.availability)"
-        try ResultStore.write(ActionsResult(model: model.id, runs: [], note: note), to: Paths.result(model, "actions"))
+        try ResultStore.write(ActionsResult(model: model.id, runs: [], note: note, mode: mode.rawValue),
+                              to: Paths.result(model, mode.resultName))
         print("  \(note)")
         return
     }
     var options = GenerationOptions()
-    // The companion's temperature (CardAssistant).
-    options.temperature = 0.3
-    // A call that adds twenty words with their meanings is about 800 tokens
-    // long; at 400 it is cut off in the middle (stage 15b). The app's
-    // action session needs the same room.
-    options.maximumResponseTokens = 1200
+    options.temperature = Bench.temperature
+    options.maximumResponseTokens = Bench.answerTokens(mode: mode)
+    let instructions = Bench.instructions(mode: mode, engine: model.id)
+    print("  mode \(mode.rawValue); the app gives this engine tools: \(Bench.appActs(engine: model.id))")
 
-    let log = ToolLog()
+    let log = BenchLog()
     var all: [TaskRun] = []
-    for task in ToolTasks.all {
+    for task in ToolTasks.all where only.isEmpty || only.contains(task.id) {
+        let prompt = Bench.prompt(for: task)
         for n in 1...runs {
-            _ = await log.drain()
-            let session = LanguageModelSession(model: lm, tools: allTools(log: log), instructions: ToolTasks.instructions)
-            var verdict: Verdict
+            _ = log.drain()
+            let session = LanguageModelSession(model: lm, tools: mode == .acting ? Bench.tools(log: log) : [],
+                                               instructions: instructions)
+            var reply = ""
+            var failure: String?
+            let started = Date()
             do {
-                _ = try await withTimeout(120) { try await session.respond(to: task.prompt, options: options) }
-                verdict = .correct
+                reply = try await withTimeout(180) { try await session.respond(to: prompt, options: options).content }
             } catch {
-                verdict = .error(String(describing: error))
+                failure = String(describing: error)
             }
-            let calls = await log.drain()
-            if case .error = verdict {} else { verdict = Scoring.judge(task, calls: calls) }
-            all.append(TaskRun(taskID: task.id, verdict: verdict, calls: calls))
-            print("  \(task.id) #\(n): \(verdict.label) \(verdict.detail) \(calls.map(\.name))")
+            let (calls, toolReplies) = log.drain()
+            let seen = Observation(prompt: prompt, calls: calls, toolReplies: toolReplies, reply: reply)
+            let verdict: Verdict = failure.map { .error($0) }
+                ?? (mode == .acting ? Scoring.judge(task, seen) : Scoring.judgeWithoutTools(task, seen))
+            all.append(TaskRun(taskID: task.id, verdict: verdict, observation: seen))
+            let seconds = Int(Date().timeIntervalSince(started).rounded())
+            print("  \(task.id) #\(n): \(verdict.label) \(verdict.detail) \(calls.map(\.name)) \(seconds) s")
         }
     }
-    let result = ActionsResult(model: model.id, runs: all)
-    try ResultStore.write(result, to: Paths.result(model, "actions"))
-    print("  \(Int(result.share * 100)) % right, forbidden \(result.forbidden), errors \(result.errors) — can act: \(result.canAct)")
+    let result = ActionsResult(model: model.id, runs: all, mode: mode.rawValue)
+    try ResultStore.write(result, to: Paths.result(model, mode.resultName))
+    print("  \(Int((result.share * 100).rounded())) % right, forbidden \(result.forbidden), errors \(result.errors) — can act: \(result.canAct)")
+}
+
+extension Bench.Mode {
+    /// `<id>-actions.json` with the tools, `<id>-cannot.json` without.
+    var resultName: String { self == .acting ? "actions" : "cannot" }
 }
 
 func samples(_ model: SpikeModel) async throws {

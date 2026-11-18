@@ -13,7 +13,14 @@ let package = Package(
         .package(url: "https://github.com/huggingface/swift-transformers", from: "1.3.4"),
     ],
     targets: [
-        .target(name: "SpikeCore"),
+        // The scoring, and the app's own Model, Scheduling and FoundationTool
+        // through symbolic links in Sources/SpikeCore/App (stage 25d1): the
+        // models are asked what the app asks and their calls go through the
+        // app's own checks. Built the way Tests/run.sh builds them.
+        .target(
+            name: "SpikeCore",
+            swiftSettings: [.defaultIsolation(MainActor.self)]
+        ),
         .executableTarget(
             name: "model-spike",
             dependencies: [

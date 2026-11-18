@@ -3,7 +3,8 @@ import SpikeCore
 
 let usage = """
 usage: model-spike <command> <model>
-  commands: download perf vision actions samples   (actions takes --runs N, default 3)
+  commands: download perf vision actions samples   (actions: --runs N, default 3; --mode acting|cannot; --task t01,t04)
+            report                                  (a model's actions results read by eye; --mode as above)
             summary                                 (no model: prints the table)
   models:   \(SpikeModel.all.map(\.id).joined(separator: " "))
 """
@@ -34,7 +35,20 @@ if command == "summary" {
 }
 
 guard args.count >= 2, let model = SpikeModel.named(args[1]) else { print(usage); exit(2) }
-let runs = args.firstIndex(of: "--runs").flatMap { $0 + 1 < args.count ? Int(args[$0 + 1]) : nil } ?? 3
+func option(_ name: String) -> String? {
+    args.firstIndex(of: name).flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil }
+}
+let runs = option("--runs").flatMap(Int.init) ?? 3
+guard let mode = Bench.Mode(rawValue: option("--mode") ?? "acting") else { print(usage); exit(2) }
+let only = Set((option("--task") ?? "").split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) })
+
+if command == "report" {
+    guard let result = ResultStore.read(ActionsResult.self, from: Paths.result(model, mode.resultName)) else {
+        print("no \(mode.resultName) results for \(model.id)"); exit(1)
+    }
+    print(Report.text(result))
+    exit(0)
+}
 
 print("\(command) \(model.name)")
 do {
@@ -42,7 +56,7 @@ do {
     case "download": try await download(model)
     case "perf": try await perf(model)
     case "vision": try await vision(model)
-    case "actions": try await actions(model, runs: runs)
+    case "actions": try await actions(model, runs: runs, mode: mode, only: only)
     case "samples": try await samples(model)
     default: print(usage); exit(2)
     }
@@ -53,7 +67,7 @@ do {
     switch command {
     case "perf": try? ResultStore.write(PerfResult(model: model.id, revision: model.revision, note: "FAILED: \(text)"), to: Paths.result(model, "perf"))
     case "vision": try? ResultStore.write(VisionResult(model: model.id, passed: 0, answers: [], sees: false, error: text), to: Paths.result(model, "vision"))
-    case "actions": try? ResultStore.write(ActionsResult(model: model.id, runs: [], note: "FAILED: \(text)"), to: Paths.result(model, "actions"))
+    case "actions": try? ResultStore.write(ActionsResult(model: model.id, runs: [], note: "FAILED: \(text)", mode: mode.rawValue), to: Paths.result(model, mode.resultName))
     case "samples": try? ResultStore.write(SamplesResult(model: model.id, samples: [], note: "FAILED: \(text)"), to: Paths.result(model, "samples"))
     default: break
     }
