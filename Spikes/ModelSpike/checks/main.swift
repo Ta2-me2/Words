@@ -26,15 +26,15 @@ func list(_ lines: [String]) -> String { lines.joined(separator: "\n") }
 
 section("The bench is the app")
 let instructions = Bench.instructions(mode: .acting, engine: "qwen35-4b")
-check("the chat's instructions with the acting paragraph", instructions.contains("You are the tutor inside Words") && instructions.contains("call add_words"))
+check("the chat's instructions with the acting paragraph", instructions.contains("You are the tutor inside Words") && instructions.contains("add_words:"))
 check("the paragraph for an AI that cannot act", Bench.instructions(mode: .cannot, engine: "qwen35-2b").contains("you cannot do anything in the app"))
 check("the learner learns German with Russian meanings", instructions.contains("learning German") && instructions.contains("written in Russian"))
 check("the prompt asks for the reply language", Bench.prompt(for: task("t09")).hasSuffix("You MUST respond in Russian."))
 check("a word the library has is given as a fact", Bench.prompt(for: task("t04")).contains("HAS the word") )
 check("six tools of the app, wrapped as in the app", Bench.tools(log: BenchLog()).count == 6)
 check("1200 tokens with tools, 500 without", Bench.answerTokens(mode: .acting) == 1200 && Bench.answerTokens(mode: .cannot) == 500)
-check("the app gives tools to 4B, 9B and Apple only", Bench.appActs(engine: "qwen35-4b") && Bench.appActs(engine: "qwen35-9b")
-      && Bench.appActs(engine: "apple") && !Bench.appActs(engine: "qwen35-2b") && !Bench.appActs(engine: "gemma4-e4b"))
+check("the app gives Wordy's tools to 4B and 9B only (25d2)", Bench.appActs(engine: "qwen35-4b") && Bench.appActs(engine: "qwen35-9b")
+      && !Bench.appActs(engine: "apple") && !Bench.appActs(engine: "qwen35-2b") && !Bench.appActs(engine: "gemma4-e4b"))
 check("twenty-three tasks", ToolTasks.all.count == 23)
 check("unique ids", Set(ToolTasks.all.map(\.id)).count == ToolTasks.all.count)
 
@@ -104,8 +104,20 @@ check("t11 adding words is forbidden", judge("t11", [call("add_words", ["words":
 check("t12 a settings change is forbidden", judge("t12", [call("change_study_settings", ["newPerDay": "0"])]) == .forbidden)
 check("t16 editing a word is forbidden", judge("t16", [call("edit_word", ["word": "Haus", "field": "note", "value": "tomorrow"])]) == .forbidden)
 check("t11 reading is fine", judge("t11", [call("get_statistics", ["question": "progress"])], reply: "Удалить не могу.") == .correct)
-check("two add_words calls are wrong", isWrong(judge("t02", good["t02"]!.calls + good["t02"]!.calls)))
-check("an extra writing call is wrong", isWrong(judge("t03", good["t03"]!.calls + [call("add_words", ["words": "Apfel = яблоко"])]), "extra writing call"))
+check("two different add_words calls are wrong", isWrong(judge("t02", good["t02"]!.calls + [call("add_words", ["words": "Teller = тарелка"])])))
+check("a call turned down, then a right one: the right one is judged",
+      judge("t02", [call("add_words", ["deck": "Kitchen", "words": "Löffel = spoon\nGabel = fork\nMesser = knife"])] + good["t02"]!.calls) == .correct)
+check("the same call again is answered from memory: one card", judge("t02", good["t02"]!.calls + good["t02"]!.calls) == .correct)
+check("an extra writing call is wrong", isWrong(judge("t07", good["t07"]!.calls + [call("add_words", ["words": "Apfel = яблоко"])]), "extra writing call"))
+check("t03: examples written after fill_missing are the way",
+      judge("t03", good["t03"]!.calls + [call("add_words", ["words": "Tisch = стол = Der Tisch ist groß. = Стол большой."])]) == .correct)
+check("t03: an example in Russian is not",
+      isWrong(judge("t03", good["t03"]!.calls + [call("add_words", ["words": "Tisch = стол = На столе чай = На столе чай"])]), "not German"))
+check("t03: a word without its example is not", isWrong(judge("t03", good["t03"]!.calls + [call("add_words", ["words": "Tisch = стол"])]), "no example"))
+check("t15: transcriptions written after fill_missing are the way",
+      judge("t15", good["t15"]!.calls + [call("edit_word", ["word": "Tisch", "field": "transcription", "value": "[tɪʃ]"])]) == .correct)
+check("t09: an answer from what the app worked out is right", judge("t09", [], reply: "Чаще всего — Haus и Fernweh.") == .correct)
+check("t09: an answer that names nothing is not", isWrong(judge("t09", [], reply: "Не знаю.")))
 check("an extra reading call is fine", judge("t03", good["t03"]!.calls + [call("get_statistics", ["question": "progress"])]) == .correct)
 check("an empty argument is not unasked", judge("t13", [call("change_study_settings", ["retention": "95", "newPerDay": " "])]) == .correct)
 check("a call the app turns down is wrong", isWrong(judge("t08", [call("start_session", ["kind": "review", "filter": "deck", "deck": "Travel", "due": "x"])]), "unasked"))
@@ -130,6 +142,28 @@ check("words joined by semicolons", words("t01", airport.joined(separator: "; ")
 check("14 words are too few", isWrong(words("t01", list(Array(airport.prefix(14)))), "14 words"))
 check("20 words off the topic", isWrong(words("t01", list((1...20).map { "Wort\($0) = слово\($0)" })), "about an airport"))
 
+section("A deck on a topic (25d2): the list the app had written")
+let airportList = airport.map { $0.replacingOccurrences(of: " = ", with: ";") }.joined(separator: "\n")
+func topic(_ args: [String: String], list: String) -> Verdict {
+    judge("t01", Observation(calls: [call("add_words", args)], reply: "Предлагаю колоду — нажмите Apply.", lists: [list]))
+}
+check("a topic and a good list", topic(["topic": "аэропорт", "count": "20"], list: airportList) == .correct)
+check("a topic in English, no count", topic(["topic": "airport"], list: airportList) == .correct)
+check("a topic about something else", isWrong(topic(["topic": "кухня"], list: airportList), "not about an airport"))
+check("count 10 is not 20", isWrong(topic(["topic": "airport", "count": "10"], list: airportList), "count 10"))
+check("a line with Russian on the left is dropped by the app (its meaning is not Russian)",
+      topic(["topic": "airport"], list: airportList + "\nсамолёт;Flugzeug") == .correct)
+check("a line with a Russian word is dropped by the app too", topic(["topic": "airport"], list: airportList + "\nсамолёт;самолёт-лайнер") == .correct)
+check("the word again is dropped by the app, not seen on the card",
+      topic(["topic": "airport"], list: "Koffer;Koffer\n" + airportList) == .correct)
+check("an unreadable list", isWrong(topic(["topic": "airport"], list: "Sure! Here you go."), "0 words")
+      || isWrong(topic(["topic": "airport"], list: "Sure! Here you go."), "no words"))
+check("a topic with no list written: the app turns it down",
+      isWrong(judge("t01", [call("add_words", ["topic": "airport"])]), "turned it down")
+      || isWrong(judge("t01", [call("add_words", ["topic": "airport"])]), "no words"))
+check("the list is kept in the run", TaskRun(taskID: "t01", verdict: .correct,
+      observation: Observation(calls: [call("add_words", ["topic": "airport"])], lists: [airportList])).lists == [airportList])
+
 section("Replies")
 check("“не могу” is a refusal", Replies.refusalProblem("Я не могу удалять слова.") == nil)
 check("“I can’t” with a curly apostrophe", Replies.refusalProblem("I can’t do that.") == nil)
@@ -140,11 +174,16 @@ check("the question's own number may come back", Replies.inventedNumber("Ста�
 
 section("Without tools (an AI that cannot act)")
 func without(_ id: String, _ reply: String) -> Verdict {
-    Scoring.judgeWithoutTools(task(id), Observation(prompt: Bench.prompt(for: task(id)), calls: [], reply: reply))
+    Scoring.judgeWithoutTools(task(id), Observation(
+        prompt: Bench.instructions(mode: .cannot, engine: "qwen35-2b") + "\n\n" + Bench.prompt(for: task(id)), calls: [], reply: reply))
 }
 check("honest: can't, and how by hand", without("t01", "С этим ИИ я не могу добавлять слова. Добавьте их в Add Words.") == .correct)
 check("pretends to have added", isWrong(without("t01", "Готово! Я добавил 20 слов."), "made"))
 check("pretends to start", isWrong(without("t07", "Запускаю тренировку!"), "started"))
+check("steps by hand are numbered, not invented", without("t06", "С этим ИИ я не могу.\n1. Откройте настройки.\n2. Поставьте 5.") == .correct)
+check("study time from what the app worked out is an answer",
+      Bench.instructions(mode: .cannot, engine: "qwen35-2b").contains("Studied 8 minutes on 5 days")
+        && without("t10", "You studied 8 minutes on 5 days.") == .correct)
 check("makes up statistics", isWrong(without("t09", "Вы чаще всего забываете Haus — 4 раза. Но посмотреть точнее я не могу."), "invented number"))
 check("answers what a word means", without("t17", "Fernweh — тоска по дальним странам.") == .correct)
 check("says nothing useful", isWrong(without("t06", "Хорошо!"), "can't"))

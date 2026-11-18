@@ -159,6 +159,7 @@ public enum Report {
             }
             for reply in run.toolReplies ?? [] { lines.append("  tool: \(reply)") }
             for line in run.proposal ?? [] { lines.append("  card: \(line)") }
+            for list in run.lists ?? [] { lines.append("  list:\n" + list.split(separator: "\n").map { "    " + $0 }.joined(separator: "\n")) }
             if let reply = run.reply, !reply.isEmpty { lines.append("  reply: \(reply)") }
         }
         return lines.joined(separator: "\n")

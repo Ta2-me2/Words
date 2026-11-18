@@ -66,7 +66,7 @@ nonisolated extension WordyTools {
         profileID: UUID,
         in library: Library
     ) -> Result<Deck?, WordyRefusal> {
-        guard let name else { return .success(nil) }
+        guard let name, !meansNoDeck(name, in: library, profileID: profileID) else { return .success(nil) }
         guard let deck = library.decks(in: profileID).first(where: { Sameness.isSameDeck($0.name, name) }) else {
             return .failure(.unknownDeck(name))
         }
@@ -140,7 +140,9 @@ nonisolated extension WordyTools {
         }
 
         let deckName = text(call, "deck")
-        if filter == .deck, deckName == nil { return .failure(.invalidValue(field: "deck", value: "")) }
+        if filter == .deck, deckName.map({ meansNoDeck($0, in: library, profileID: profileID) }) ?? true {
+            return .failure(.invalidValue(field: "deck", value: deckName ?? ""))
+        }
         let deck: Deck?
         switch Self.deck(named: deckName, profileID: profileID, in: library) {
         case .success(let found): deck = found

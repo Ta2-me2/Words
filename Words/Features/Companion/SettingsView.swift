@@ -254,7 +254,7 @@ struct CompanionSettings: View {
                 .foregroundStyle(Palette.primaryText)
                 .padding(2)
         } badges: {
-            abilityMarks(AppleEngine().capabilities)
+            abilityMarks(AppleEngine().capabilities, acts: AppleEngine().canAct)
         } detail: {
             Text("Built into macOS. Nothing to download.")
         } status: {
@@ -316,7 +316,7 @@ struct CompanionSettings: View {
                 .scaledToFit()
         } badges: {
             HStack(spacing: 8) {
-                abilityMarks(model.capabilities)
+                abilityMarks(model.capabilities, acts: model.capabilities.contains(.toolCalling))
                 if installer.recommended == model {
                     Text(AIText.recommendedBadge)
                         .font(.caption2.weight(.medium))
@@ -456,12 +456,12 @@ struct CompanionSettings: View {
     // MARK: - Pieces
 
     /// What a model can do beyond words: a mark for each, explained under the pointer.
-    private func abilityMarks(_ capabilities: AICapabilities) -> some View {
+    private func abilityMarks(_ capabilities: AICapabilities, acts: Bool) -> some View {
         HStack(spacing: 6) {
             if capabilities.contains(.seesPictures) {
                 AbilityMark(symbol: "photo", ability: .seesPictures)
             }
-            if capabilities.contains(.toolCalling) {
+            if acts {
                 AbilityMark(symbol: "hand.point.up.left", ability: .toolCalling)
             }
         }

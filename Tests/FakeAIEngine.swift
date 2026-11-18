@@ -25,6 +25,9 @@ final class FakeAIEngine: AIEngine {
     var isCloud = false
     var capabilities: AICapabilities
     var readiness: AIReadiness = .ready
+    /// Wordy's actions apart from calling tools, as Apple Intelligence has it.
+    var actsOverride: Bool?
+    var canAct: Bool { actsOverride ?? capabilities.contains(.toolCalling) }
     /// One script per request, in order; the last one repeats.
     var scripts: [FakeScript] = [FakeScript()]
 

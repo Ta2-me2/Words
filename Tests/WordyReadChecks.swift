@@ -99,7 +99,7 @@ func checkWordyToolSpecs() {
             && WordyTools.writingTools.isDisjoint(with: WordyTools.readingTools))
 
     let expected: [String: [String]] = [
-        "add_words": ["words", "deck"],
+        "add_words": ["words", "topic", "count", "deck"],
         "edit_word": ["word", "field", "value"],
         "change_study_settings": ["newPerDay", "days", "reviewsPerDay", "direction", "retention"],
         "fill_missing": ["field", "deck"],

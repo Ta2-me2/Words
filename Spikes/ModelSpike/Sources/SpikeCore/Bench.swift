@@ -95,8 +95,9 @@ public enum Bench {
     /// `engine` is the id of a local model of the catalogue, or `apple`.
     public static func instructions(mode: Mode, engine: String) -> String {
         let learner = LearnerBrief(profile: profile, library: library, streakAsOf: now, isPractice: false)
-        var text = AssistantText.instructions(for: learner, canSearchLibrary: false, hasCard: false)
-        text += "\n\n" + (mode == .acting ? WordyToolbox.actingInstructions : WordyToolbox.cannotActInstructions)
+        var text = WordyToolbox.chatInstructions(
+            tutor: AssistantText.instructions(for: learner, canSearchLibrary: false, hasCard: false),
+            acts: mode == .acting, offersActions: true)
         let choice: AIEngineChoice = engine == "apple" ? .apple : .local(engine)
         let window = ChatContext.window(for: choice, memoryBytes: ProcessInfo.processInfo.physicalMemory)
         let trends = LearnerTrends.make(library: library, profile: profile, asOf: now)
@@ -128,7 +129,7 @@ public enum Bench {
     /// Whether the app gives this engine tools today (`LocalModel`,
     /// `AppleEngine`): what the run is compared with.
     public static func appActs(engine: String) -> Bool {
-        if engine == "apple" { return true }
+        if engine == "apple" { return false } // AppleEngine.acts (DECISIONS п. 182)
         return LocalModel.named(engine)?.capabilities.contains(.toolCalling) ?? false
     }
 
@@ -137,15 +138,28 @@ public enum Bench {
     /// The six tools of `WordyToolbox`, wrapped by the app's `FoundationTool`,
     /// each call written down with what it answered. Apply and Undo are never
     /// pressed: the library stays as it is.
-    public static func tools(log: BenchLog) -> [any Tool] {
-        let source = WordyToolSource(
+    /// `writeList` is the same model asked without tools, as `CardAssistant`
+    /// asks it for a deck on a topic; what it wrote is kept in the log.
+    public static func tools(
+        log: BenchLog,
+        writeList: (@MainActor @Sendable (String, String, Int) async throws -> String)? = nil
+    ) -> [any Tool] {
+        var source = WordyToolSource(
             profileID: profile.id,
             library: { Bench.library },
             now: { Bench.now },
             apply: { _ in .failure(.nothingToDo) },
             undo: { _ in WordyUndoResult() }
         )
-        let tools = WordyToolbox.tools(source, started: { _ in }, proposed: { _ in nil })
+        if let writeList {
+            source.writeList = { instructions, request, tokens in
+                let list = try await writeList(instructions, request, tokens)
+                log.addList(list)
+                return list
+            }
+        }
+        let languages = (LanguageCatalog.englishName(for: profile.learningCode), LanguageCatalog.englishName(for: profile.nativeCode))
+        let tools = WordyToolbox.tools(source, languages: languages, started: { _ in }, proposed: { _ in nil })
         return tools.compactMap { tool -> (any Tool)? in
             let logged = AITool(name: tool.name, description: tool.description, parameters: tool.parameters) { arguments in
                 let reply = try await tool.call(arguments)
@@ -169,8 +183,18 @@ public enum Bench {
         var accepted: Bool
     }
 
-    static func replay(_ call: ToolCallRecord) -> Outcome {
+    static func replay(_ call: ToolCallRecord, lists: [String] = []) -> Outcome {
         let wordyCall = WordyToolCall(name: call.name, arguments: call.arguments)
+        // A deck on a topic: what the written list proposes, as the chat
+        // would have proposed it.
+        if let request = topicRequest(call) {
+            switch TopicDeck.proposal(from: lists.last ?? "", for: request, profile: profile, in: library) {
+            case .success(let proposal):
+                return Outcome(text: WordyToolbox.proposedReply(proposal), started: false, proposal: proposal, accepted: true)
+            case .failure(let problem):
+                return Outcome(text: problem.explanation, started: false, proposal: nil, accepted: false)
+            }
+        }
         let result = WordyToolbox.reply(to: wordyCall, profileID: profile.id, in: library, asOf: now)
         let name = call.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let accepted: Bool
@@ -195,6 +219,20 @@ public enum Bench {
         return words
     }
 
+    static func topicRequest(_ call: ToolCallRecord) -> TopicDeck.Request? {
+        guard call.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == WordyTools.addWords else { return nil }
+        return TopicDeck.request(from: WordyToolCall(name: call.name, arguments: call.arguments), profileID: profile.id, in: library)
+    }
+
+    /// The new words a deck on a topic would add, from the list written for it.
+    static func topicWords(_ call: ToolCallRecord, lists: [String]) -> [WordyNewWord] {
+        guard let proposal = replay(call, lists: lists).proposal else { return [] }
+        return proposal.newEntries.map {
+            WordyNewWord(term: $0.term, meaning: $0.meaning, gender: $0.gender, example: $0.example,
+                         exampleTranslation: $0.exampleTranslation)
+        }
+    }
+
     /// The word without its article, as the app files it.
     static func bare(_ term: String) -> String {
         LanguageGenders.split(term: term, language: profile.learningCode).term
@@ -205,13 +243,17 @@ public enum Bench {
 public final class BenchLog {
     public private(set) var calls: [ToolCallRecord] = []
     public private(set) var replies: [String] = []
+    public private(set) var lists: [String] = []
     public init() {}
     func add(_ call: ToolCallRecord, reply: String) {
         calls.append(call)
         replies.append(reply)
     }
-    public func drain() -> (calls: [ToolCallRecord], replies: [String]) {
-        defer { calls = []; replies = [] }
-        return (calls, replies)
+    func addList(_ list: String) {
+        lists.append(list)
+    }
+    public func drain() -> (calls: [ToolCallRecord], replies: [String], lists: [String]) {
+        defer { calls = []; replies = []; lists = [] }
+        return (calls, replies, lists)
     }
 }

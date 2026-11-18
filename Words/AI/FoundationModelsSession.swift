@@ -70,6 +70,9 @@ extension AIFailure {
     /// What the system's own errors are, by kind.
     static func from(_ error: any Error, engineName: String) -> AIFailure {
         if let failure = error as? AIFailure { return failure }
+        // What a tool threw comes wrapped: the tool's own reason is the one to say.
+        if let error = error as? LanguageModelSession.ToolCallError { return from(error.underlyingError, engineName: engineName) }
+        if let loop = error as? WordyToolLoop { return .other(loop.errorDescription ?? "") }
         if let error = error as? CompanionError, case .notInstalled(let name) = error {
             return .modelMissing(name)
         }

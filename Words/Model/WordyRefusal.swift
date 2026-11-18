@@ -21,6 +21,12 @@ nonisolated enum WordyRefusal: Error, Hashable, Sendable {
     case exampleHasRecording(String)
     case tooManyWords(Int)
     case nothingToDo
+    /// A deck on a topic, where no list can be written (`TopicDeck`).
+    case listUnavailable
+    /// Every new word's meaning was in another language than the library's.
+    case meaningsInLanguage(String)
+    /// An example not in the language learned.
+    case exampleInLanguage(String)
     /// A session or a game that would have no words.
     case nothingToPractise
     /// A review of a set of words of which none is waiting today.
@@ -70,6 +76,12 @@ nonisolated enum WordyRefusal: Error, Hashable, Sendable {
             "That is too many words at once; the most I can add is \(limit)." // not UI: English for the model
         case .nothingToDo:
             "Nothing would change." // not UI: English for the model
+        case .exampleInLanguage(let language):
+            "Nothing was proposed: an example is a sentence in \(language) that uses the word. Write one in \(language), or answer the learner." // not UI: English for the model
+        case .meaningsInLanguage(let language):
+            "Nothing was proposed: the meanings must be in \(language), the language of the learner's meanings. Call add_words again with \(language) meanings." // not UI: English for the model
+        case .listUnavailable:
+            "A deck on a topic can't be written here. Give the words themselves in words, one per line as `word = meaning`." // not UI: English for the model
         case .oneDeckPerCard:
             "Put all the new words of one answer in one add_words call, with one deck." // not UI: English for the model
         }
@@ -115,6 +127,12 @@ nonisolated enum WordyRefusal: Error, Hashable, Sendable {
             String(localized: "That is too many words at once; the most I can add is \(limit).")
         case .nothingToDo:
             String(localized: "Nothing would change.")
+        case .listUnavailable:
+            String(localized: "Wordy can’t write a list of words here.")
+        case .meaningsInLanguage:
+            String(localized: "The meanings were in another language. Ask Wordy again.")
+        case .exampleInLanguage(let language):
+            String(localized: "An example has to be in \(language).")
         case .oneDeckPerCard:
             String(localized: "I can add words to one deck per answer.")
         }

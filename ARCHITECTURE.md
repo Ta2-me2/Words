@@ -136,7 +136,10 @@ of the level in the format A List reads (`ListPrompt`, no tools, so any engine
 can write it), reads the answer with `WordImport`, drops the words the language
 already has and hands the rest to `WordyChanges.propose` as an `addWords`
 action. From there it is the same card, Apply and Undo as every change of
-Wordy's, with every field marked as written by AI.
+Wordy's, with every field marked as written by AI. The reading of such a list —
+the request's tail, `WordImport`, dropping words already here and lines whose
+meaning is the word again, the limit, `propose` — is `WordyWordList`, shared
+with a deck on a topic asked for in a chat (`TopicDeck`, below).
 
 Which language somebody means is read from a table of greetings rather than
 guessed by a recogniser, because one short word is not enough for one:
@@ -811,8 +814,15 @@ and names what stayed (`WordyUndoResult`). The receipt is kept by
 the app in the chat file (`Chat.changeMarks`, stage 16b), so Undo works after a restart.
 
 The six tools a model is offered are described once, in `WordyTools.all`
-(`WordyToolSpec`: a name, what it is for, and string parameters with the values
-each understands), with the instructions `WordyTools.instructions`; the three that
+(`WordyToolSpec`: a name, what it is for, and string parameters). A parameter
+(`AITool.Parameter`) says whether it is required and, when it takes one of a
+few values, lists them (`choices`): Foundation Models gets an optional property
+and an `anyOf` schema (`FoundationTool`), the APIs `required` and `enum`
+(`APIFormat.schema`). Told that every parameter was required, models filled in
+settings nobody asked for and named a deck "all"; now only `edit_word`'s three,
+`start_session`'s kind and filter, and the field and the question of the reading
+tools are required. A deck named "all", "все" and the like is no deck
+(`WordyTools.meansNoDeck`) unless the language has a deck of that name. The three that
 write are `add_words`, `edit_word` and `change_study_settings`. The other three
 only read or start something and are answered from the library as it is, writing
 nothing: `fill_missing` (`WordyTools.fillRequest`) names the words that lack an
@@ -823,8 +833,21 @@ refuses a set with no words or too few for a game; `get_statistics`
 (`WordyStatistics.answer`) answers "forgotten most", "time studied", "progress" and
 "due today" in a sentence worked out from `Library.reviews` (practice does not
 count as forgetting). Reading calls get the same refusal of schedule and history
-arguments as writing ones. `Spikes/ModelSpike` carries the same six tools, simulated,
-to measure which models call them right.
+arguments as writing ones. `Spikes/ModelSpike` links the app's own `Model` and
+asks each model through these same tools and instructions, to measure which models
+call them right (below).
+
+`add_words` takes the words themselves, or a `topic` and a `count` (5–30, 20 by
+default): "a deck of twenty words about the airport". A list written inside a tool
+call came back as "рейк = рейк", in the wrong language or not at all, so for a topic
+the tool asks the same AI again, without tools, through `WordyToolSource.writeList`
+(`CardAssistant` makes that session), for a list in the format A List reads
+(`TopicDeck.request`), and proposes what `WordyWordList` reads of it, in a deck named
+after the topic unless the call names one. `WordyChanges.propose` skips a line whose
+meaning is the word again (`WordySkipReason.sameAsWord`) and drops an example that is
+its own translation. The tools a chat gets name its languages in the description of
+`words` (`WordyTools.parameters(of:learning:meanings:)`), and `fill_missing` says in
+which language to write the examples.
 
 In a chat a model that can call tools is given all six through `WordyToolbox` (`Model`): `reply(to:…)` answers a call from
 the library as it is and, for `start_session`, also returns a `WordyStart` — the ordinary
@@ -835,10 +858,15 @@ button, which calls `Router.launch`. A practice of picked words is `StudyMode.ch
 (`StudySelection`: a title and entry ids) — each card once, "Again" sends it to the end,
 nothing is rescheduled, no half-finished sitting is kept. A game opens WordFall on a
 collection of its own (`GameVocabulary.chosen`, id `wordy`) through `Router.gameLaunch`.
-A model "can act" when its engine reports `.toolCalling` (the local 4B and 9B, Apple
-Intelligence, API models known to call tools); any other model gets
-`WordyToolbox.cannotActInstructions` and no tools. Sessions with tools allow 1200 tokens
-for an answer.
+A model "can act" when its engine's `canAct` says so: by default, when it reports
+`.toolCalling` (the local 4B and 9B, API models known to call tools). Apple Intelligence
+calls tools — the library search in the cloud uses them — but `AppleEngine.acts` is
+false: on the app's own tools it proposed junk (DECISIONS п. 182). Any other model gets
+`WordyToolbox.cannotActInstructions` and no tools. `WordyToolbox.chatInstructions` puts
+the paragraph about tools (or the one about not having them) before the tutor's
+instructions: for a model that acts, after
+"be brief, two to five sentences" it lost to an answer that described the change in
+words and called nothing. Sessions with tools allow 1200 tokens for an answer.
 
 A profile also has `weekdayNewLimit` and `weekendNewLimit` (both optional, library
 format 6); `LanguageProfile.newLimit(on:)` picks the limit of a day, and the queue
@@ -1490,9 +1518,15 @@ reputation. `Spikes/ModelSpike` is a small standalone Swift package (not part of
 the app target or of `Tests/run.sh`) that downloads a model, loads it the way
 the app does, and records speed, peak memory, whether it reads a picture, and
 how reliably it calls tools for the actions Wordy may take. Apple Intelligence
-goes through the same session API. Its scoring and thresholds live in a
-Foundation-only `SpikeCore` with its own `check.sh`; results are JSON in
-`results/`. To measure another Mac, build with `xcodebuild` (Release) and run
+goes through the same session API. Its scoring and thresholds live in
+`SpikeCore` with its own `check.sh`; results are JSON in `results/`. Since stage
+25d `SpikeCore` compiles the app's `Model`, `Scheduling` and `FoundationTool`
+through symbolic links (`Sources/SpikeCore/App`): a model is asked in the chat's
+own instructions, with the chat's own tools over a fixed library (`Bench`), and
+a run is judged by what the card would show and what the reply says — words
+that are not the word again, no unasked arguments, no "done" before Apply, no
+number a tool did not give. `--mode cannot` asks the models without tools
+whether they say so honestly. To measure another Mac, build with `xcodebuild` (Release) and run
 `run-all.sh`; see its README.
 
 ### Wordy's look: `docs/WORDY.md`, `Spikes/WordySpike`

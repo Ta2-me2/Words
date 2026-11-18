@@ -36,11 +36,15 @@ nonisolated struct FoundationTool: Tool {
     init?(_ tool: AITool) {
         let root = DynamicGenerationSchema(
             name: tool.name + "Arguments", // not UI: a schema name for the model
-            properties: tool.parameters.map {
-                DynamicGenerationSchema.Property(
-                    name: $0.name,
-                    description: $0.description,
-                    schema: DynamicGenerationSchema(type: String.self)
+            properties: tool.parameters.map { parameter in
+                let kind = parameter.choices.map {
+                    DynamicGenerationSchema(name: tool.name + "_" + parameter.name, anyOf: $0) // not UI: a schema name for the model
+                } ?? DynamicGenerationSchema(type: String.self)
+                return DynamicGenerationSchema.Property(
+                    name: parameter.name,
+                    description: parameter.description,
+                    schema: kind,
+                    isOptional: !parameter.isRequired
                 )
             }
         )
@@ -54,8 +58,14 @@ nonisolated struct FoundationTool: Tool {
     @concurrent
     func call(arguments: GeneratedContent) async throws -> String {
         var values: [String: String] = [:]
+        // A parameter the model left out is not passed on: the tool reads a
+        // missing one as empty (`WordyTools`).
         for parameter in tool.parameters {
-            values[parameter.name] = try arguments.value(String.self, forProperty: parameter.name)
+            if parameter.isRequired {
+                values[parameter.name] = try arguments.value(String.self, forProperty: parameter.name)
+            } else if let value = try arguments.value(String?.self, forProperty: parameter.name) {
+                values[parameter.name] = value
+            }
         }
         return try await tool.call(values)
     }

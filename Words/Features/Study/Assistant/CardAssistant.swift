@@ -140,16 +140,12 @@ final class CardAssistant {
         // library's facts itself.
         let searches = engine.isCloud && engine.capabilities.contains(.toolCalling)
         self.searches = searches
-        let acts = actions != nil && engine.capabilities.contains(.toolCalling)
+        let acts = actions != nil && engine.canAct
         self.actions = actions
         self.acts = acts
-        var instructions = AssistantText.instructions(for: learner, canSearchLibrary: searches, hasCard: card != nil)
-        if acts {
-            instructions += "\n\n" + WordyToolbox.actingInstructions
-        } else if actions != nil {
-            instructions += "\n\n" + WordyToolbox.cannotActInstructions
-        }
-        self.baseInstructions = instructions
+        self.baseInstructions = WordyToolbox.chatInstructions(
+            tutor: AssistantText.instructions(for: learner, canSearchLibrary: searches, hasCard: card != nil),
+            acts: acts, offersActions: actions != nil)
         self.entryID = entryID
         let preferred = Locale.preferredLanguages.compactMap { Locale(identifier: $0).language.languageCode?.identifier }
         self.expectedLanguages = Set(preferred + languageCodes + ["en"])
@@ -492,6 +488,7 @@ final class CardAssistant {
         }
         guard conversation.isCurrent(turn), let session else { return }
         let prompt = AIPrompt(text: composePrompt(for: question), image: isFirstPrompt ? picture : nil)
+        callMemory.forget()
         toldCard = card
         toldFree = true
 
@@ -593,13 +590,32 @@ final class CardAssistant {
             instructions: instructions,
             tools: (searches ? [Self.librarySearch(in: library, current: card?.word ?? "")] : [])
                 + (acts ? actions.map { WordyToolbox.tools(
-                    $0,
+                    listWriting($0),
+                    languages: (learner.learning, learner.meanings),
+                    memory: callMemory,
                     started: { [weak self] in self?.attach($0) },
                     proposed: { [weak self] in self?.propose($0) ?? .nothingToDo }) } ?? [] : []),
             history: AIHistoryEntry.from(history)
         )
         session = made
         return made
+    }
+
+    /// The tools' source with a way to write a list of words: a session of
+    /// the same AI, without tools, for a deck on a topic (`TopicDeck`).
+    /// The calls of the answer being written, to catch one made again.
+    private let callMemory = WordyCallMemory()
+
+    private func listWriting(_ source: WordyToolSource) -> WordyToolSource {
+        var source = source
+        let engine = engine
+        source.writeList = { instructions, request, tokens in
+            let session = engine.makeSession(instructions: instructions, tools: [])
+            return try await session.respond(
+                AIPrompt(text: request),
+                options: AIOptions(temperature: 0.6, maximumTokens: tokens))
+        }
+        return source
     }
 
     /// A tool said something is ready to start: the button goes under the

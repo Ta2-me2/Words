@@ -128,11 +128,26 @@ nonisolated struct AIOptions: Equatable, Sendable {
     var maximumTokens: Int
 }
 
-/// A tool the model may call. Every parameter is a string for now.
+/// A tool the model may call. Every parameter is a string.
 nonisolated struct AITool: Sendable {
     nonisolated struct Parameter: Equatable, Sendable {
         let name: String
         let description: String
+        /// Whether the model has to give it. Told that every parameter was
+        /// required, models filled in settings nobody asked for and named a
+        /// deck "all" (DECISIONS п. 181); a parameter that is not required is
+        /// left out of a call that does not need it.
+        let isRequired: Bool
+        /// The only texts it may take, when there is a short list of them:
+        /// the engine's schema then holds the model to the list.
+        let choices: [String]?
+
+        init(name: String, description: String, isRequired: Bool = true, choices: [String]? = nil) {
+            self.name = name
+            self.description = description
+            self.isRequired = isRequired
+            self.choices = choices
+        }
     }
 
     let name: String
@@ -177,6 +192,10 @@ protocol AIEngine: AnyObject {
     /// Whether what is asked leaves this Mac.
     var isCloud: Bool { get }
     var capabilities: AICapabilities { get }
+    /// Whether Wordy's actions (F29) are given to it: an engine that calls
+    /// tools but does not call these ones right gets the paragraph for an AI
+    /// that cannot act instead (DECISIONS п. 182).
+    var canAct: Bool { get }
     /// Worked out each time it is read: Apple Intelligence can be turned on,
     /// a model can be installed, while the app runs.
     var readiness: AIReadiness { get }
@@ -188,6 +207,8 @@ protocol AIEngine: AnyObject {
 }
 
 extension AIEngine {
+    var canAct: Bool { capabilities.contains(.toolCalling) }
+
     func makeSession(instructions: String, tools: [AITool]) -> any AISession {
         makeSession(instructions: instructions, tools: tools, history: [])
     }

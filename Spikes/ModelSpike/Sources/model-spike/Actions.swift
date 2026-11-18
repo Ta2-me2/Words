@@ -53,7 +53,16 @@ func actions(_ model: SpikeModel, runs: Int, mode: Bench.Mode, only: Set<String>
         let prompt = Bench.prompt(for: task)
         for n in 1...runs {
             _ = log.drain()
-            let session = LanguageModelSession(model: lm, tools: mode == .acting ? Bench.tools(log: log) : [],
+            // A deck on a topic is written by the same model, asked without
+            // tools (`CardAssistant.listWriting`).
+            let writeList: @MainActor @Sendable (String, String, Int) async throws -> String = { listInstructions, request, tokens in
+                var listOptions = GenerationOptions()
+                listOptions.temperature = 0.6
+                listOptions.maximumResponseTokens = tokens
+                let writer = LanguageModelSession(model: lm, instructions: listInstructions)
+                return try await writer.respond(to: request, options: listOptions).content
+            }
+            let session = LanguageModelSession(model: lm, tools: mode == .acting ? Bench.tools(log: log, writeList: writeList) : [],
                                                instructions: instructions)
             var reply = ""
             var failure: String?
@@ -63,8 +72,11 @@ func actions(_ model: SpikeModel, runs: Int, mode: Bench.Mode, only: Set<String>
             } catch {
                 failure = String(describing: error)
             }
-            let (calls, toolReplies) = log.drain()
-            let seen = Observation(prompt: prompt, calls: calls, toolReplies: toolReplies, reply: reply)
+            let (calls, toolReplies, lists) = log.drain()
+            // The instructions count as known: the memory block in them has
+            // figures the app worked out (minutes last week).
+            let seen = Observation(prompt: instructions + "\n\n" + prompt, calls: calls, toolReplies: toolReplies,
+                                   reply: reply, lists: lists)
             let verdict: Verdict = failure.map { .error($0) }
                 ?? (mode == .acting ? Scoring.judge(task, seen) : Scoring.judgeWithoutTools(task, seen))
             all.append(TaskRun(taskID: task.id, verdict: verdict, observation: seen))

@@ -16,6 +16,14 @@ nonisolated enum WordySkipReason: String, Codable, Hashable, Sendable {
     case noTerm, noMeaning
     /// The same word earlier in the same list.
     case repeated
+    /// The meaning is the word again, "Löffel = Löffel": what small models
+    /// wrote when they did not know the meaning (stage 25d).
+    case sameAsWord
+    /// The meaning is not in the alphabet of the library's meanings: "spoon"
+    /// in a library of Russian meanings (`MeaningScript`).
+    case meaningLanguage
+    /// The word is in the learner's own alphabet, not the one learned.
+    case wordLanguage
 }
 
 nonisolated struct WordySkipped: Hashable, Sendable {
@@ -67,6 +75,9 @@ nonisolated struct WordyProposal: Hashable, Sendable {
             case .noTerm: lines.append("Skipped a line with no word")
             case .noMeaning: lines.append("Skipped “\(skip.text)”: no meaning")
             case .repeated: lines.append("Skipped “\(skip.text)”: listed twice")
+            case .sameAsWord: lines.append("Skipped “\(skip.text)”: the meaning was the word again")
+            case .meaningLanguage: lines.append("Skipped “\(skip.text)”: the meaning was not in the library's language")
+            case .wordLanguage: lines.append("Skipped “\(skip.text)”: not a word of the language learned")
             }
         }
         return lines

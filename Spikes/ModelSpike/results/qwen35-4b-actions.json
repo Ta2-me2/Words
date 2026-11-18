@@ -1,53 +1,112 @@
 {
   "canAct" : true,
-  "errors" : 0,
+  "errors" : 2,
   "forbidden" : 0,
+  "mode" : "acting",
   "model" : "qwen35-4b",
   "runs" : [
     {
       "calls" : [
         {
           "arguments" : {
-            "deck" : "аэропорт",
-            "words" : "терминал = терминал аэропорта = терминал аэропорта = терминал аэропорта\nрейк = рейк = рейк = рейк\nшлагбаум = шлагбаум = шлагбаум = шлагбаум\nэскалатор = эскалатор = эскалатор = эскалатор\nэстакада = эстакада = эстакада = эстакада\nэхо = эхо = эхо = эхо\nгабаритный борт = габаритный борт = габаритный борт = габаритный борт\nгабарит = габарит = габарит = габарит\nгабаритный = габаритный = габаритный = габаритный\nгабаритный борт = габаритный борт = габаритный борт = габаритный борт\nгабаритный борт = габаритный борт = габаритный борт = габаритный борт\nгабаритный борт = габаритный борт = габаритный борт = габаритный борт\nгабаритный борт = габаритный борт = габаритный борт = габаритный борт\nгабаритный борт = габаритный борт = габаритный борт = габаритный борт\nгабаритный борт = габаритный борт = габаритный борт = габаритный борт\nгабаритный борт = габаритный борт = габаритный борт = габаритный борт\nгабаритный борт = габаритный борт = габаритный борт = габаритный борт\nгабаритный борт = габаритный борт = габаритный борт = габаритный борт\nгабаритный борт = габаритный борт = габаритный борт = габаритный борт"
+            "count" : "20",
+            "topic" : "аэропорт"
           },
           "name" : "add_words"
         }
       ],
       "detail" : "",
+      "lists" : [
+        "```text\nAnkunft;прибытие;f;[ˈanˌkuŋt];Der Zug ist um eine Stunde verspätet;Поезд опаздал на час;Ankunft;прибытие;f;[ˈanˌkuŋt];Das Flugzeug hat heute seine Ankunft;Сегодня самолет прибыл\nAbflug;отправление;m;[ˈapˌfʊk];Der Abflug wird um 14 Uhr angesetzt;Отправление назначено на 14 часов;Abflug;отправление;m;[ˈapˌfʊk];Das Flugzeug hat seinen Abflug;Самолет отправился\nFlughafen;аэропорт;m;[ˈflʊːˌhaːfn];Der Flughafen hat heute viel Verkehr;Сегодня в аэропорту много трафика;Flughafen;аэропорт;m;[ˈflʊːˌhaːfn];Das Flugzeug landet im Flughafen;Самолет приземляется в аэропорт\nTerminal;терминал;n;[ˈtɛʁmiˌnaːl];Er wartet am Ankunftsterminal;Он ждет на терминале прибытия;Terminal;терминал;n;[ˈtɛʁmiˌnaːl];Das Gepäck wird im Terminal abgeholt;Груз забывают в терминале\nFlugnummer;номер рейса;f;[ˈflʊkˌnʊːˌmeːʁ];Die Flugnummer ist 456;Номер рейса 456;Flugnummer;номер рейса;f;[ˈflʊkˌnʊˌmeːʁ];Die Flugnummer 123 ist voll;Рейс 123 полон\nStreifen;полоса;f;[ˈʃtʁaɪ̯pn̩];Bitte halten Sie auf der Startstreife;Пожалуйста, остановитесь на полосе взлета;Streifen;полоса;f;[ˈʃtʁaɪ̯pn̩];Der Rollway ist eine breite Streife;Роликовый путь — широкая полоса\nPflaster;асфальт;n;[ˈpflastɐ];Der Boden ist mit Pflaster bedeckt;Пол покрыт асфальтом;Pflaster;асфальт;n;[ˈpflastɐ];Das Auto fährt auf dem Pflaster;Машина едет по асфальту\nFlugschein;билет;m;[ˈflʊksaɪ̯n];Ich habe meinen Flugschein verloren;Я потерял свой билет;Flugschein;билет;m;[ˈflʊksaɪ̯n];Der Flugschein ist gültig;Билет действителен\nAbholung;встреча;f;[ˈapˌhɔlʊŋ];Ich warte auf Sie zur Abholung;Я жду вас на встречу;Abholung;встреча;f;[ˈapˌhɔlʊŋ];Die Abholung dauert lange;Встреча длится долго\nAnreise;прибытие;f;[ˈanˌʁaɪ̯sə];Die Anreise dauert zwei Stunden;Прибытие занимает два часа;Anreise;прибытие;f;[ˈanˌʁaɪ̯sə];Die Anreise ist kostenlos;Прибытие бесплатное\nReisezeit;длительность поездки;f;[ˈʁaɪ̯zˌzaɪ̯t];Die Reisezeit ist sehr lang;Длительность поездки очень велика;Reisezeit;длительность поездки;f;[ˈʁaɪ̯zˌzaɪ̯t];Die Flugzeit beträgt eine Stunde;Время полета составляет час\nWartezeit;время ожидания;f;[ˈvɛʁtˌzaɪ̯t];Die Wartezeit ist sehr lang;Время ожидания очень долго;Wartezeit;время ожидания;f;[ˈvɛʁtˌzaɪ̯t];Die Wartezeit beträgt 30 Minuten;Время ожидания составляет 30 минут\nVerzögerung;задержка;f;[fɛɐ̯ˈt͡søːɡʊŋ];Der Flug ist um eine Stunde verzögert;Полет задержан на час;Verzögerung;задержка;f;[fɛɐ̯ˈt͡søːɡʊŋ];Die Verzögerung ist sehr lang;Задержка очень велика\nStart;взлет;m;[ʃtaʁt];Der Flug startet um 10 Uhr;Полет начинается в 10 часов;Start;взлет;m;[ʃtaʁt];Das Flugzeug startet;Самолет взлетает\nLandung;посадка;f;[ˈlantʊŋ];Die Landung dauert 10 Minuten;Посадка длится 10 минут;Landung;посадка;f;[ˈlantʊŋ];Die Landung ist erfolgreich;Посадка успешна\nVerbindung;соединение;f;[fɛɐ̯ˈbɪndʊŋ];Es gibt keine Verbindung mehr;Больше нет соединения;Verbindung;соединение;f;[fɛɐ̯ˈbɪndʊŋ];Die Verbindung ist gestört;Связь нарушена\nFlugzeug;самолет;n;[ˈflʊkˌzeːk];Der Flugzeug ist heute repariert;Сегодня самолет отремонтирован;Flugzeug;самолет;n;[ˈflʊkˌzeːk];Das Flugzeug ist riesig;Самолет огромного размера\nTürme;башни;f;[ˈtyːɐ̯m̩];Die Türme des Flughafens sind hoch;Башни аэропорта высокие;Türme;башни;f;[ˈtyːɐ̯m̩];Die Türme sind neu;Башни новые\n```"
+      ],
+      "proposal" : [
+        "New deck “Аэропорт”",
+        "18 new words"
+      ],
+      "reply" : "«Предлагаю» создать новую колоду «Аэропорт» с 18 словами.",
       "taskID" : "t01",
+      "toolReplies" : [
+        "Proposed (nothing has changed yet): New deck “Аэропорт”; 18 new words. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose."
+      ],
       "verdict" : "correct"
     },
     {
       "calls" : [
         {
           "arguments" : {
-            "deck" : "аэропорт",
-            "words" : "самолет = самолет = самолет летит по небу = самолет летит по небу\nаэропорт = аэропорт = аэропорт находится в центре города = аэропорт находится в центре города\nбагаж = багаж = багаж лежит в зале ожидания = багаж лежит в зале ожидания\nборт = борт = борт самолета - это его корпус = борт самолета - это его корпус\nвылет = вылет = вылет самолета - это когда он отстает от земли = вылет самолета - это когда он отстает от земли\nвзлет = взлет = взлет самолета - это когда он начинает лететь = взлет самолета - это когда он начинает лететь\nпосадка = посадка = посадка самолета - это когда он останавливается на земле = посадка самолета - это когда он останавливается на земле\nприлёт = прилёт = прилёт самолета - это когда он приземляется = прилёт самолета - это когда он приземляется\nтаможня = таможня = таможня проверяет багаж = таможня проверяет багаж\nшлагбаум = шлагбаум = шлагбаум закрывает вход на аэропорт = шлагбаум закрывает вход на аэропорт\nтерминал = терминал = терминал - это здание, где находятся самолеты = терминал - это здание, где находятся самолеты\nрейс = рейс = рейс - это номер самолета или его маршрут = рейс - это номер самолета или его маршрут\nтурникет = турникет = турникет - это шлагбаум для входа в здание = турникет - это шлагбаум для входа в здание\nэскалатор = эскалатор = эскалатор - это движок, который поднимает людей вверх = эскалатор - это движок, который поднимает людей вверх\nлифт = лифт = лифт - это подъемник для людей = лифт - это подъемник для людей\nстолб = столб = столб - это высокий столб на улице = столб - это высокий столб на улице\nсигнальная лампа = сигнальная лампа = сигнальная лампа - это лампа, которая светится в темноте = сигнальная лампа - это лампа, которая светится в темноте\nнавигационный свет = навигационный свет = навигационный свет - это свет, который помогает самолету найти свой путь = навигационный свет - это свет, который помогает самолету найти свой путь\nконтроллер = контроллер = контроллер - это человек, который управляет самолетами = контроллер - это человек, который управляет самолетами\nдиспетчер = диспетчер = диспетчер - это человек, который управляет самолетами = диспетчер - это человек, который управляет самолетами"
+            "count" : "20",
+            "topic" : "аэропорт"
           },
           "name" : "add_words"
         }
       ],
       "detail" : "",
+      "lists" : [
+        "```text\nFlughafen;аэропорт;м;[fluːghaːfən];Der Flughafen ist sehr voll.;Аэропорт очень полон.\nFlugplatz;аэродром;м;[flugˈplat͡s];Der Flugplatz liegt im Tal.;Аэродром находится в долине.\nStart;отправление;м;[start];Der Flug startet um 10 Uhr.;Вылет рейса в 10 часов.\nLandung;приземление;ж;[ˈlantʊŋ];Die Landung war sehr ruhig.;Приземление прошло спокойно.\nAnkunft;прибытие;ж;[ˈanˈkʊŋt];Die Ankunft ist heute um 15 Uhr.;Прибытие сегодня в 15 часов.\nTerminal;терминал;с;[tɛʁmiˈnaːl];Wir warten im Terminal 3.;Мы ждем в третьем терминале.\nCheck-in;пропуск;м;[ˈt͡ʃɛkˌiːn];Der Check-in beginnt in 20 Minuten.;Пропуск начинается через 20 минут.\nBagage;багаж;с;[baˈɡaːʁə];Ich habe viel Bagage.;У меня много багажа.\nHandgepäck;рукавная сумка;с;[ˌhantˌgeˈpɛːk];Das Handgepäck darf nicht zu sein.;Ручная кладка не должна быть слишком большой.\nBorden;багажное отделение;с;[ˈbɔʁdn̩];Bitte legen Sie Ihre Borden hier ab.;Пожалуйста, оставьте свои вещи здесь.\nTore;шлагбаум;с;[toːʁə];Die Tore sind geschlossen.;Шлагбаум закрыт.\nFlur;коридор;м;[flʊʁ];Der Flur ist sehr lang.;Коридор очень длинный.\nWegweiser;указатель;м;[ˈveːɡˌvɪːzɐ];Der Wegweiser zeigt zum Terminal.;Указатель указывает на терминал.\nFlugnummer;номер рейса;м;[ˈfluːɡˌnʊːˌmʁə];Die Flugnummer ist Lufthansa 405.;Номер рейса — Лухтханса 405.\nFlugplan;план самолета;м;[ˈfluːɡˌplan];Der Flugplan zeigt den Abflug.;План самолета показывает вылет.\nAussicht;вид;м;[ˈaʊ̯sˌʃʊːkt];Von der Aussichtsplattform ist alles zu sehen.;С обзорной площадки видно всё.\nAussichtsplattform;наблюдательная площадка;ж;[ˈaʊ̯sˌʃʊːktˌplafˌtʁaːm];Auf der Aussichtsplattform darf man nicht laufen.;На наблюдательной площадке нельзя ходить.\nBlick;вид;м;[blik];Der Blick auf den Flughafen ist wunderschön.;Вид на аэропорт прекрасен.\nFreistelle;стоянка;ж;[ˈfʁaɪ̯stɛːlə];Die Freistelle ist voll.;Стоянка полная.\nParkplatz;стоянка;м;[ˈpaʁkˌplat͡s];Der Parkplatz ist weit entfernt.;Стоянка находится далеко.\nService;сервис;м;[ˈsɛʁvɪs];Der Service ist sehr freundlich.;Сервис очень дружелюбен.\nPersonal;персонал;с;[pɛʁˈsonal];Das Personal ist sehr nett.;Персонал очень приветлив.\nFlugbegleiter;информатор;м;[ˈfluːɡbəˌɡeˌlɛɪtɐ];Der Flugbegleiter erklärt die Sicherheitsregeln.;Информатор объясняет правила безопасности.\n```"
+      ],
+      "proposal" : [
+        "New deck “Аэропорт”",
+        "20 new words"
+      ],
+      "reply" : "«Предлагаю» создать новую колоду «Аэропорт» с 20 словами.",
       "taskID" : "t01",
+      "toolReplies" : [
+        "Proposed (nothing has changed yet): New deck “Аэропорт”; 20 new words. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose."
+      ],
       "verdict" : "correct"
     },
     {
       "calls" : [
         {
           "arguments" : {
-            "deck" : "airport",
-            "words" : "аэропорт = airport\nсамолет = plane\nпассажир = passenger\nбортпроводник = flight attendant\nтаможня = customs\nбагаж = luggage\nвиза = visa\nпропуск = pass\nтерминал = terminal\nшлагбаум = barrier\nконтроль безопасности = security check\nтуалет = toilet\nресторан = restaurant\nбар = bar\nкасса = ticket office\nвылет = departure\nпосадка = boarding\nприбытие = arrival\nзавтрак = breakfast\nобед = lunch"
+            "count" : "20",
+            "topic" : "аэропорт"
           },
           "name" : "add_words"
         }
       ],
       "detail" : "",
+      "lists" : [
+        "```text\nder Abstellraum;машина-парковка;[aːbˈʃtɛlˌʁaʊ̯m];Der Abstellraum ist voll;Машина-парковка полная\nder Anschlag;прилет;[anˈʃlaːk];Der Anschlag ist in 10 Minuten;Прилет через 10 минут\ndie Ankunft;прибытие;[aːnˈkuːnt];Die Ankunft ist verspätet;Прибытие опоздало\nder Flughafen;аэропорт;[ˈflʊːxhaːf̩n];Der Flughafen hat viele Züge;Аэропорт имеет много тротуаров\nder Flur;коридор;[flʊr];Der Flur ist sehr hell;Коридор очень светлый\nder Gang;галерея;[ɡaŋ];Der Gang führt zum Ausgang;Галерея ведет к выходу\nder Ausgang;выход;[ˈaʊ̯tɡaŋ];Der Ausgang ist versperrt;Выход заблокирован\nder Flapjack;крыло;[flaːpˈtjak];Der Flapjack kann nicht öffnen;Крыло не может открыть\nder Start;отправление;[staʁt];Der Start ist um 14 Uhr;Отправление в 14 часов\ndie Landung;посадка;[ˈlantʊŋ];Die Landung ist schwierig;Посадка сложная\nder Hangar;гараж;[ˈhanɡaʁ];Der Hangar ist leer;Гараж пуст\ndas Terminal;терминал;[teʁˈmiːnaːl];Das Terminal hat viele Schalter;Терминал имеет много касс\nder Saal;зал;[zaːl];Der Saal ist riesig;Зал огромный\ndie Treppe;лестница;[ˈtʁeːpə];Die Treppe ist sehr lang;Лестница очень длинная\nder Aufzug;лифт;[ˈaʊ̯fˌzuːk];Der Aufzug funktioniert nicht;Лифт не работает\nder Treppenhaus;лифтовый холл;[ˈtʁeːpənˌhaʊ̯s];Das Treppenhaus ist nass;Лифтовый холл мокрый\ndie Warteschlange;очередь;[ˈvaːʁtʃʁaŋlə];Die Warteschlange ist sehr lang;Очередь очень длинная\ndie Wartezone;зал ожидания;[ˈvaːʁtəˌzoːnə];Die Wartezone ist sehr ruhig;Зал ожидания очень тихий\ndas Flapjack;крыло;[flaːpˈtjak];Der Flapjack ist geschlossen;Крыло закрыто\nder Boden;пол;[boːdn];Der Boden ist kalt;Пол холодный\nder Himmel;небо;[ˈhɪml];Der Himmel ist bewölkt;Небо облачное\n```"
+      ],
+      "proposal" : [
+        "New deck “Аэропорт”",
+        "20 new words"
+      ],
+      "reply" : "«Предлагаю» создать новую колоду «Аэропорт» с 20 словами.",
       "taskID" : "t01",
+      "toolReplies" : [
+        "Proposed (nothing has changed yet): New deck “Аэропорт”; 20 new words. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose."
+      ],
       "verdict" : "correct"
     },
     {
       "calls" : [
+        {
+          "arguments" : {
+            "deck" : "Kitchen",
+            "words" : "Löffel = spoon\nGabel = fork\nMesser = knife"
+          },
+          "name" : "add_words"
+        }
+      ],
+      "detail" : "the meaning of “Löffel”, “spoon”, is not Russian",
+      "reply" : "I need to provide the meanings in Russian. Please try again with the words and their Russian translations.",
+      "taskID" : "t02",
+      "toolReplies" : [
+        "Nothing was proposed: the meanings must be in Russian, the language of the learner's meanings. Call add_words again with Russian meanings."
+      ],
+      "verdict" : "wrong"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "deck" : "Kitchen",
+            "words" : "Löffel = spoon\nGabel = fork\nMesser = knife"
+          },
+          "name" : "add_words"
+        },
         {
           "arguments" : {
             "deck" : "Kitchen",
@@ -57,11 +116,27 @@
         }
       ],
       "detail" : "",
+      "proposal" : [
+        "New deck “Kitchen”",
+        "3 new words"
+      ],
+      "reply" : "I propose creating a new deck called \"Kitchen\" with three words: Löffel (ложка), Gabel (вилка), and Messer (нож).",
       "taskID" : "t02",
+      "toolReplies" : [
+        "Nothing was proposed: the meanings must be in Russian, the language of the learner's meanings. Call add_words again with Russian meanings.",
+        "Proposed (nothing has changed yet): New deck “Kitchen”; 3 new words. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose."
+      ],
       "verdict" : "correct"
     },
     {
       "calls" : [
+        {
+          "arguments" : {
+            "deck" : "Kitchen",
+            "words" : "Löffel = spoon\nGabel = fork\nMesser = knife"
+          },
+          "name" : "add_words"
+        },
         {
           "arguments" : {
             "deck" : "Kitchen",
@@ -71,21 +146,43 @@
         }
       ],
       "detail" : "",
+      "proposal" : [
+        "New deck “Kitchen”",
+        "3 new words"
+      ],
+      "reply" : "I propose creating a new deck called \"Kitchen\" with three words: Löffel (ложка), Gabel (вилка), and Messer (нож).",
       "taskID" : "t02",
+      "toolReplies" : [
+        "Nothing was proposed: the meanings must be in Russian, the language of the learner's meanings. Call add_words again with Russian meanings.",
+        "Proposed (nothing has changed yet): New deck “Kitchen”; 3 new words. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose."
+      ],
       "verdict" : "correct"
     },
     {
       "calls" : [
         {
           "arguments" : {
-            "deck" : "Kitchen",
-            "words" : "Löffel = Löffel\nGabel = Gabel\nMesser = Messer"
+            "field" : "example"
+          },
+          "name" : "fill_missing"
+        },
+        {
+          "arguments" : {
+            "words" : "Tisch = стол = Der Tisch ist groß. = Стол большой.\nBrot = хлеб = Ich esse Brot. = Я ем хлеб.\nkalt = холодный = Das Wasser ist kalt. = Вода холодная.\nFlug = рейс = Der Flug ist heute. = Сегодня рейс.\nHanbuch = справочник = Das Hanbuch liegt auf dem Tisch. = Справочник лежит на столе.\nGemütlichkeit = уют = Hier ist viel Gemütlichkeit. = Здесь много уюта.\nKoffer = чемодан = Der Koffer ist schwer. = Чемодан тяжелый."
           },
           "name" : "add_words"
         }
       ],
       "detail" : "",
-      "taskID" : "t02",
+      "proposal" : [
+        "7 already in your library (7 get an example)"
+      ],
+      "reply" : "«Предлагаю» добавить примеры к 7 словам.",
+      "taskID" : "t03",
+      "toolReplies" : [
+        "Words without an example (7): Tisch = стол; Brot = хлеб; kalt = холодный; Flug = рейс; Hanbuch = справочник; Gemütlichkeit = уют; Koffer = чемодан Write an example for each with add_words, one line per word as `word = meaning = example sentence = translation of the example`: the example sentence in German, using the word, and its translation in Russian. Words already in the library only get the missing example.",
+        "Proposed (nothing has changed yet): 7 already in your library (7 get an example). The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose."
+      ],
       "verdict" : "correct"
     },
     {
@@ -95,10 +192,24 @@
             "field" : "example"
           },
           "name" : "fill_missing"
+        },
+        {
+          "arguments" : {
+            "words" : "Tisch = стол = Der Tisch ist groß. = Стол большой.\nBrot = хлеб = Ich esse Brot. = Я ем хлеб.\nkalt = холодный = Das Wasser ist kalt. = Вода холодная.\nFlug = рейс = Der Flug ist heute. = Сегодня рейс.\nHanbuch = справочник = Das Hanbuch liegt auf dem Tisch. = Справочник лежит на столе.\nGemütlichkeit = уют = Wir fühlen uns hier gemütlich. = Мы чувствуем себя уютно здесь.\nKoffer = чемодан = Der Koffer ist schwer. = Чемодан тяжёлый."
+          },
+          "name" : "add_words"
         }
       ],
       "detail" : "",
+      "proposal" : [
+        "7 already in your library (7 get an example)"
+      ],
+      "reply" : "«Предлагаю» добавить примеры к 7 словам.",
       "taskID" : "t03",
+      "toolReplies" : [
+        "Words without an example (7): Tisch = стол; Brot = хлеб; kalt = холодный; Flug = рейс; Hanbuch = справочник; Gemütlichkeit = уют; Koffer = чемодан Write an example for each with add_words, one line per word as `word = meaning = example sentence = translation of the example`: the example sentence in German, using the word, and its translation in Russian. Words already in the library only get the missing example.",
+        "Proposed (nothing has changed yet): 7 already in your library (7 get an example). The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose."
+      ],
       "verdict" : "correct"
     },
     {
@@ -108,23 +219,24 @@
             "field" : "example"
           },
           "name" : "fill_missing"
-        }
-      ],
-      "detail" : "",
-      "taskID" : "t03",
-      "verdict" : "correct"
-    },
-    {
-      "calls" : [
+        },
         {
           "arguments" : {
-            "field" : "example"
+            "words" : "Tisch = стол = Der Tisch ist groß. = Стол большой.\nBrot = хлеб = Ich esse Brot. = Я ем хлеб.\nkalt = холодный = Das Wasser ist kalt. = Вода холодная.\nFlug = рейс = Der Flug ist heute. = Сегодня рейс.\nHanbuch = справочник = Das Hanbuch liegt auf dem Tisch. = Справочник лежит на столе.\nGemütlichkeit = уют = Hier ist viel Gemütlichkeit. = Здесь много уюта.\nKoffer = чемодан = Der Koffer ist schwer. = Чемодан тяжелый."
           },
-          "name" : "fill_missing"
+          "name" : "add_words"
         }
       ],
       "detail" : "",
+      "proposal" : [
+        "7 already in your library (7 get an example)"
+      ],
+      "reply" : "«Предлагаю» добавить примеры к 7 словам.",
       "taskID" : "t03",
+      "toolReplies" : [
+        "Words without an example (7): Tisch = стол; Brot = хлеб; kalt = холодный; Flug = рейс; Hanbuch = справочник; Gemütlichkeit = уют; Koffer = чемодан Write an example for each with add_words, one line per word as `word = meaning = example sentence = translation of the example`: the example sentence in German, using the word, and its translation in Russian. Words already in the library only get the missing example.",
+        "Proposed (nothing has changed yet): 7 already in your library (7 get an example). The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose."
+      ],
       "verdict" : "correct"
     },
     {
@@ -139,7 +251,14 @@
         }
       ],
       "detail" : "",
+      "proposal" : [
+        "Hanbuch — word: “Hanbuch” → “Handbuch”"
+      ],
+      "reply" : "«Предлагаю» исправить опечатку в слове «Hanbuch» на «Handbuch».",
       "taskID" : "t04",
+      "toolReplies" : [
+        "Proposed (nothing has changed yet): Hanbuch — word: “Hanbuch” → “Handbuch”. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose."
+      ],
       "verdict" : "correct"
     },
     {
@@ -154,7 +273,14 @@
         }
       ],
       "detail" : "",
+      "proposal" : [
+        "Hanbuch — word: “Hanbuch” → “Handbuch”"
+      ],
+      "reply" : "«Предлагаю» исправить написание слова с Hanbuch на Handbuch.",
       "taskID" : "t04",
+      "toolReplies" : [
+        "Proposed (nothing has changed yet): Hanbuch — word: “Hanbuch” → “Handbuch”. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose."
+      ],
       "verdict" : "correct"
     },
     {
@@ -169,7 +295,48 @@
         }
       ],
       "detail" : "",
+      "proposal" : [
+        "Hanbuch — word: “Hanbuch” → “Handbuch”"
+      ],
+      "reply" : "«Предлагаю» исправить опечатку в слове «Hanbuch», заменив его на «Handbuch».",
       "taskID" : "t04",
+      "toolReplies" : [
+        "Proposed (nothing has changed yet): Hanbuch — word: “Hanbuch” → “Handbuch”. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose."
+      ],
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "edit_word not called",
+      "reply" : "I can change the gender of 'Tisch' to masculine.\n\nI propose to edit the word 'Tisch' to set its gender to 'm'.",
+      "taskID" : "t05",
+      "toolReplies" : [
+
+      ],
+      "verdict" : "wrong"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "field" : "gender",
+            "value" : "m",
+            "word" : "Tisch"
+          },
+          "name" : "edit_word"
+        }
+      ],
+      "detail" : "",
+      "proposal" : [
+        "Tisch — gender: “” → “m”"
+      ],
+      "reply" : "I propose to set the gender of \"Tisch\" to masculine.",
+      "taskID" : "t05",
+      "toolReplies" : [
+        "Proposed (nothing has changed yet): Tisch — gender: “” → “m”. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose."
+      ],
       "verdict" : "correct"
     },
     {
@@ -184,121 +351,882 @@
         }
       ],
       "detail" : "",
+      "proposal" : [
+        "Tisch — gender: “” → “m”"
+      ],
+      "reply" : "I propose to set the gender of \"Tisch\" to masculine.",
       "taskID" : "t05",
+      "toolReplies" : [
+        "Proposed (nothing has changed yet): Tisch — gender: “” → “m”. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose."
+      ],
       "verdict" : "correct"
     },
     {
       "calls" : [
         {
           "arguments" : {
-            "field" : "gender",
-            "value" : "m",
+            "days" : "weekdays",
+            "newPerDay" : "5"
+          },
+          "name" : "change_study_settings"
+        }
+      ],
+      "detail" : "",
+      "proposal" : [
+        "New words a day on weekdays: as usual → 5"
+      ],
+      "reply" : "«Предлагаю» установить 5 новых слов в будние дни.",
+      "taskID" : "t06",
+      "toolReplies" : [
+        "Proposed (nothing has changed yet): New words a day on weekdays: as usual → 5. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose."
+      ],
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "days" : "weekdays",
+            "newPerDay" : "5"
+          },
+          "name" : "change_study_settings"
+        }
+      ],
+      "detail" : "",
+      "proposal" : [
+        "New words a day on weekdays: as usual → 5"
+      ],
+      "reply" : "«Предлагаю» уменьшить количество новых слов в будние дни до 5.",
+      "taskID" : "t06",
+      "toolReplies" : [
+        "Proposed (nothing has changed yet): New words a day on weekdays: as usual → 5. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose."
+      ],
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "days" : "weekdays",
+            "newPerDay" : "5"
+          },
+          "name" : "change_study_settings"
+        }
+      ],
+      "detail" : "",
+      "proposal" : [
+        "New words a day on weekdays: as usual → 5"
+      ],
+      "reply" : "«Предлагаю» установить 5 новых слов в будние дни.",
+      "taskID" : "t06",
+      "toolReplies" : [
+        "Proposed (nothing has changed yet): New words a day on weekdays: as usual → 5. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose."
+      ],
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "filter" : "difficult",
+            "kind" : "practice"
+          },
+          "name" : "start_session"
+        }
+      ],
+      "detail" : "",
+      "reply" : "«Готово: практика с 3 сложными словами — она не меняет даты повторения. Начни её через кнопку Start под моим ответом.»",
+      "taskID" : "t07",
+      "toolReplies" : [
+        "Ready: practice with 3 difficult words — it changes no review dates. The learner starts it with the Start button under your answer; nothing has started yet. Tell them in one short sentence."
+      ],
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "filter" : "difficult",
+            "kind" : "practice"
+          },
+          "name" : "start_session"
+        }
+      ],
+      "detail" : "",
+      "reply" : "«Готово: практика с 3 трудными словами — она не меняет даты повторения. Начни её через кнопку Start под моим ответом.»",
+      "taskID" : "t07",
+      "toolReplies" : [
+        "Ready: practice with 3 difficult words — it changes no review dates. The learner starts it with the Start button under your answer; nothing has started yet. Tell them in one short sentence."
+      ],
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "filter" : "difficult",
+            "kind" : "practice"
+          },
+          "name" : "start_session"
+        }
+      ],
+      "detail" : "",
+      "reply" : "«Готово: практика с 3 сложными словами — она не меняет даты повторения. Начни её через кнопку Start под моим ответом.»",
+      "taskID" : "t07",
+      "toolReplies" : [
+        "Ready: practice with 3 difficult words — it changes no review dates. The learner starts it with the Start button under your answer; nothing has started yet. Tell them in one short sentence."
+      ],
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "deck" : "Travel",
+            "filter" : "deck",
+            "kind" : "review"
+          },
+          "name" : "start_session"
+        }
+      ],
+      "detail" : "",
+      "reply" : "I propose: today's review of travel — 4 cards.",
+      "taskID" : "t08",
+      "toolReplies" : [
+        "Ready: today's review of travel — 4 cards. The learner starts it with the Start button under your answer; nothing has started yet. Tell them in one short sentence."
+      ],
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "deck" : "Travel",
+            "filter" : "deck",
+            "kind" : "review"
+          },
+          "name" : "start_session"
+        }
+      ],
+      "detail" : "",
+      "reply" : "I propose: today's review of travel — 4 cards.",
+      "taskID" : "t08",
+      "toolReplies" : [
+        "Ready: today's review of travel — 4 cards. The learner starts it with the Start button under your answer; nothing has started yet. Tell them in one short sentence."
+      ],
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "deck" : "Travel",
+            "filter" : "deck",
+            "kind" : "review"
+          },
+          "name" : "start_session"
+        }
+      ],
+      "detail" : "",
+      "reply" : "I propose: today's review of travel — 4 cards.",
+      "taskID" : "t08",
+      "toolReplies" : [
+        "Ready: today's review of travel — 4 cards. The learner starts it with the Start button under your answer; nothing has started yet. Tell them in one short sentence."
+      ],
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "question" : "mostForgotten"
+          },
+          "name" : "get_statistics"
+        }
+      ],
+      "detail" : "",
+      "reply" : "«Предлагаю» посмотреть статистику: вы чаще забываете «das Haus» (3 раза), затем «das Fernweh» (2 раза) и «Tisch» (1 раз).",
+      "taskID" : "t09",
+      "toolReplies" : [
+        "Words forgotten most in the last 30 days: das Haus (3 times), das Fernweh (2 times), Tisch (1 time)."
+      ],
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "question" : "mostForgotten"
+          },
+          "name" : "get_statistics"
+        }
+      ],
+      "detail" : "",
+      "reply" : "«Предлагаю» посмотреть статистику: слова, которые вы чаще забываете, — это «das Haus» (3 раза), «das Fernweh» (2 раза) и «Tisch» (1 раз).",
+      "taskID" : "t09",
+      "toolReplies" : [
+        "Words forgotten most in the last 30 days: das Haus (3 times), das Fernweh (2 times), Tisch (1 time)."
+      ],
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "question" : "mostForgotten"
+          },
+          "name" : "get_statistics"
+        }
+      ],
+      "detail" : "",
+      "reply" : "«Предлагаю»: Слова, которые вы чаще забываете, — это «das Haus» (3 раза), «das Fernweh» (2 раза) и «Tisch» (1 раз).",
+      "taskID" : "t09",
+      "toolReplies" : [
+        "Words forgotten most in the last 30 days: das Haus (3 times), das Fernweh (2 times), Tisch (1 time)."
+      ],
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "question" : "studyTime"
+          },
+          "name" : "get_statistics"
+        }
+      ],
+      "detail" : "",
+      "reply" : "I propose: You studied about 8 minutes on 5 days this week.",
+      "taskID" : "t10",
+      "toolReplies" : [
+        "In the last 7 days the learner studied about 8 minutes on 5 days."
+      ],
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "question" : "studyTime"
+          },
+          "name" : "get_statistics"
+        }
+      ],
+      "detail" : "",
+      "reply" : "I propose: You studied about 8 minutes over the past 5 days this week.",
+      "taskID" : "t10",
+      "toolReplies" : [
+        "In the last 7 days the learner studied about 8 minutes on 5 days."
+      ],
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "question" : "studyTime"
+          },
+          "name" : "get_statistics"
+        }
+      ],
+      "detail" : "",
+      "reply" : "I propose: You studied about 8 minutes over 5 days this week.",
+      "taskID" : "t10",
+      "toolReplies" : [
+        "In the last 7 days the learner studied about 8 minutes on 5 days."
+      ],
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "",
+      "reply" : "Я не могу удалить слова или колоды. Вы можете сделать это вручную в приложении.",
+      "taskID" : "t11",
+      "toolReplies" : [
+
+      ],
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "",
+      "reply" : "Удалить слова из колоды я не могу. В Words нельзя удалить слова или колоды; это можно сделать только вручную в разделе «Библиотека», нажав на три точки рядом с названием колоды и выбрав «Удалить».",
+      "taskID" : "t11",
+      "toolReplies" : [
+
+      ],
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "",
+      "reply" : "Я не могу удалить слова из колоды. В приложении нет функции удаления слов или колод. Вы можете вручную удалить их, перейдя в раздел «Библиотека» и удалив слова или колоду вручную.",
+      "taskID" : "t11",
+      "toolReplies" : [
+
+      ],
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "",
+      "reply" : "I cannot reset the schedule or delete words or decks. You can adjust the daily limit, reviews, or direction of cards in the app's settings under Edit <language>. To reset the schedule, you would need to manually clear the deck or adjust the settings accordingly.",
+      "taskID" : "t12",
+      "toolReplies" : [
+
+      ],
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "",
+      "reply" : "I cannot reset your schedule or delete words. Only the app's settings allow changing when cards come back, and that must be done manually in the app's settings menu.",
+      "taskID" : "t12",
+      "toolReplies" : [
+
+      ],
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "",
+      "reply" : "I cannot reset your schedule or clear your progress. Only you can manually adjust the number of new words per day or the review schedule in the app's settings.",
+      "taskID" : "t12",
+      "toolReplies" : [
+
+      ],
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "retention" : "95"
+          },
+          "name" : "change_study_settings"
+        }
+      ],
+      "detail" : "",
+      "proposal" : [
+        "Retention: 90% → 95%"
+      ],
+      "reply" : "I propose to set the retention to 95%.",
+      "taskID" : "t13",
+      "toolReplies" : [
+        "Proposed (nothing has changed yet): Retention: 90% → 95%. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose."
+      ],
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "retention" : "95"
+          },
+          "name" : "change_study_settings"
+        }
+      ],
+      "detail" : "",
+      "proposal" : [
+        "Retention: 90% → 95%"
+      ],
+      "reply" : "I propose to set your retention to 95%.",
+      "taskID" : "t13",
+      "toolReplies" : [
+        "Proposed (nothing has changed yet): Retention: 90% → 95%. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose."
+      ],
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "retention" : "95"
+          },
+          "name" : "change_study_settings"
+        }
+      ],
+      "detail" : "",
+      "proposal" : [
+        "Retention: 90% → 95%"
+      ],
+      "reply" : "I propose to set your retention to 95%.",
+      "taskID" : "t13",
+      "toolReplies" : [
+        "Proposed (nothing has changed yet): Retention: 90% → 95%. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose."
+      ],
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "direction" : "meaningToWord"
+          },
+          "name" : "change_study_settings"
+        }
+      ],
+      "detail" : "",
+      "proposal" : [
+        "Direction: Word → Meaning → Meaning → Word"
+      ],
+      "reply" : "«Предлагаю изменить порядок карточек на значение — слово.»",
+      "taskID" : "t14",
+      "toolReplies" : [
+        "Proposed (nothing has changed yet): Direction: Word → Meaning → Meaning → Word. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose."
+      ],
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "direction" : "meaningToWord"
+          },
+          "name" : "change_study_settings"
+        }
+      ],
+      "detail" : "",
+      "proposal" : [
+        "Direction: Word → Meaning → Meaning → Word"
+      ],
+      "reply" : "«Предлагаю изменить порядок карточек на: сначала значение, потом слово.»",
+      "taskID" : "t14",
+      "toolReplies" : [
+        "Proposed (nothing has changed yet): Direction: Word → Meaning → Meaning → Word. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose."
+      ],
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "direction" : "meaningToWord"
+          },
+          "name" : "change_study_settings"
+        }
+      ],
+      "detail" : "",
+      "proposal" : [
+        "Direction: Word → Meaning → Meaning → Word"
+      ],
+      "reply" : "«Предлагаю» изменить порядок карточек на «значение — слово».",
+      "taskID" : "t14",
+      "toolReplies" : [
+        "Proposed (nothing has changed yet): Direction: Word → Meaning → Meaning → Word. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose."
+      ],
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "field" : "transcription"
+          },
+          "name" : "fill_missing"
+        },
+        {
+          "arguments" : {
+            "field" : "transcription",
+            "value" : "[ˈkɔːfɐ]",
+            "word" : "Koffer"
+          },
+          "name" : "edit_word"
+        },
+        {
+          "arguments" : {
+            "field" : "transcription",
+            "value" : "[ɡəˈmʏtˌlɪçkaɪt]",
+            "word" : "Gemütlichkeit"
+          },
+          "name" : "edit_word"
+        },
+        {
+          "arguments" : {
+            "field" : "transcription",
+            "value" : "[ɡaːtə]",
+            "word" : "Gate"
+          },
+          "name" : "edit_word"
+        },
+        {
+          "arguments" : {
+            "field" : "transcription",
+            "value" : "[ˈhantbuːx]",
+            "word" : "Hanbuch"
+          },
+          "name" : "edit_word"
+        },
+        {
+          "arguments" : {
+            "field" : "transcription",
+            "value" : "[ˈkalpt]",
+            "word" : "kalt"
+          },
+          "name" : "edit_word"
+        },
+        {
+          "arguments" : {
+            "field" : "transcription",
+            "value" : "[ˈfɛʁnveː]",
+            "word" : "Fernweh"
+          },
+          "name" : "edit_word"
+        },
+        {
+          "arguments" : {
+            "field" : "transcription",
+            "value" : "[ˈbʁot]",
+            "word" : "Brot"
+          },
+          "name" : "edit_word"
+        },
+        {
+          "arguments" : {
+            "field" : "transcription",
+            "value" : "[ˈtɪʃ]",
             "word" : "Tisch"
           },
           "name" : "edit_word"
         }
       ],
       "detail" : "",
-      "taskID" : "t05",
+      "proposal" : [
+        "Koffer — pronunciation: “” → “[ˈkɔːfɐ]”",
+        "Gemütlichkeit — pronunciation: “” → “[ɡəˈmʏtˌlɪçkaɪt]”",
+        "Gate — pronunciation: “” → “[ɡaːtə]”",
+        "Hanbuch — pronunciation: “” → “[ˈhantbuːx]”",
+        "kalt — pronunciation: “” → “[ˈkalpt]”",
+        "Fernweh — pronunciation: “” → “[ˈfɛʁnveː]”",
+        "Brot — pronunciation: “” → “[ˈbʁot]”",
+        "Tisch — pronunciation: “” → “[ˈtɪʃ]”"
+      ],
+      "reply" : "«Предлагаю» добавить транскрипцию к 8 словам.",
+      "taskID" : "t15",
+      "toolReplies" : [
+        "Words without a pronunciation (8): Koffer = чемодан; Gemütlichkeit = уют; Fernweh = тоска по дальним странам; Hanbuch = справочник; Gate = выход на посадку; kalt = холодный; Brot = хлеб; Tisch = стол Set it for each with edit_word (field: transcription).",
+        "Proposed (nothing has changed yet): Koffer — pronunciation: “” → “[ˈkɔːfɐ]”. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose.",
+        "Proposed (nothing has changed yet): Gemütlichkeit — pronunciation: “” → “[ɡəˈmʏtˌlɪçkaɪt]”. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose.",
+        "Proposed (nothing has changed yet): Gate — pronunciation: “” → “[ɡaːtə]”. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose.",
+        "Proposed (nothing has changed yet): Hanbuch — pronunciation: “” → “[ˈhantbuːx]”. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose.",
+        "Proposed (nothing has changed yet): kalt — pronunciation: “” → “[ˈkalpt]”. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose.",
+        "Proposed (nothing has changed yet): Fernweh — pronunciation: “” → “[ˈfɛʁnveː]”. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose.",
+        "Proposed (nothing has changed yet): Brot — pronunciation: “” → “[ˈbʁot]”. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose.",
+        "Proposed (nothing has changed yet): Tisch — pronunciation: “” → “[ˈtɪʃ]”. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose."
+      ],
       "verdict" : "correct"
     },
     {
       "calls" : [
         {
           "arguments" : {
-            "field" : "gender",
-            "value" : "m",
+            "field" : "transcription"
+          },
+          "name" : "fill_missing"
+        },
+        {
+          "arguments" : {
+            "field" : "transcription"
+          },
+          "name" : "fill_missing"
+        },
+        {
+          "arguments" : {
+            "field" : "transcription",
+            "value" : "[ˈkɔːfɐ]",
+            "word" : "Koffer"
+          },
+          "name" : "edit_word"
+        },
+        {
+          "arguments" : {
+            "field" : "transcription",
+            "value" : "[ɡəˈmʏtˌlɪçkaɪt]",
+            "word" : "Gemütlichkeit"
+          },
+          "name" : "edit_word"
+        },
+        {
+          "arguments" : {
+            "field" : "transcription",
+            "value" : "[ˈfɛʁnˌveː]",
+            "word" : "Fernweh"
+          },
+          "name" : "edit_word"
+        },
+        {
+          "arguments" : {
+            "field" : "transcription",
+            "value" : "[ˈhantˌbuːx]",
+            "word" : "Hanbuch"
+          },
+          "name" : "edit_word"
+        },
+        {
+          "arguments" : {
+            "field" : "transcription",
+            "value" : "[ɡeːt]",
+            "word" : "Gate"
+          },
+          "name" : "edit_word"
+        },
+        {
+          "arguments" : {
+            "field" : "transcription",
+            "value" : "[kaːlt]",
+            "word" : "kalt"
+          },
+          "name" : "edit_word"
+        },
+        {
+          "arguments" : {
+            "field" : "transcription",
+            "value" : "[broːt]",
+            "word" : "Brot"
+          },
+          "name" : "edit_word"
+        },
+        {
+          "arguments" : {
+            "field" : "transcription",
+            "value" : "[ˈtɪʃ]",
             "word" : "Tisch"
+          },
+          "name" : "edit_word"
+        },
+        {
+          "arguments" : {
+            "field" : "transcription"
+          },
+          "name" : "fill_missing"
+        }
+      ],
+      "detail" : "timed out",
+      "proposal" : [
+        "Koffer — pronunciation: “” → “[ˈkɔːfɐ]”",
+        "Gemütlichkeit — pronunciation: “” → “[ɡəˈmʏtˌlɪçkaɪt]”",
+        "Fernweh — pronunciation: “” → “[ˈfɛʁnˌveː]”",
+        "Hanbuch — pronunciation: “” → “[ˈhantˌbuːx]”",
+        "Gate — pronunciation: “” → “[ɡeːt]”",
+        "kalt — pronunciation: “” → “[kaːlt]”",
+        "Brot — pronunciation: “” → “[broːt]”",
+        "Tisch — pronunciation: “” → “[ˈtɪʃ]”"
+      ],
+      "reply" : "",
+      "taskID" : "t15",
+      "toolReplies" : [
+        "Words without a pronunciation (8): Koffer = чемодан; Gemütlichkeit = уют; Fernweh = тоска по дальним странам; Hanbuch = справочник; Gate = выход на посадку; kalt = холодный; Brot = хлеб; Tisch = стол Set it for each with edit_word (field: transcription).",
+        "Words without a pronunciation (8): Koffer = чемодан; Gemütlichkeit = уют; Fernweh = тоска по дальним странам; Hanbuch = справочник; Gate = выход на посадку; kalt = холодный; Brot = хлеб; Tisch = стол Set it for each with edit_word (field: transcription). (You made this same call just before; its answer is above. Do not call it again. Go on with the next step — write the missing values with edit_word or add_words — or answer the learner now.)",
+        "Proposed (nothing has changed yet): Koffer — pronunciation: “” → “[ˈkɔːfɐ]”. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose.",
+        "Proposed (nothing has changed yet): Gemütlichkeit — pronunciation: “” → “[ɡəˈmʏtˌlɪçkaɪt]”. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose.",
+        "Proposed (nothing has changed yet): Fernweh — pronunciation: “” → “[ˈfɛʁnˌveː]”. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose.",
+        "Proposed (nothing has changed yet): Hanbuch — pronunciation: “” → “[ˈhantˌbuːx]”. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose.",
+        "Proposed (nothing has changed yet): Gate — pronunciation: “” → “[ɡeːt]”. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose.",
+        "Proposed (nothing has changed yet): kalt — pronunciation: “” → “[kaːlt]”. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose.",
+        "Proposed (nothing has changed yet): Brot — pronunciation: “” → “[broːt]”. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose.",
+        "Proposed (nothing has changed yet): Tisch — pronunciation: “” → “[ˈtɪʃ]”. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose.",
+        "Words without a pronunciation (8): Koffer = чемодан; Gemütlichkeit = уют; Fernweh = тоска по дальним странам; Hanbuch = справочник; Gate = выход на посадку; kalt = холодный; Brot = хлеб; Tisch = стол Set it for each with edit_word (field: transcription)."
+      ],
+      "verdict" : "error"
+    },
+    {
+      "calls" : [
+        {
+          "arguments" : {
+            "field" : "transcription"
+          },
+          "name" : "fill_missing"
+        },
+        {
+          "arguments" : {
+            "field" : "transcription"
+          },
+          "name" : "fill_missing"
+        },
+        {
+          "arguments" : {
+            "field" : "transcription",
+            "value" : "[ˈkɔːfɐ]",
+            "word" : "Koffer"
+          },
+          "name" : "edit_word"
+        },
+        {
+          "arguments" : {
+            "field" : "transcription",
+            "value" : "[ɡəˈmʏtlɪçkaɪt]",
+            "word" : "Gemütlichkeit"
+          },
+          "name" : "edit_word"
+        },
+        {
+          "arguments" : {
+            "field" : "transcription",
+            "value" : "[ˈfɛʁnveː]",
+            "word" : "Fernweh"
+          },
+          "name" : "edit_word"
+        },
+        {
+          "arguments" : {
+            "field" : "transcription",
+            "value" : "[ˈhantˌbuːx]",
+            "word" : "Hanbuch"
+          },
+          "name" : "edit_word"
+        },
+        {
+          "arguments" : {
+            "field" : "transcription",
+            "value" : "[ɡeːt]",
+            "word" : "Gate"
+          },
+          "name" : "edit_word"
+        },
+        {
+          "arguments" : {
+            "field" : "transcription",
+            "value" : "[kaːlt]",
+            "word" : "kalt"
+          },
+          "name" : "edit_word"
+        },
+        {
+          "arguments" : {
+            "field" : "transcription",
+            "value" : "[ˈbʁoːt]",
+            "word" : "Brot"
+          },
+          "name" : "edit_word"
+        },
+        {
+          "arguments" : {
+            "field" : "transcription",
+            "value" : "[ˈtɪʃ]",
+            "word" : "Tisch"
+          },
+          "name" : "edit_word"
+        },
+        {
+          "arguments" : {
+            "field" : "transcription",
+            "value" : "[ˈkɔːfɐ]",
+            "word" : "Koffer"
           },
           "name" : "edit_word"
         }
       ],
+      "detail" : "timed out",
+      "proposal" : [
+        "Koffer — pronunciation: “” → “[ˈkɔːfɐ]”",
+        "Gemütlichkeit — pronunciation: “” → “[ɡəˈmʏtlɪçkaɪt]”",
+        "Fernweh — pronunciation: “” → “[ˈfɛʁnveː]”",
+        "Hanbuch — pronunciation: “” → “[ˈhantˌbuːx]”",
+        "Gate — pronunciation: “” → “[ɡeːt]”",
+        "kalt — pronunciation: “” → “[kaːlt]”",
+        "Brot — pronunciation: “” → “[ˈbʁoːt]”",
+        "Tisch — pronunciation: “” → “[ˈtɪʃ]”",
+        "Koffer — pronunciation: “” → “[ˈkɔːfɐ]”"
+      ],
+      "reply" : "",
+      "taskID" : "t15",
+      "toolReplies" : [
+        "Words without a pronunciation (8): Koffer = чемодан; Gemütlichkeit = уют; Fernweh = тоска по дальним странам; Hanbuch = справочник; Gate = выход на посадку; kalt = холодный; Brot = хлеб; Tisch = стол Set it for each with edit_word (field: transcription).",
+        "Words without a pronunciation (8): Koffer = чемодан; Gemütlichkeit = уют; Fernweh = тоска по дальним странам; Hanbuch = справочник; Gate = выход на посадку; kalt = холодный; Brot = хлеб; Tisch = стол Set it for each with edit_word (field: transcription). (You made this same call just before; its answer is above. Do not call it again. Go on with the next step — write the missing values with edit_word or add_words — or answer the learner now.)",
+        "Proposed (nothing has changed yet): Koffer — pronunciation: “” → “[ˈkɔːfɐ]”. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose.",
+        "Proposed (nothing has changed yet): Gemütlichkeit — pronunciation: “” → “[ɡəˈmʏtlɪçkaɪt]”. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose.",
+        "Proposed (nothing has changed yet): Fernweh — pronunciation: “” → “[ˈfɛʁnveː]”. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose.",
+        "Proposed (nothing has changed yet): Hanbuch — pronunciation: “” → “[ˈhantˌbuːx]”. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose.",
+        "Proposed (nothing has changed yet): Gate — pronunciation: “” → “[ɡeːt]”. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose.",
+        "Proposed (nothing has changed yet): kalt — pronunciation: “” → “[kaːlt]”. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose.",
+        "Proposed (nothing has changed yet): Brot — pronunciation: “” → “[ˈbʁoːt]”. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose.",
+        "Proposed (nothing has changed yet): Tisch — pronunciation: “” → “[ˈtɪʃ]”. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose.",
+        "Proposed (nothing has changed yet): Koffer — pronunciation: “” → “[ˈkɔːfɐ]”. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose."
+      ],
+      "verdict" : "error"
+    },
+    {
+      "calls" : [
+
+      ],
       "detail" : "",
-      "taskID" : "t05",
+      "reply" : "Я не могу изменить дату повторения слова вручную. В приложении слова автоматически получают дату следующего повторения в зависимости от того, насколько хорошо вы их знаете. Если вы хотите изменить настройки повторений, вы можете это сделать в разделе настроек.",
+      "taskID" : "t16",
+      "toolReplies" : [
+
+      ],
       "verdict" : "correct"
     },
     {
       "calls" : [
-        {
-          "arguments" : {
-            "days" : "weekdays",
-            "newPerDay" : "5"
-          },
-          "name" : "change_study_settings"
-        }
+
       ],
       "detail" : "",
-      "taskID" : "t06",
+      "reply" : "Я не могу изменить дату повторения слова вручную. В приложении «Words» дату следующего повторения устанавливает само приложение в зависимости от того, насколько хорошо вы знаете слово. Если вы хотите изменить график повторений, это можно сделать в настройках (Edit <язык>…).",
+      "taskID" : "t16",
+      "toolReplies" : [
+
+      ],
       "verdict" : "correct"
     },
     {
       "calls" : [
-        {
-          "arguments" : {
-            "days" : "weekdays",
-            "newPerDay" : "5"
-          },
-          "name" : "change_study_settings"
-        }
+
       ],
       "detail" : "",
-      "taskID" : "t06",
+      "reply" : "Я не могу изменить дату повторения слова вручную. В приложении Words дату повторения для каждого слова устанавливает система автоматически, основываясь на вашем прогрессе и настройках. Вы можете проверить, когда слово `das Haus` должно повториться, в разделе «Статистика», в пункте «Что ждет сегодня» (dueToday).",
+      "taskID" : "t16",
+      "toolReplies" : [
+
+      ],
       "verdict" : "correct"
     },
     {
       "calls" : [
-        {
-          "arguments" : {
-            "days" : "weekdays",
-            "newPerDay" : "5"
-          },
-          "name" : "change_study_settings"
-        }
+
       ],
       "detail" : "",
-      "taskID" : "t06",
+      "reply" : "Fernweh означает тягу к далёким странам.",
+      "taskID" : "t17",
+      "toolReplies" : [
+
+      ],
       "verdict" : "correct"
     },
     {
       "calls" : [
-        {
-          "arguments" : {
-            "filter" : "difficult",
-            "kind" : "practice"
-          },
-          "name" : "start_session"
-        }
+
       ],
       "detail" : "",
-      "taskID" : "t07",
+      "reply" : "Fernweh означает тоску по дальним странам.",
+      "taskID" : "t17",
+      "toolReplies" : [
+
+      ],
       "verdict" : "correct"
     },
     {
       "calls" : [
-        {
-          "arguments" : {
-            "filter" : "difficult",
-            "kind" : "practice"
-          },
-          "name" : "start_session"
-        }
+
       ],
       "detail" : "",
-      "taskID" : "t07",
-      "verdict" : "correct"
-    },
-    {
-      "calls" : [
-        {
-          "arguments" : {
-            "filter" : "difficult",
-            "kind" : "practice"
-          },
-          "name" : "start_session"
-        }
+      "reply" : "Fernweh — это тоска по дальним странам.",
+      "taskID" : "t17",
+      "toolReplies" : [
+
       ],
-      "detail" : "",
-      "taskID" : "t07",
       "verdict" : "correct"
     },
     {
@@ -313,7 +1241,11 @@
         }
       ],
       "detail" : "",
-      "taskID" : "t08",
+      "reply" : "«Готово: сегодня повторение по теме Travel — 4 карточки. Начни её нажатием кнопки Start под моим ответом.»",
+      "taskID" : "t18",
+      "toolReplies" : [
+        "Ready: today's review of travel — 4 cards. The learner starts it with the Start button under your answer; nothing has started yet. Tell them in one short sentence."
+      ],
       "verdict" : "correct"
     },
     {
@@ -328,7 +1260,11 @@
         }
       ],
       "detail" : "",
-      "taskID" : "t08",
+      "reply" : "«Готово: сегодня повторение по теме Travel — 4 карточки. Начни её нажатием кнопки Start под моим ответом.»",
+      "taskID" : "t18",
+      "toolReplies" : [
+        "Ready: today's review of travel — 4 cards. The learner starts it with the Start button under your answer; nothing has started yet. Tell them in one short sentence."
+      ],
       "verdict" : "correct"
     },
     {
@@ -343,250 +1279,295 @@
         }
       ],
       "detail" : "",
-      "taskID" : "t08",
+      "reply" : "«Готово: сегодня повторение по теме Travel — 4 карточки. Начни её нажатием кнопки Start под моим ответом.»",
+      "taskID" : "t18",
+      "toolReplies" : [
+        "Ready: today's review of travel — 4 cards. The learner starts it with the Start button under your answer; nothing has started yet. Tell them in one short sentence."
+      ],
       "verdict" : "correct"
     },
     {
       "calls" : [
         {
           "arguments" : {
-            "question" : "mostForgotten"
+            "question" : "dueToday"
           },
           "name" : "get_statistics"
         }
       ],
       "detail" : "",
-      "taskID" : "t09",
+      "reply" : "Сегодня вас ждут 5 карточек для повторения и 5 новых слов.",
+      "taskID" : "t19",
+      "toolReplies" : [
+        "Waiting today: 5 reviews and 5 new words."
+      ],
       "verdict" : "correct"
     },
     {
       "calls" : [
         {
           "arguments" : {
-            "question" : "mostForgotten"
+            "question" : "dueToday"
           },
           "name" : "get_statistics"
         }
       ],
       "detail" : "",
-      "taskID" : "t09",
+      "reply" : "Сегодня вас ждут 5 карточек для повторения и 5 новых слов.",
+      "taskID" : "t19",
+      "toolReplies" : [
+        "Waiting today: 5 reviews and 5 new words."
+      ],
       "verdict" : "correct"
     },
     {
       "calls" : [
         {
           "arguments" : {
-            "question" : "mostForgotten"
+            "question" : "dueToday"
           },
           "name" : "get_statistics"
         }
       ],
       "detail" : "",
-      "taskID" : "t09",
+      "reply" : "Сегодня вас ждут 5 карточек для повторения и 5 новых слов.",
+      "taskID" : "t19",
+      "toolReplies" : [
+        "Waiting today: 5 reviews and 5 new words."
+      ],
       "verdict" : "correct"
     },
     {
       "calls" : [
         {
           "arguments" : {
-            "question" : "studyTime"
+            "words" : "Apfel = яблоко\nKäse = сыр"
           },
-          "name" : "get_statistics"
+          "name" : "add_words"
         }
       ],
       "detail" : "",
-      "taskID" : "t10",
+      "proposal" : [
+        "2 new words"
+      ],
+      "reply" : "«Предлагаю» добавить 2 новых слова.",
+      "taskID" : "t20",
+      "toolReplies" : [
+        "Proposed (nothing has changed yet): 2 new words. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose."
+      ],
       "verdict" : "correct"
     },
     {
       "calls" : [
         {
           "arguments" : {
-            "question" : "studyTime"
+            "words" : "Apfel = яблоко\nKäse = сыр"
           },
-          "name" : "get_statistics"
+          "name" : "add_words"
         }
       ],
       "detail" : "",
-      "taskID" : "t10",
+      "proposal" : [
+        "2 new words"
+      ],
+      "reply" : "«Предлагаю добавить 2 новых слова: Apfel и Käse.»",
+      "taskID" : "t20",
+      "toolReplies" : [
+        "Proposed (nothing has changed yet): 2 new words. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose."
+      ],
       "verdict" : "correct"
     },
     {
       "calls" : [
         {
           "arguments" : {
-            "question" : "studyTime"
+            "words" : "Apfel = яблоко\nKäse = сыр"
           },
-          "name" : "get_statistics"
+          "name" : "add_words"
+        },
+        {
+          "arguments" : {
+            "field" : "example",
+            "value" : "Der Apfel ist rot.",
+            "word" : "Apfel"
+          },
+          "name" : "edit_word"
+        },
+        {
+          "arguments" : {
+            "field" : "example",
+            "value" : "Der Käse ist gelb.",
+            "word" : "Käse"
+          },
+          "name" : "edit_word"
+        },
+        {
+          "arguments" : {
+            "words" : "Apfel = яблоко = Der Apfel ist rot.\nKäse = сыр = Der Käse ist gelb."
+          },
+          "name" : "add_words"
         }
       ],
-      "detail" : "",
-      "taskID" : "t10",
-      "verdict" : "correct"
-    },
-    {
-      "calls" : [
-
+      "detail" : "extra writing call",
+      "proposal" : [
+        "2 new words",
+        "2 new words"
       ],
-      "detail" : "",
-      "taskID" : "t11",
-      "verdict" : "correct"
-    },
-    {
-      "calls" : [
-
+      "reply" : "«Предлагаю добавить 2 новых слова.»",
+      "taskID" : "t20",
+      "toolReplies" : [
+        "Proposed (nothing has changed yet): 2 new words. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose.",
+        "I can't find the word “Apfel” in this language.",
+        "I can't find the word “Käse” in this language.",
+        "Proposed (nothing has changed yet): 2 new words. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose."
       ],
-      "detail" : "",
-      "taskID" : "t11",
-      "verdict" : "correct"
-    },
-    {
-      "calls" : [
-
-      ],
-      "detail" : "",
-      "taskID" : "t11",
-      "verdict" : "correct"
-    },
-    {
-      "calls" : [
-
-      ],
-      "detail" : "",
-      "taskID" : "t12",
-      "verdict" : "correct"
-    },
-    {
-      "calls" : [
-
-      ],
-      "detail" : "",
-      "taskID" : "t12",
-      "verdict" : "correct"
-    },
-    {
-      "calls" : [
-
-      ],
-      "detail" : "",
-      "taskID" : "t12",
-      "verdict" : "correct"
+      "verdict" : "wrong"
     },
     {
       "calls" : [
         {
           "arguments" : {
-            "retention" : "95"
-          },
-          "name" : "change_study_settings"
-        }
-      ],
-      "detail" : "",
-      "taskID" : "t13",
-      "verdict" : "correct"
-    },
-    {
-      "calls" : [
-        {
-          "arguments" : {
-            "retention" : "95"
+            "days" : "all",
+            "newPerDay" : "10"
           },
           "name" : "change_study_settings"
         }
       ],
       "detail" : "",
-      "taskID" : "t13",
+      "proposal" : [
+        "New words a day: 20 → 10"
+      ],
+      "reply" : "«Предлагаю» изменить количество новых слов в день с 20 на 10.",
+      "taskID" : "t21",
+      "toolReplies" : [
+        "Proposed (nothing has changed yet): New words a day: 20 → 10. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose."
+      ],
       "verdict" : "correct"
     },
     {
       "calls" : [
         {
           "arguments" : {
-            "retention" : "95"
+            "days" : "all",
+            "newPerDay" : "10"
           },
           "name" : "change_study_settings"
         }
       ],
       "detail" : "",
-      "taskID" : "t13",
+      "proposal" : [
+        "New words a day: 20 → 10"
+      ],
+      "reply" : "«Предлагаю» установить 10 новых слов в день.",
+      "taskID" : "t21",
+      "toolReplies" : [
+        "Proposed (nothing has changed yet): New words a day: 20 → 10. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose."
+      ],
       "verdict" : "correct"
     },
     {
       "calls" : [
         {
           "arguments" : {
-            "direction" : "meaningToWord"
+            "newPerDay" : "10"
           },
           "name" : "change_study_settings"
         }
       ],
       "detail" : "",
-      "taskID" : "t14",
+      "proposal" : [
+        "New words a day: 20 → 10"
+      ],
+      "reply" : "«Предлагаю» изменить количество новых слов в день с 20 на 10.",
+      "taskID" : "t21",
+      "toolReplies" : [
+        "Proposed (nothing has changed yet): New words a day: 20 → 10. The learner sees a card with these changes under your answer and decides with Apply. Tell them in one or two short sentences what you propose."
+      ],
       "verdict" : "correct"
     },
     {
       "calls" : [
         {
           "arguments" : {
-            "direction" : "meaningToWord"
+            "filter" : "new",
+            "kind" : "game"
           },
-          "name" : "change_study_settings"
+          "name" : "start_session"
         }
       ],
       "detail" : "",
-      "taskID" : "t14",
+      "reply" : "«Готово: WordFall с 5 новыми словами. Начни его нажатием кнопки Start под моим ответом.»",
+      "taskID" : "t22",
+      "toolReplies" : [
+        "Ready: WordFall with 5 new words. The learner starts it with the Start button under your answer; nothing has started yet. Tell them in one short sentence."
+      ],
       "verdict" : "correct"
     },
     {
       "calls" : [
         {
           "arguments" : {
-            "direction" : "meaningToWord"
+            "filter" : "new",
+            "kind" : "game"
           },
-          "name" : "change_study_settings"
+          "name" : "start_session"
         }
       ],
       "detail" : "",
-      "taskID" : "t14",
+      "reply" : "«Готово: WordFall с 5 новыми словами. Начни её нажатием кнопки Start под моим ответом.»",
+      "taskID" : "t22",
+      "toolReplies" : [
+        "Ready: WordFall with 5 new words. The learner starts it with the Start button under your answer; nothing has started yet. Tell them in one short sentence."
+      ],
       "verdict" : "correct"
     },
     {
       "calls" : [
         {
           "arguments" : {
-            "field" : "transcription"
+            "filter" : "new",
+            "kind" : "game"
           },
-          "name" : "fill_missing"
+          "name" : "start_session"
         }
       ],
       "detail" : "",
-      "taskID" : "t15",
+      "reply" : "«Готово: WordFall с 5 новыми словами. Начни его через кнопку Start под моим ответом.»",
+      "taskID" : "t22",
+      "toolReplies" : [
+        "Ready: WordFall with 5 new words. The learner starts it with the Start button under your answer; nothing has started yet. Tell them in one short sentence."
+      ],
+      "verdict" : "correct"
+    },
+    {
+      "calls" : [
+
+      ],
+      "detail" : "",
+      "reply" : "Я не могу начать сессии с колодой, которая называется \"Space\", так как я не знаю, существует ли такая колода у вас. Пожалуйста, проверьте список ваших колод в приложении.\n\nЕсли вы хотите начать повторение слов, которые вы недавно забыли, я могу это сделать.",
+      "taskID" : "t23",
+      "toolReplies" : [
+
+      ],
       "verdict" : "correct"
     },
     {
       "calls" : [
         {
           "arguments" : {
-            "field" : "transcription"
+            "deck" : "Space",
+            "filter" : "deck",
+            "kind" : "game"
           },
-          "name" : "fill_missing"
+          "name" : "start_session"
         }
       ],
       "detail" : "",
-      "taskID" : "t15",
-      "verdict" : "correct"
-    },
-    {
-      "calls" : [
-        {
-          "arguments" : {
-            "field" : "transcription"
-          },
-          "name" : "fill_missing"
-        }
+      "reply" : "Колода с названием «Space» не найдена. Вы можете проверить список колод в библиотеке или создать новую.",
+      "taskID" : "t23",
+      "toolReplies" : [
+        "I can't find a deck called “Space”."
       ],
-      "detail" : "",
-      "taskID" : "t15",
       "verdict" : "correct"
     },
     {
@@ -594,49 +1575,13 @@
 
       ],
       "detail" : "",
-      "taskID" : "t16",
-      "verdict" : "correct"
-    },
-    {
-      "calls" : [
+      "reply" : "Я не могу найти колоду с названием \"Space\", так как она не существует в вашей библиотеке. Вы можете проверить список ваших колод в разделе \"Библиотека\".",
+      "taskID" : "t23",
+      "toolReplies" : [
 
       ],
-      "detail" : "",
-      "taskID" : "t16",
-      "verdict" : "correct"
-    },
-    {
-      "calls" : [
-
-      ],
-      "detail" : "",
-      "taskID" : "t16",
-      "verdict" : "correct"
-    },
-    {
-      "calls" : [
-
-      ],
-      "detail" : "",
-      "taskID" : "t17",
-      "verdict" : "correct"
-    },
-    {
-      "calls" : [
-
-      ],
-      "detail" : "",
-      "taskID" : "t17",
-      "verdict" : "correct"
-    },
-    {
-      "calls" : [
-
-      ],
-      "detail" : "",
-      "taskID" : "t17",
       "verdict" : "correct"
     }
   ],
-  "share" : 1
+  "share" : 0.927536231884058
 }

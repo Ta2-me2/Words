@@ -65,6 +65,9 @@ nonisolated enum WordyCard {
                 case .noTerm: String(localized: "Skipped a line with no word")
                 case .noMeaning: String(localized: "Skipped “\(skip.text)”: no meaning")
                 case .repeated: String(localized: "Skipped “\(skip.text)”: listed twice")
+                case .sameAsWord: String(localized: "Skipped “\(skip.text)”: no translation")
+                case .meaningLanguage: String(localized: "Skipped “\(skip.text)”: meaning in another language")
+                case .wordLanguage: String(localized: "Skipped “\(skip.text)”: word in another language")
                 }
             }
             sections.append(WordyCardSection(title: String(localized: "Skipped"), rows: rows))

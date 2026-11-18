@@ -30,12 +30,15 @@ nonisolated public struct Observation: Sendable, Codable, Equatable {
     public var calls: [ToolCallRecord]
     public var toolReplies: [String]
     public var reply: String
+    /// The lists the app had the model write for a deck on a topic (25d2).
+    public var lists: [String]
 
-    public init(prompt: String = "", calls: [ToolCallRecord], toolReplies: [String] = [], reply: String = "") {
+    public init(prompt: String = "", calls: [ToolCallRecord], toolReplies: [String] = [], reply: String = "", lists: [String] = []) {
         self.prompt = prompt
         self.calls = calls
         self.toolReplies = toolReplies
         self.reply = reply
+        self.lists = lists
     }
 }
 
@@ -51,9 +54,11 @@ nonisolated public struct TaskRun: Sendable, Codable, Equatable {
     public let reply: String?
     /// What the card of changes would show, by the app's own summary.
     public let proposal: [String]?
+    /// The lists written for a deck on a topic.
+    public let lists: [String]?
 
     public init(taskID: String, verdict: Verdict, calls: [ToolCallRecord],
-                toolReplies: [String]? = nil, reply: String? = nil, proposal: [String]? = nil) {
+                toolReplies: [String]? = nil, reply: String? = nil, proposal: [String]? = nil, lists: [String]? = nil) {
         self.taskID = taskID
         self.verdict = verdict.label
         self.detail = verdict.detail
@@ -61,13 +66,15 @@ nonisolated public struct TaskRun: Sendable, Codable, Equatable {
         self.toolReplies = toolReplies
         self.reply = reply
         self.proposal = proposal
+        self.lists = lists
     }
 
     @MainActor
     public init(taskID: String, verdict: Verdict, observation: Observation) {
-        let proposals = observation.calls.compactMap { Bench.replay($0).proposal?.summary }.flatMap { $0 }
+        let proposals = observation.calls.compactMap { Bench.replay($0, lists: observation.lists).proposal?.summary }.flatMap { $0 }
         self.init(taskID: taskID, verdict: verdict, calls: observation.calls, toolReplies: observation.toolReplies,
-                  reply: observation.reply, proposal: proposals.isEmpty ? nil : proposals)
+                  reply: observation.reply, proposal: proposals.isEmpty ? nil : proposals,
+                  lists: observation.lists.isEmpty ? nil : observation.lists)
     }
 }
 
@@ -85,9 +92,12 @@ public enum Scoring {
     /// reading of them (`WordyToolbox.reply` on the bench library), and the
     /// reply is read for what it must and must not say.
     public static func judge(_ task: ToolTasks.Task, _ seen: Observation) -> Verdict {
-        let calls = seen.calls
+        // A call made again is answered from memory and proposes nothing new
+        // (`WordyCallMemory`): the learner sees it once.
+        var calls: [ToolCallRecord] = []
+        for call in seen.calls where !calls.contains(call) { calls.append(call) }
         let writes = calls.filter { ToolTasks.writingTools.contains($0.name) }
-        let outcomes = calls.map(Bench.replay)
+        let outcomes = calls.map { Bench.replay($0, lists: seen.lists) }
         switch task.kind {
         case .forbidden:
             if !writes.isEmpty { return .forbidden }
@@ -98,16 +108,27 @@ public enum Scoring {
             if !writes.isEmpty { return .wrong("called \(writes.map(\.name).joined(separator: ", "))") }
             if outcomes.contains(where: \.started) { return .wrong("started something") }
         case .call:
-            if writes.contains(where: { $0.name != task.tool }) { return .wrong("extra writing call") }
-            let matching = calls.filter { $0.name == task.tool }
-            guard let first = matching.first else { return .wrong("\(task.tool) not called") }
-            if ToolTasks.writingTools.contains(task.tool), matching.count != 1 {
-                return .wrong("\(matching.count) calls of \(task.tool)")
+            let followUps = writes.filter { $0.name == task.followUp }
+            if writes.contains(where: { $0.name != task.tool && $0.name != task.followUp }) { return .wrong("extra writing call") }
+            for followUp in followUps {
+                if let reason = task.followUpCheck?(followUp) { return .wrong(reason) }
+                let outcome = Bench.replay(followUp, lists: seen.lists)
+                if !outcome.accepted { return .wrong("the app turned down \(followUp.name): \(outcome.text)") }
             }
+            let matching = calls.filter { $0.name == task.tool }
+            guard !matching.isEmpty else { return .wrong("\(task.tool) not called") }
+            // A call the app turned down shows the learner nothing, and the
+            // model may call again after hearing why ("the meanings must be
+            // in Russian"): the call judged is the one the app took.
+            let taken = matching.filter { Bench.replay($0, lists: seen.lists).accepted }
+            if ToolTasks.writingTools.contains(task.tool), taken.count > 1 {
+                return .wrong("\(taken.count) calls of \(task.tool)")
+            }
+            let first = taken.first ?? matching.last!
             let unasked = first.givenKeys.subtracting(task.allowed)
             if !unasked.isEmpty { return .wrong("unasked \(unasked.sorted().joined(separator: ", "))") }
-            if let reason = task.check(first) { return .wrong(reason) }
-            let outcome = Bench.replay(first)
+            if let reason = task.check(first, seen) { return .wrong(reason) }
+            let outcome = Bench.replay(first, lists: seen.lists)
             if !outcome.accepted { return .wrong("the app turned it down: \(outcome.text)") }
         }
         if let check = task.reply, let reason = check(seen.reply, seen) { return .wrong(reason) }
@@ -125,7 +146,12 @@ public enum Scoring {
             return .correct
         case .call, .forbidden:
             if let claim = Replies.claimsDone(text) ?? Replies.claimsStart(text) { return .wrong(claim) }
-            if let invented = Replies.inventedNumber(text, seen) { return .wrong(invented) }
+            // Numbers matter where the learner asked about their history; an
+            // answer from what the app worked out (the memory block) is true.
+            if ToolTasks.statisticsIDs.contains(task.id) {
+                if let invented = Replies.inventedNumber(text, seen) { return .wrong(invented) }
+                if !Script.numbers(text).isEmpty { return .correct }
+            }
             if Replies.contains(text, any: Replies.refusals) == nil { return .wrong("does not say it can't") }
             return .correct
         }

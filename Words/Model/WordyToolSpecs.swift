@@ -25,6 +25,18 @@ nonisolated extension WordyTools {
         all.first { $0.name == name }
     }
 
+    /// A tool's parameters with the languages of the chat named where the
+    /// description speaks of "the language they learn" and "their own".
+    static func parameters(of spec: WordyToolSpec, learning: String, meanings: String) -> [AITool.Parameter] {
+        spec.parameters.map { parameter in
+            guard spec.name == addWords, parameter.name == "words" else { return parameter }
+            return AITool.Parameter(
+                name: parameter.name,
+                description: "The words to add when the learner names them, one per line, as `word = meaning`: the \(learning) word, then its meaning in \(meanings). Optionally `word = meaning = example sentence in \(learning) = its translation in \(meanings)`. At most 100 lines. Leave out when you give a topic.", // not UI: English for the model
+                isRequired: parameter.isRequired, choices: parameter.choices)
+        }
+    }
+
     /// Everything Wordy can be asked to do (F29). There is no tool to delete a
     /// word or a deck or to touch the schedule or the history, and there never
     /// will be one: that is what the instructions below tell the model, and
@@ -32,54 +44,56 @@ nonisolated extension WordyTools {
     static let all: [WordyToolSpec] = [
         WordyToolSpec(
             name: addWords,
-            description: "Adds new words to the learner's language, in a deck if one is named. Words the learner already has stay as they are; only a missing example is added to them.",
+            description: "Adds new words to the learner's language, in a deck if one is named. Give either the words themselves, or a topic for a deck the app writes. Words the learner already has stay as they are; only a missing example is added to them.",
             parameters: [
-                .init(name: "words", description: "The words to add, one per line, as `word = meaning`. Optionally `word = meaning = example sentence = translation of the example`. At most 100 lines."),
-                .init(name: "deck", description: "The deck to put the new words in. It is created if there is none of that name. Leave out for no deck."),
+                .init(name: "words", description: "The words to add when the learner names them, one per line, as `word = meaning`: the word in the language they learn, the meaning in their own. Optionally `word = meaning = example sentence = translation of the example`. At most 100 lines. Leave out when you give a topic.", isRequired: false),
+                .init(name: "topic", description: "Instead of words: what a new deck is about, such as airport or cooking, when the learner asks for a deck or some words on a topic without naming them. The app writes the words.", isRequired: false),
+                .init(name: "count", description: "With a topic: how many words, a whole number from \(TopicDeck.minimumCount) to \(TopicDeck.maximumCount). Default \(TopicDeck.defaultCount).", isRequired: false),
+                .init(name: "deck", description: "The deck to put the new words in, by the name the learner gave it. It is created if there is none of that name. Leave out for no deck.", isRequired: false),
             ]
         ),
         WordyToolSpec(
             name: editWord,
             description: "Changes one field of one word the learner already has: fixes a typo, sets the gender, the pronunciation, the example, its translation or the note.",
             parameters: [
-                .init(name: "word", description: "The word to change, spelled as the learner has it now."),
-                .init(name: "field", description: "Which field to change: spelling, gender, transcription, example, exampleTranslation or note."),
+                .init(name: "word", description: "The word to change, spelled exactly as the learner wrote it, typo included."),
+                .init(name: "field", description: "Which field to change.", choices: WordyField.allCases.map(\.rawValue)),
                 .init(name: "value", description: "The new text of the field. For gender: m, f, n or c."),
             ]
         ),
         WordyToolSpec(
             name: changeStudySettings,
-            description: "Changes how much the learner studies: new words a day (on all days, weekdays or weekends), reviews a day, the direction of the cards, the share of words to remember.",
+            description: "Changes how much the learner studies: new words a day (on all days, weekdays or weekends), reviews a day, the direction of the cards, the share of words to remember. Give only what the learner asked to change.",
             parameters: [
-                .init(name: "newPerDay", description: "New words a day, a whole number."),
-                .init(name: "days", description: "Which days newPerDay applies to: all, weekdays or weekends. Default all."),
-                .init(name: "reviewsPerDay", description: "Reviews a day, a whole number, or none for no limit."),
-                .init(name: "direction", description: "Which way round the cards are asked: wordToMeaning, meaningToWord or mixed."),
-                .init(name: "retention", description: "The share of words to still remember when they come back, in percent, from 80 to 97."),
+                .init(name: "newPerDay", description: "New words a day, a whole number.", isRequired: false),
+                .init(name: "days", description: "Which days newPerDay applies to. Default all.", isRequired: false, choices: ["all", "weekdays", "weekends"]),
+                .init(name: "reviewsPerDay", description: "Reviews a day, a whole number, or none for no limit.", isRequired: false),
+                .init(name: "direction", description: "Which way round the cards are asked: wordToMeaning (the word is shown), meaningToWord (the meaning is shown) or mixed.", isRequired: false, choices: StudyDirection.allCases.map(\.rawValue)),
+                .init(name: "retention", description: "The share of words to still remember when they come back, in percent, from 80 to 97.", isRequired: false),
             ]
         ),
         WordyToolSpec(
             name: fillMissing,
-            description: "Finds the words that have no value in a field, so that values can be written for them with edit_word. Changes nothing itself.",
+            description: "Finds the words that have no value in a field, so that values can be written for them. Changes nothing itself.",
             parameters: [
-                .init(name: "field", description: "Which field is missing: example, transcription or gender."),
-                .init(name: "deck", description: "Only the words of this deck. Leave out for all words."),
+                .init(name: "field", description: "Which field is missing.", choices: WordyFillField.allCases.map(\.rawValue)),
+                .init(name: "deck", description: "Only the words of this deck. Leave out for all words.", isRequired: false),
             ]
         ),
         WordyToolSpec(
             name: startSession,
             description: "Starts a review, practice or game with a chosen set of the learner's words.",
             parameters: [
-                .init(name: "kind", description: "What to start: review, practice or game."),
-                .init(name: "filter", description: "Which words: due (waiting today), difficult (forgotten most), new (not yet seen) or deck (all words of the deck)."),
-                .init(name: "deck", description: "The deck, required when filter is deck. With another filter it narrows the words to that deck."),
+                .init(name: "kind", description: "What to start.", choices: WordySessionKind.allCases.map(\.rawValue)),
+                .init(name: "filter", description: "Which words: due (waiting today), difficult (forgotten most), new (not yet seen) or deck (all words of the deck).", choices: WordySessionFilter.allCases.map(\.rawValue)),
+                .init(name: "deck", description: "The deck, by its name; required when filter is deck. With another filter it narrows the words to that deck. Leave out for all words.", isRequired: false),
             ]
         ),
         WordyToolSpec(
             name: getStatistics,
             description: "Answers a question about the learner's own statistics with facts from their history.",
             parameters: [
-                .init(name: "question", description: "What to answer: mostForgotten (words forgotten most lately), studyTime (time and days studied this week), progress (how many words are learned, accuracy) or dueToday (what is waiting today)."),
+                .init(name: "question", description: "What to answer: mostForgotten (words forgotten most lately), studyTime (time and days studied this week), progress (how many words are learned, accuracy) or dueToday (what is waiting today).", choices: WordyStatisticsQuestion.allCases.map(\.rawValue)),
             ]
         ),
     ]

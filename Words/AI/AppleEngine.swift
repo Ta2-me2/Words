@@ -28,8 +28,18 @@ final class AppleEngine: AIEngine {
 
     var readiness: AIReadiness { Self.currentReadiness }
 
+    /// Whether Wordy's actions are given to Apple Intelligence: not since
+    /// stage 25d2 — on the app's own tools it got 68 % right and wrote
+    /// "tomorrow" into the example of a word asked to come back tomorrow
+    /// (DECISIONS п. 182). It says plainly that it cannot instead. Its tool
+    /// calls still serve the library search in the cloud.
+    static let acts = false
+
+    var canAct: Bool { Self.acts }
+
     var capabilities: AICapabilities {
-        // 90 % of calls right on the check tools (DECISIONS п. 97).
+        // It calls tools (the library search in the cloud); whether it is
+        // given Wordy's actions is `acts` (DECISIONS п. 182).
         var result: AICapabilities = [.toolCalling]
         if #available(macOS 27, *) {
             let vision = isCloud

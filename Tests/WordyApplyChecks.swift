@@ -82,7 +82,7 @@ func checkWordyCombine() {
     }
 
     if let a = add("Flughafen = аэропорт", deck: "Airport2"),
-       let b = add("Flughafen = x; Koffer = чемодан", deck: "airport2"),
+       let b = add("Flughafen = х; Koffer = чемодан", deck: "airport2"),
        case .success(let merged) = WordyChanges.combine(a, b) {
         check("two lists for one new deck make one deck", merged.newDeck?.id == a.newDeck?.id)
         check("with each word once", merged.newEntries.map(\.term) == ["Flughafen", "Koffer"]

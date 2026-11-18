@@ -59,12 +59,14 @@ nonisolated enum APIFormat {
     static func schema(_ parameters: [AITool.Parameter]) -> [String: Any] {
         var properties: [String: Any] = [:]
         for parameter in parameters {
-            properties[parameter.name] = ["type": "string", "description": parameter.description]
+            var property: [String: Any] = ["type": "string", "description": parameter.description]
+            if let choices = parameter.choices { property["enum"] = choices }
+            properties[parameter.name] = property
         }
         return [
             "type": "object",
             "properties": properties,
-            "required": parameters.map(\.name),
+            "required": parameters.filter(\.isRequired).map(\.name),
         ]
     }
 

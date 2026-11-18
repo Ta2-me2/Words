@@ -105,8 +105,8 @@ func checkWordyStartPlans() {
           stats.start == nil
             && stats.text == WordyStatistics.answer(.mostForgotten, library: world.library, profile: world.profile, asOf: world.now))
 
-    check("a tool of writing only proposes", reply("add_words", ["words": "a = b"]).start == nil
-          && reply("add_words", ["words": "a = b"]).proposal != nil)
+    check("a tool of writing only proposes", reply("add_words", ["words": "Apfel = яблоко"]).start == nil
+          && reply("add_words", ["words": "Apfel = яблоко"]).proposal != nil)
     check("a tool to delete is turned down for what it is", reply("delete_word", ["word": "Haus"]).text == WordyRefusal.forbidden(.deleteWord).explanation)
     check("the schedule is not to be named",
           reply("start_session", ["kind": "review", "filter": "due", "due": "today"]).text == WordyRefusal.forbidden(.schedule).explanation)
@@ -167,6 +167,16 @@ func checkWordyToolsOnlyForActingModels() async {
         check("its answer keeps the ordinary length", session?.options.first?.maximumTokens == 500)
         check("the chat knows it cannot act", !chat.canAct)
     }
+
+    let searcher = FakeAIEngine("s", capabilities: [.toolCalling])
+    searcher.actsOverride = false
+    searcher.isCloud = true
+    await askAndWait(freeChat(searcher, source: tools), "Drill me.")
+    let searching = searcher.sessions.first
+    check("a cloud model that calls tools but does not act: the search, none of Wordy's tools",
+          searching?.tools.map(\.name) == [AssistantText.searchToolName])
+    check("and it is told to say it cannot", searching?.instructions.contains(WordyToolbox.cannotActInstructions) == true
+          && searching?.options.first?.maximumTokens == 500)
 
     let cloud = FakeAIEngine("c", capabilities: [.toolCalling])
     cloud.isCloud = true

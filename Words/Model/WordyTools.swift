@@ -28,6 +28,20 @@ nonisolated enum WordyTools {
     /// Arguments that name the history of answers.
     static let historyKeys: Set<String> = ["history", "reviews", "reviewlog"]
 
+    /// What models write in a deck they were not asked for: no deck at all,
+    /// not a deck called "all" (stage 25d). A deck that really has one of
+    /// these names is still found by name first.
+    static let noDeckNames: Set<String> = [
+        "all", "all words", "all decks", "any", "none", "every", "everything", "library", "no deck", // not UI: values a model may send
+        "все", "всё", "все слова", "все колоды", "любая", "любые", "без колоды", // not UI: values a model may send
+    ]
+
+    static func meansNoDeck(_ name: String, in library: Library, profileID: UUID) -> Bool {
+        let key = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard noDeckNames.contains(key) else { return false }
+        return !library.decks(in: profileID).contains { Sameness.isSameDeck($0.name, name) }
+    }
+
     static func action(
         from call: WordyToolCall,
         profileID: UUID,
@@ -45,7 +59,7 @@ nonisolated enum WordyTools {
         if let refusal = forbiddenArgument(in: call) { return .failure(refusal) }
 
         switch name {
-        case addWords: return addAction(call, profileID: profileID)
+        case addWords: return addAction(call, profileID: profileID, in: library)
         case editWord: return editAction(call, profileID: profileID, in: library)
         default: return settingsAction(call, profileID: profileID)
         }
@@ -78,7 +92,7 @@ nonisolated enum WordyTools {
 
     /// `words`: one word a line (or separated by `;`), each `word = meaning`,
     /// optionally `= example = translation of the example`.
-    private static func addAction(_ call: WordyToolCall, profileID: UUID) -> Result<WordyAction, WordyRefusal> {
+    private static func addAction(_ call: WordyToolCall, profileID: UUID, in library: Library) -> Result<WordyAction, WordyRefusal> {
         let raw = call.arguments["words"] ?? ""
         let items = raw
             .replacingOccurrences(of: "\r", with: "\n")
@@ -98,8 +112,14 @@ nonisolated enum WordyTools {
                 example: part(2), exampleTranslation: part(3)
             )
         }
-        let deck = call.arguments["deck"]?.trimmingCharacters(in: .whitespacesAndNewlines)
-        return .success(.addWords(profileID: profileID, deckName: deck?.isEmpty == true ? nil : deck, words: words))
+        return .success(.addWords(profileID: profileID, deckName: deckName(call, profileID: profileID, in: library), words: words))
+    }
+
+    /// The deck an `add_words` call names, or `nil` for none.
+    static func deckName(_ call: WordyToolCall, profileID: UUID, in library: Library) -> String? {
+        let deck = call.arguments["deck"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !deck.isEmpty, !meansNoDeck(deck, in: library, profileID: profileID) else { return nil }
+        return deck
     }
 
     // MARK: - edit_word

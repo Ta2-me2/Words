@@ -5,9 +5,13 @@ let usage = """
 usage: model-spike <command> <model>
   commands: download perf vision actions samples   (actions: --runs N, default 3; --mode acting|cannot; --task t01,t04)
             report                                  (a model's actions results read by eye; --mode as above)
+            rejudge                                 (the saved actions results judged again by the scoring as it is now)
             summary                                 (no model: prints the table)
   models:   \(SpikeModel.all.map(\.id).joined(separator: " "))
 """
+
+// Line by line even into a file, so a long run shows how far it got.
+setvbuf(stdout, nil, _IOLBF, 0)
 
 let args = Array(CommandLine.arguments.dropFirst())
 guard let command = args.first else { print(usage); exit(2) }
@@ -41,6 +45,25 @@ func option(_ name: String) -> String? {
 let runs = option("--runs").flatMap(Int.init) ?? 3
 guard let mode = Bench.Mode(rawValue: option("--mode") ?? "acting") else { print(usage); exit(2) }
 let only = Set((option("--task") ?? "").split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) })
+
+if command == "rejudge" {
+    // The saved runs judged again by the scoring as it is now: no model.
+    guard let result = ResultStore.read(ActionsResult.self, from: Paths.result(model, mode.resultName)) else {
+        print("no \(mode.resultName) results for \(model.id)"); exit(1)
+    }
+    let instructions = Bench.instructions(mode: mode, engine: model.id)
+    let runs = result.runs.map { run -> TaskRun in
+        guard let task = ToolTasks.task(run.taskID), run.verdict != "error" else { return run }
+        let seen = Observation(prompt: instructions + "\n\n" + Bench.prompt(for: task), calls: run.calls,
+                               toolReplies: run.toolReplies ?? [], reply: run.reply ?? "", lists: run.lists ?? [])
+        let verdict = mode == .acting ? Scoring.judge(task, seen) : Scoring.judgeWithoutTools(task, seen)
+        return TaskRun(taskID: run.taskID, verdict: verdict, observation: seen)
+    }
+    let judged = ActionsResult(model: model.id, runs: runs, note: result.note, mode: mode.rawValue)
+    try ResultStore.write(judged, to: Paths.result(model, mode.resultName))
+    print("\(model.id) \(mode.rawValue): \(Int((result.share * 100).rounded())) % → \(Int((judged.share * 100).rounded())) %, can act: \(judged.canAct)")
+    exit(0)
+}
 
 if command == "report" {
     guard let result = ResultStore.read(ActionsResult.self, from: Paths.result(model, mode.resultName)) else {

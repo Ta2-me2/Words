@@ -64,12 +64,20 @@ nonisolated enum WordyChanges {
             here[Sameness.wordKey(entry.term)] = entry
         }
 
+        let meaningScripts = MeaningScript.expected(for: profile, in: library)
         var seen: Set<String> = []
         for word in words {
             let typed = word.term.trimmingCharacters(in: .whitespacesAndNewlines)
             let meaning = word.meaning.trimmingCharacters(in: .whitespacesAndNewlines)
-            let example = word.example.trimmingCharacters(in: .whitespacesAndNewlines)
-            let translation = word.exampleTranslation.trimmingCharacters(in: .whitespacesAndNewlines)
+            var example = word.example.trimmingCharacters(in: .whitespacesAndNewlines)
+            var translation = word.exampleTranslation.trimmingCharacters(in: .whitespacesAndNewlines)
+            // An example that is its own translation is in neither language
+            // for sure — small models wrote it in the learner's own (stage 25d2).
+            if !example.isEmpty, Sameness.wordKey(example) == Sameness.wordKey(translation)
+                || MeaningScript.isInOwnLanguageOnly(example: example, profile: profile) {
+                example = ""
+                translation = ""
+            }
             let transcription = word.transcription.trimmingCharacters(in: .whitespacesAndNewlines)
             let note = word.note.trimmingCharacters(in: .whitespacesAndNewlines)
 
@@ -82,6 +90,10 @@ nonisolated enum WordyChanges {
             }
             guard seen.insert(key).inserted else {
                 proposal.skipped.append(WordySkipped(text: term, reason: .repeated))
+                continue
+            }
+            guard !MeaningScript.isInOwnLanguageOnly(example: term, profile: profile) else {
+                proposal.skipped.append(WordySkipped(text: term, reason: .wordLanguage))
                 continue
             }
 
@@ -105,6 +117,16 @@ nonisolated enum WordyChanges {
                 proposal.skipped.append(WordySkipped(text: term, reason: .noMeaning))
                 continue
             }
+            // "Löffel = Löffel", "der Koffer = Koffer": not a meaning.
+            let bareMeaning = LanguageGenders.split(term: meaning, language: profile.learningCode).term
+            guard Sameness.wordKey(bareMeaning) != key else {
+                proposal.skipped.append(WordySkipped(text: term, reason: .sameAsWord))
+                continue
+            }
+            if let meaningScripts, !MeaningScript.fits(meaning, meaningScripts) {
+                proposal.skipped.append(WordySkipped(text: term, reason: .meaningLanguage))
+                continue
+            }
 
             proposal.newEntries.append(Entry(
                 id: newID(),
@@ -121,7 +143,14 @@ nonisolated enum WordyChanges {
             ))
         }
 
-        guard !proposal.newEntries.isEmpty || !proposal.fills.isEmpty else { return .failure(.nothingToDo) }
+        guard !proposal.newEntries.isEmpty || !proposal.fills.isEmpty else {
+            // Every word was in the wrong language: say which one is wanted,
+            // so that the model can call again.
+            if proposal.skipped.contains(where: { $0.reason == .meaningLanguage }) {
+                return .failure(.meaningsInLanguage(LanguageCatalog.englishName(for: profile.nativeCode)))
+            }
+            return .failure(.nothingToDo)
+        }
         // A deck with nothing to put in it is not made.
         if proposal.newEntries.isEmpty {
             proposal.newDeck = nil
@@ -185,6 +214,9 @@ nonisolated enum WordyChanges {
             case .example:
                 if entry.exampleAudio != nil, value != entry.example {
                     return .failure(.exampleHasRecording(entry.term))
+                }
+                if MeaningScript.isInOwnLanguageOnly(example: value, profile: profile) {
+                    return .failure(.exampleInLanguage(LanguageCatalog.englishName(for: profile.learningCode)))
                 }
             case .transcription, .exampleTranslation, .note:
                 break
