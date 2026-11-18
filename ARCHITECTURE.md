@@ -538,10 +538,25 @@ every change to the library; each screen that reads the whole library has a type
 without SwiftUI that works its figures out together (`Library.deckCounts` for the
 sidebar, `LibraryTable` for the vocabulary, `HomeData`, `StatisticsData`,
 `ExportModel`) and keeps them in a `Memo` under a key made of the revision and
-everything else the answer depends on — the language, the search, the sort, the
-clock's tick. A click on a row changes none of those, so it costs nothing. The
-streak, the calendar and the statistics read `ReviewTally`, the history counted by
-day in one pass, rather than walking every answer for each figure.
+everything else the answer depends on — the language, the sort, the day. A click
+on a row changes none of those, so it costs nothing. The streak, the calendar and
+the statistics read `ReviewTally`, the history counted by day in one pass, rather
+than walking every answer for each figure.
+
+What is waiting depends on the day, not the minute: a card is due today when its
+date falls before today ends, and the new-word allowance, the review limit,
+today's extra and today's stopped sitting are all counted by day. So
+`LibraryStore.deckCounts` and `studyMenuFigures` (what the Study menu quotes
+besides its counts) are kept until the library changes or the day turns, and the
+half-minute tick of `AppClock` costs nothing. Every screen that quotes a count —
+the sidebar, the Study menu and its per-deck labels, the Library's subtitle,
+Home — reads it from there. `StudyQueue` works out the day once
+(`CalendarDay`, a half-open range) instead of asking the calendar about every
+card, and counts what is due without planning it in order when no review limit
+applies. `Scripts/make-big-library.sh` writes a library of 20 000 words and
+100 000 answers, and an Anki deck of 50 000 notes, to measure this on;
+`Scripts/profile-bursts.py` reads a Time Profiler trace and lists every stretch
+the main thread did not come back to the run loop.
 
 `TrueRetention` answers the one question the rest of the app takes on trust:
 whether the schedule keeps its promise. The learner asks for a share of words to
@@ -869,6 +884,12 @@ shows the guess as a real card, and lets the learner correct it.
 - Sound is all or nothing: the deck's recordings where it has them, or Words'
   voice for everything. A card that reads the word in one voice and the example
   in another sounds like two apps.
+- Nothing about a deck of 50 000 notes runs on the main thread for long.
+  `AnkiImportModel.prepare` reads the package and works out the first plan, the
+  deck layout and the sound choice away from the window; a change of mapping or
+  sound plans again away from it too, the answer to the latest change alone is
+  taken in, and Import waits while `isPlanning`. The words go into the library
+  in one `Library.upsert(_:)` that finds each by its identity in a table.
 
 `CardFace` is the card, extracted from the study sheet so the import preview is
 the card that will be studied rather than a sketch of it — including its
@@ -1345,6 +1366,16 @@ fixed height, reused as they scroll away, cost the same at any size: scrolling
 the whole table now keeps up with the wheel, and leaving it is a few
 milliseconds. Sorting is `WordRow.sorted(_:by:)`, which the checks read; the
 context menu is built in Swift as `NSMenuItem`s that run closures.
+
+A row does not carry its due date in words. "Ready", "Later today" and
+"Thursday" depend on the time, and saying them for 20 000 rows was most of
+building the table — again at every tick. The cell says it for the rows on
+screen (`WordRow.dueText(now:)`), and a tick reloads only the Due column of the
+visible rows. The rows are built once per revision, language, deck and order;
+a letter typed into the search filters the built rows by their `searchText`
+(the text `Entry.matches` looks through), and `WordTable` puts new rows into the
+cells already on screen (`noteNumberOfRowsChanged` and a reload of the shown
+rows) rather than `reloadData`, which throws every row view away.
 
 Before that, every icon in a row had become a plain image, not one that could
 play a content transition: such a symbol is drawn through a RenderBox layer of

@@ -38,19 +38,22 @@ final class HomeData {
 
     var computations: Int { memo.computations }
 
-    func snapshot(in library: Library, revision: Int, profile: LanguageProfile, now: Date, calendar: Calendar = .current) -> Snapshot {
+    /// - Parameter counts: the language's counts when the caller already has
+    ///   them — the sidebar's `LibraryStore.deckCounts`, the same figures —
+    ///   so the screen does not count the words a second time (stage 25c).
+    func snapshot(in library: Library, revision: Int, profile: LanguageProfile, now: Date, counts: StudyCounts? = nil, calendar: Calendar = .current) -> Snapshot {
         let key = Key(revision: revision, profileID: profile.id, now: now, calendar: calendar)
         return memo.value(for: key) {
-            Self.snapshot(in: library, profile: profile, now: now, calendar: calendar)
+            Self.snapshot(in: library, profile: profile, now: now, counts: counts, calendar: calendar)
         }
     }
 
-    static func snapshot(in library: Library, profile: LanguageProfile, now: Date, calendar: Calendar = .current) -> Snapshot {
+    static func snapshot(in library: Library, profile: LanguageProfile, now: Date, counts: StudyCounts? = nil, calendar: Calendar = .current) -> Snapshot {
         let tally = ReviewTally(reviews: library.reviews, calendar: calendar)
         let showsLanguages = Insights.studiedLanguageCount(profiles: library.profiles, tally: tally) >= 2
 
         return Snapshot(
-            counts: library.counts(for: profile.id, asOf: now, calendar: calendar),
+            counts: counts ?? library.counts(for: profile.id, asOf: now, calendar: calendar),
             tomorrow: Insights.tomorrow(profile: profile, entries: library.entries, asOf: now, calendar: calendar),
             streak: Streak.status(tally: tally, freezes: library.streakFreezes, asOf: now, calendar: calendar),
             activity: Insights.activity(tally: tally, profileID: profile.id, days: activityDays, asOf: now, calendar: calendar),

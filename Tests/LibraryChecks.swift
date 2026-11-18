@@ -314,7 +314,7 @@ func checkWordTableOrder() {
     let fresh = Entry(profileID: profile.id, term: "ändern", meaning: "to change")
     let alsoFresh = Entry(profileID: profile.id, term: "Brot", meaning: "bread", gender: .neuter)
 
-    let rows = [fresh, later, alsoFresh, soon].map { WordRow(entry: $0, profile: profile, now: now) }
+    let rows = [fresh, later, alsoFresh, soon].map { WordRow(entry: $0, profile: profile) }
     func terms(_ sort: WordSort) -> [String] { WordRow.sorted(rows, by: sort).map(\.term) }
 
     check("by due date, the soonest first and the unstarted last",
@@ -325,6 +325,17 @@ func checkWordTableOrder() {
           terms(WordSort(column: .word, ascending: true)) == ["ändern", "Apfel", "Brot", "Zug"])
     check("and backwards when asked", terms(WordSort(column: .word, ascending: false)) == ["Zug", "Brot", "Apfel", "ändern"])
     check("the mark is shown but never sorted on", rows.first { $0.term == "Zug" }?.mark == "der")
+
+    // The Due column is said by the cell, against the clock of the moment
+    // (stage 25c); it says what the row used to carry.
+    check("the Due column says what it always said",
+          zip([fresh, later, alsoFresh, soon], rows).allSatisfy { entry, row in
+              let state = entry.cards[0].scheduling
+              let expected = state.stage == .new ? "—" : DueText.describe(state.dueDate, now: now)
+              return row.dueText(now: now) == expected
+          })
+    check("and moves with the clock without the row being built again",
+          rows.first { $0.term == "Zug" }?.dueText(now: now.addingTimeInterval(2 * 86_400)) == DueText.describe(soon.cards[0].scheduling.dueDate, now: now.addingTimeInterval(2 * 86_400)))
 }
 
 /// Words filed under a language the file no longer lists are brought back
@@ -448,7 +459,7 @@ func checkLibraryTable() async {
         let decks = Dictionary(uniqueKeysWithValues: library.decks(in: profile.id).map { ($0.id, library.path(of: $0)) })
         let rows = library.entries(in: profile.id, deckID: deckID)
             .filter { $0.matches(search) }
-            .map { WordRow(entry: $0, profile: profile, now: now, deckName: $0.deckID.flatMap { decks[$0] }, hasVoice: true) }
+            .map { WordRow(entry: $0, profile: profile, deckName: $0.deckID.flatMap { decks[$0] }, hasVoice: true) }
         return WordRow.sorted(rows, by: sort)
     }
 
@@ -458,7 +469,9 @@ func checkLibraryTable() async {
             for column in WordColumn.allCases {
                 for ascending in [true, false] {
                     let sort = WordSort(column: column, ascending: ascending)
-                    let built = LibraryTable.rows(in: store.library, profile: profile, deckID: deckID, search: search, sort: sort, now: now, hasVoice: true)
+                    let built = LibraryTable.rows(in: store.library, profile: profile, deckID: deckID, search: search, sort: sort, hasVoice: true)
+                    let found = LibraryTable().rows(in: store.library, revision: store.revision, profile: profile, deckID: deckID, search: search, sort: sort, hasVoice: true)
+                    if found != built { same = false }
                     if built != previously(deckID: deckID, search: search, sort: sort) { same = false }
                 }
             }
@@ -467,34 +480,64 @@ func checkLibraryTable() async {
     check("the rows are the ones the screen used to build, in every deck, search and order", same)
 
     let table = LibraryTable()
-    func rows(search: String = "", sort: WordSort = WordSort(), at date: Date = now) -> [WordRow] {
-        table.rows(in: store.library, revision: store.revision, profile: profile, deckID: nil, search: search, sort: sort, now: date, hasVoice: true)
+    func rows(search: String = "", sort: WordSort = WordSort()) -> [WordRow] {
+        table.rows(in: store.library, revision: store.revision, profile: profile, deckID: nil, search: search, sort: sort, hasVoice: true)
     }
     let first = rows()
     check("the first ask builds the rows", table.rowComputations == 1 && first.count == 40)
     _ = rows()
     _ = rows()
-    check("asking again, as a click on a row does, builds nothing", table.rowComputations == 1)
+    check("asking again, as a click on a row or the clock moving on does, builds nothing", table.rowComputations == 1)
+    let found = rows(search: "haus")
+    check("a letter in the search filters the rows already built", table.rowComputations == 1 && table.searchComputations == 1
+          && found == first.filter { $0.matches("haus") })
     _ = rows(search: "haus")
-    check("a letter in the search builds them again", table.rowComputations == 2)
+    check("and the same letter again filters nothing", table.searchComputations == 1)
     _ = rows(search: "haus", sort: WordSort(column: .word, ascending: false))
-    check("a new order builds them again", table.rowComputations == 3)
-    _ = rows(search: "haus", sort: WordSort(column: .word, ascending: false), at: now.addingTimeInterval(30))
-    check("the clock moving on builds them again", table.rowComputations == 4)
+    check("a new order builds them again", table.rowComputations == 2)
     _ = store.addEntry(profileID: profile.id, term: "Katze", meaning: "cat")
-    _ = rows(search: "haus", sort: WordSort(column: .word, ascending: false), at: now.addingTimeInterval(30))
-    check("an edit to the library builds them again", table.rowComputations == 5)
+    _ = rows(search: "haus", sort: WordSort(column: .word, ascending: false))
+    check("an edit to the library builds them again", table.rowComputations == 3)
 
     func summary() -> LibraryTable.Summary {
-        table.summary(in: store.library, revision: store.revision, profileID: profile.id, deckID: germany.id, now: now)
+        table.summary(
+            in: store.library, revision: store.revision, profileID: profile.id, deckID: germany.id,
+            counts: store.deckCounts(for: profile.id, asOf: now).counts(forDeck: germany.id),
+            practice: store.studyMenuFigures(for: profile.id, deckID: germany.id, asOf: now).practice
+        )
     }
     let figures = summary()
     _ = summary()
-    check("the toolbar's figures are counted once", table.summaryComputations == 1)
-    check("and are the library's own",
+    check("the toolbar's figures are the library's own",
           figures.counts == store.library.counts(for: profile.id, deckID: germany.id, asOf: now)
             && figures.practice == store.library.practiceQueue(for: profile.id, deckID: germany.id, asOf: now).count
             && figures.missingExamples == store.library.entriesWithoutExamples(in: profile.id, deckID: germany.id).count)
+
+    // The Study menu's figures, kept per scope until the library or the clock moves on.
+    var menuRight = true
+    for deckID in [nil, germany.id, a1.id, travel.id] as [UUID?] {
+        for date in [now, now.addingTimeInterval(3600), now.addingTimeInterval(86_400)] {
+            let kept = store.studyMenuFigures(for: profile.id, deckID: deckID, asOf: date)
+            if kept.practice != store.library.practiceQueue(for: profile.id, deckID: deckID, asOf: date).count
+                || kept.canStudyMore != store.library.canStudyMore(for: profile.id, deckID: deckID, asOf: date) {
+                menuRight = false
+            }
+        }
+    }
+    check("the Study menu's figures are the library's own, for every scope", menuRight)
+
+    // Kept for the day: asked again later the same day, the counts are the
+    // library's own at that later moment — a card due this evening already
+    // counts this morning.
+    var dayRight = true
+    for minutes in [0, 1, 30, 600, 899] {
+        let later = now.addingTimeInterval(Double(minutes) * 60)
+        if store.deckCounts(for: profile.id, asOf: later) != store.library.deckCounts(for: profile.id, asOf: later) { dayRight = false }
+    }
+    let computations = store.deckCountsComputations
+    _ = store.deckCounts(for: profile.id, asOf: now.addingTimeInterval(7200))
+    check("the counts hold for the whole day, and are not counted again within it",
+          dayRight && store.deckCountsComputations == computations)
 }
 
 /// Reading a library older than the current arithmetic: its history is

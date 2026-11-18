@@ -51,15 +51,27 @@ final class LibraryStore {
 
     @ObservationIgnored private let deckCountsMemo = Memo<CountsKey, DeckCounts>()
 
+    /// The day, not the minute: what is waiting depends on the day alone. A
+    /// card is due today when its date falls before today ends, the new-word
+    /// allowance and the review limit are counted by day, and so are today's
+    /// extra and today's stopped sitting. Keyed on the minute, the sidebar
+    /// counted the whole library again at every half-minute tick (stage 25c).
     private struct CountsKey: Equatable {
         var revision: Int
         var profileID: UUID
-        var date: Date
+        var day: Date
         var calendar: Calendar
+
+        init(revision: Int, profileID: UUID, date: Date, calendar: Calendar) {
+            self.revision = revision
+            self.profileID = profileID
+            self.day = CalendarDay(containing: date, calendar: calendar).start
+            self.calendar = calendar
+        }
     }
 
     /// What the language and each of its decks have waiting, worked out
-    /// together and kept until the library or the clock moves on (A-030).
+    /// together and kept until the library changes or the day turns (A-030).
     func deckCounts(for profileID: UUID, asOf date: Date, calendar: Calendar = .current) -> DeckCounts {
         let key = CountsKey(revision: revision, profileID: profileID, date: date, calendar: calendar)
         return deckCountsMemo.value(for: key) {
@@ -69,6 +81,41 @@ final class LibraryStore {
 
     /// How many times `deckCounts` had to work its answer out, for the checks.
     var deckCountsComputations: Int { deckCountsMemo.computations }
+
+    /// What the Study menu asks about one scope besides its counts.
+    struct StudyMenuFigures: Equatable {
+        /// Cards answered today, that "Today's Cards Again" would go over.
+        var practice: Int
+        /// Whether "I Want More…" has anything to offer.
+        var canStudyMore: Bool
+    }
+
+    /// One answer per scope (the language, or a deck), all of them kept until
+    /// the library changes or the day turns — they depend on the day alone,
+    /// as the counts do. A dictionary rather than a `Memo`:
+    /// Home and the Library ask for different scopes, and a memo of one would
+    /// throw each away in turn.
+    @ObservationIgnored private var menuFigures: (key: CountsKey, byScope: [UUID?: StudyMenuFigures])?
+
+    /// The Study menu is built again whenever the screen around it is — on
+    /// every letter typed into the Library's search, and at every tick of the
+    /// clock (stage 25c) — and used to walk the whole library and history
+    /// each time.
+    func studyMenuFigures(for profileID: UUID, deckID: UUID?, asOf date: Date, calendar: Calendar = .current) -> StudyMenuFigures {
+        let key = CountsKey(revision: revision, profileID: profileID, date: date, calendar: calendar)
+        if menuFigures?.key != key { menuFigures = (key, [:]) }
+        if let known = menuFigures?.byScope[deckID] { return known }
+
+        // "More" is only offered once the day's cards are done, which the
+        // counts already know: a busy day never pays for working out the rest.
+        let waiting = deckCounts(for: profileID, asOf: date, calendar: calendar).counts(forDeck: deckID).total
+        let figures = StudyMenuFigures(
+            practice: library.practiceQueue(for: profileID, deckID: deckID, asOf: date, calendar: calendar).count,
+            canStudyMore: waiting == 0 && library.canStudyMore(for: profileID, deckID: deckID, asOf: date, calendar: calendar)
+        )
+        menuFigures?.byScope[deckID] = figures
+        return figures
+    }
 
     /// The rule that decides when a card comes back. Held here so the whole app
     /// answers with one scheduler, and so a different one can be handed in.
@@ -411,7 +458,7 @@ final class LibraryStore {
 
         guard !entries.isEmpty else { return 0 }
         update { library in
-            for entry in entries { library.upsert(entry) }
+            library.upsert(entries)
         }
         return entries.count
     }
@@ -540,7 +587,7 @@ final class LibraryStore {
         update { library in
             for profile in plan.profiles { library.upsert(profile) }
             for deck in plan.decks { library.upsert(deck) }
-            for entry in plan.entries { library.upsert(Self.withoutMissingFiles(entry, missing: missing)) }
+            library.upsert(plan.entries.lazy.map { Self.withoutMissingFiles($0, missing: missing) })
             library.reviews.append(contentsOf: plan.reviews)
 
             // Applied to the word as it stands now, not to the copy the
@@ -1024,7 +1071,7 @@ final class LibraryStore {
 
         update { library in
             for deck in placement.newDecks { library.upsert(deck) }
-            for (_, entry) in pairs { library.upsert(entry) }
+            library.upsert(pairs.lazy.map(\.1))
         }
 
         var clips: [UUID: (audio: AudioClip?, example: AudioClip?, picture: Picture?)] = [:]

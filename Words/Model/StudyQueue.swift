@@ -139,9 +139,33 @@ nonisolated enum StudyQueue {
         // button is always the number of cards behind it. Once limits and extras
         // are involved, which cards make the cut depends on their order, and a
         // count worked out separately would sooner or later disagree.
-        counts.due = reviews(profile: profile, entries: entries, scope: scope, extra: extra, budget: reviewBudget, asOf: date, calendar: calendar).count
+        if reviewBudget == nil, extra?.reviews.isEmpty ?? true {
+            // With no limit and nothing brought in, every card due today is
+            // in the sitting, whatever its order: counted, not sorted (stage
+            // 25c). `checkLargeLibraryShortcuts` holds it to the long way.
+            let today = CalendarDay(containing: date, calendar: calendar)
+            for entry in entries where belongs(entry, to: profile, scope: scope) {
+                counts.due += entry.cards.count { $0.scheduling.stage != .new && $0.scheduling.isDue(on: today, at: date) }
+            }
+        } else {
+            counts.due = reviews(profile: profile, entries: entries, scope: scope, extra: extra, budget: reviewBudget, asOf: date, calendar: calendar).count
+        }
         counts.new = min(newCards, newAllowance(profile: profile, entries: entries, scope: scope, extra: extra, asOf: date, calendar: calendar))
         return counts
+    }
+
+    /// How many cards `reviews` would plan, the long way: for the checks,
+    /// which hold the short count in `counts` to it.
+    static func plannedReviewCount(
+        profile: LanguageProfile,
+        entries: [Entry],
+        scope: DeckScope?,
+        extra: DailyExtra?,
+        budget: Int?,
+        asOf date: Date,
+        calendar: Calendar = .current
+    ) -> Int {
+        reviews(profile: profile, entries: entries, scope: scope, extra: todays(extra, for: profile, asOf: date, calendar: calendar), budget: budget, asOf: date, calendar: calendar).count
     }
 
     /// The cards already learned that today asks for, in the order it asks.
@@ -162,16 +186,19 @@ nonisolated enum StudyQueue {
     ) -> [QueuedCard] {
         var learning: [(card: QueuedCard, due: Date, begun: Bool)] = []
         var review: [(card: QueuedCard, due: Date)] = []
+        // Worked out once: asked of every card, a calendar computation each
+        // time was most of what counting a large library cost (stage 25c).
+        let today = CalendarDay(containing: date, calendar: calendar)
 
         for entry in entries where belongs(entry, to: profile, scope: scope) {
             for card in entry.cards {
                 let state = card.scheduling
-                guard state.stage != .new, state.isDue(onDayOf: date, calendar: calendar) else { continue }
+                guard state.stage != .new, state.isDue(on: today, at: date) else { continue }
                 let queued = QueuedCard(entryID: entry.id, cardID: card.id)
 
                 switch state.stage {
                 case .learning, .relearning:
-                    learning.append((queued, state.dueDate ?? date, state.wasAnswered(on: date, calendar: calendar)))
+                    learning.append((queued, state.dueDate ?? date, state.wasAnswered(on: today)))
                 case .review:
                     review.append((queued, state.dueDate ?? date))
                 case .new:
@@ -209,7 +236,7 @@ nonisolated enum StudyQueue {
                       belongs(entry, to: profile, scope: scope),
                       let card = entry.card(id: queued.cardID),
                       card.scheduling.stage != .new,
-                      !card.scheduling.wasAnswered(on: date, calendar: calendar)
+                      !card.scheduling.wasAnswered(on: today)
                 else { continue }
                 planned.append(queued)
                 included.insert(queued.cardID)
@@ -258,10 +285,12 @@ nonisolated enum StudyQueue {
         let limit = (scope?.dailyNewLimit ?? profile.newLimit(on: date, calendar: calendar)) + (extra?.newWords ?? 0)
         guard limit > 0 else { return 0 }
 
-        let introduced = entries
-            .filter { belongs($0, to: profile, scope: scope) }
-            .flatMap(\.cards)
-            .count { $0.scheduling.wasIntroduced(on: date, calendar: calendar) }
+        // One pass, without copying the words into a list of their own first.
+        let today = CalendarDay(containing: date, calendar: calendar)
+        var introduced = 0
+        for entry in entries where belongs(entry, to: profile, scope: scope) {
+            introduced += entry.cards.count { $0.scheduling.wasIntroduced(on: today) }
+        }
 
         return max(0, limit - introduced)
     }
@@ -280,10 +309,11 @@ nonisolated enum StudyQueue {
         calendar: Calendar = .current
     ) -> Int? {
         guard let limit = profile.dailyReviewLimit else { return nil }
-        let reviewed = entries
-            .filter { $0.profileID == profile.id }
-            .flatMap(\.cards)
-            .count { $0.scheduling.wasReviewed(on: date, calendar: calendar) }
+        let today = CalendarDay(containing: date, calendar: calendar)
+        var reviewed = 0
+        for entry in entries where entry.profileID == profile.id {
+            reviewed += entry.cards.count { $0.scheduling.wasReviewed(on: today) }
+        }
         return max(0, limit - reviewed)
     }
 
@@ -311,6 +341,7 @@ nonisolated enum StudyQueue {
 
         var heldBack: [(QueuedCard, Date)] = []
         var ahead: [(QueuedCard, Date)] = []
+        let today = CalendarDay(containing: date, calendar: calendar)
 
         for entry in entries where belongs(entry, to: profile, scope: scope) {
             for card in entry.cards {
@@ -319,12 +350,12 @@ nonisolated enum StudyQueue {
                 // it would teach nothing, and FSRS would learn nothing from it.
                 guard state.stage != .new,
                       !planned.contains(card.id),
-                      !state.wasAnswered(on: date, calendar: calendar),
+                      !state.wasAnswered(on: today),
                       let due = state.dueDate
                 else { continue }
 
                 let queued = QueuedCard(entryID: entry.id, cardID: card.id)
-                if state.isDue(onDayOf: date, calendar: calendar) {
+                if state.isDue(on: today, at: date) {
                     heldBack.append((queued, due))
                 } else {
                     ahead.append((queued, due))
@@ -362,17 +393,27 @@ nonisolated enum StudyQueue {
         asOf date: Date,
         calendar: Calendar = .current
     ) -> [QueuedCard] {
+        let today = CalendarDay(containing: date, calendar: calendar)
         let studied = reviews.filter {
             $0.profileID == profile.id
                 && !$0.isPractice
-                && calendar.isDate($0.reviewedAt, inSameDayAs: date)
+                && today.contains($0.reviewedAt)
+        }
+        guard !studied.isEmpty else { return [] }
+
+        // The words answered today, found in one pass rather than one search
+        // of the whole library per answer.
+        let wanted = Set(studied.map(\.entryID))
+        var byID: [UUID: Entry] = [:]
+        for entry in entries where wanted.contains(entry.id) && byID[entry.id] == nil {
+            byID[entry.id] = entry
         }
 
         var seen: Set<UUID> = []
         var queue: [QueuedCard] = []
 
         for record in studied where !seen.contains(record.cardID) {
-            guard let entry = entries.first(where: { $0.id == record.entryID }),
+            guard let entry = byID[record.entryID],
                   belongs(entry, to: profile, scope: scope),
                   entry.card(id: record.cardID) != nil
             else { continue }

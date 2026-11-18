@@ -39,7 +39,10 @@ struct HomeView: View {
     }
 
     private var snapshot: HomeData.Snapshot {
-        data.snapshot(in: store.library, revision: store.revision, profile: profile, now: clock.now)
+        data.snapshot(
+            in: store.library, revision: store.revision, profile: profile, now: clock.now,
+            counts: store.deckCounts(for: profile.id, asOf: clock.now).language
+        )
     }
 
     var body: some View {

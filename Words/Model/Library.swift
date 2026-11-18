@@ -666,6 +666,22 @@ nonisolated struct Library: Codable, Sendable {
         }
     }
 
+    /// Many words at once, exactly as `upsert` one at a time would leave them,
+    /// with each found by its identity in a table instead of by a search of the
+    /// whole library: 50 000 words from an Anki deck were 50 000 searches of a
+    /// growing list, seconds with the window stopped (stage 25c).
+    mutating func upsert(_ batch: some Sequence<Entry>) {
+        var position = Dictionary(entries.indices.map { (entries[$0].id, $0) }, uniquingKeysWith: { first, _ in first })
+        for entry in batch {
+            if let index = position[entry.id] {
+                entries[index] = entry
+            } else {
+                position[entry.id] = entries.count
+                entries.append(entry)
+            }
+        }
+    }
+
     /// Applies an edit to a word without disturbing its schedule.
     mutating func editEntry(
         id: UUID,

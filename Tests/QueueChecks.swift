@@ -197,5 +197,7 @@ func checkDeckCounts() async {
     check("a change to the library counts again", store.deckCountsComputations == before + 2 && changed.language.words == 2)
 
     _ = store.deckCounts(for: added.id, asOf: today.addingTimeInterval(30))
-    check("so does a later moment", store.deckCountsComputations == before + 3)
+    check("a later moment of the same day does not: the counts depend on the day (stage 25c)", store.deckCountsComputations == before + 2)
+    _ = store.deckCounts(for: added.id, asOf: today.addingTimeInterval(86_400))
+    check("the next day does", store.deckCountsComputations == before + 3)
 }

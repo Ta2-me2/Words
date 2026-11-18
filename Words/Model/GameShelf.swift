@@ -31,9 +31,12 @@ nonisolated enum GameShelf {
         profile: LanguageProfile,
         library: Library,
         progress: DictationProgress,
-        now: Date
+        now: Date,
+        items known: [DictationItem]? = nil
     ) -> [ShelfFigure] {
-        let items = DictationMaterial.items(
+        // The material is the costly part (every word put into words of its
+        // own); a shelf that kept it from the last time hands it in.
+        let items = known ?? DictationMaterial.items(
             for: profile,
             in: library,
             settings: progress.settings,

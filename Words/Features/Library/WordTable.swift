@@ -16,6 +16,10 @@ struct WordTable: NSViewRepresentable {
     @Binding var selection: Set<UUID>
     @Binding var sort: WordSort
 
+    /// The time the Due column is said against. Only the rows on screen are
+    /// redrawn when it moves on.
+    let now: Date
+
     /// The word being spoken, whose speaker is drawn filled.
     let speakingID: UUID?
 
@@ -61,6 +65,7 @@ struct WordTable: NSViewRepresentable {
         coordinator.table = table
         coordinator.rows = rows
         coordinator.speakingID = speakingID
+        coordinator.now = now
         table.dataSource = coordinator
         table.delegate = coordinator
         table.target = coordinator
@@ -87,15 +92,23 @@ struct WordTable: NSViewRepresentable {
         guard let table = coordinator.table else { return }
 
         if coordinator.rows != rows {
+            let previousCount = coordinator.rows.count
             coordinator.rows = rows
             coordinator.speakingID = speakingID
+            coordinator.now = now
             coordinator.isUpdating = true
-            table.reloadData()
+            coordinator.reloadShown(previousCount: previousCount)
             coordinator.isUpdating = false
-        } else if coordinator.speakingID != speakingID {
-            let changed = [coordinator.speakingID, speakingID].compactMap { $0 }
-            coordinator.speakingID = speakingID
-            coordinator.reloadAudio(for: changed)
+        } else {
+            if coordinator.speakingID != speakingID {
+                let changed = [coordinator.speakingID, speakingID].compactMap { $0 }
+                coordinator.speakingID = speakingID
+                coordinator.reloadAudio(for: changed)
+            }
+            if coordinator.now != now {
+                coordinator.now = now
+                coordinator.reloadVisibleDue()
+            }
         }
 
         let current = NSSortDescriptor(key: sort.column.rawValue, ascending: sort.ascending)
@@ -127,6 +140,7 @@ struct WordTable: NSViewRepresentable {
         weak var table: WordTableView?
         var rows: [WordRow] = []
         var speakingID: UUID?
+        var now = Date.now
 
         /// Set while the table is being brought into line with SwiftUI, so that
         /// the callbacks this causes are not taken for the learner's doing.
@@ -149,7 +163,7 @@ struct WordTable: NSViewRepresentable {
             let cell = tableView.makeView(withIdentifier: identifier, owner: nil) as? WordCell
                 ?? WordCell(column: column, target: self, action: #selector(playClicked(_:)))
             cell.identifier = identifier
-            cell.show(rows[row], isSpeaking: rows[row].id == speakingID)
+            cell.show(rows[row], isSpeaking: rows[row].id == speakingID, now: now)
             return cell
         }
 
@@ -183,6 +197,36 @@ struct WordTable: NSViewRepresentable {
             isUpdating = true
             table.selectRowIndexes(indexes, byExtendingSelection: false)
             isUpdating = false
+        }
+
+        /// New rows, drawn into the cells already on screen.
+        ///
+        /// `reloadData` throws every row view away and builds them again; on a
+        /// letter typed into the search that was most of the time the letter
+        /// cost (stage 25c). Only the rows the table has views for — on screen
+        /// and the few it prepares around them — are asked again, and their
+        /// cells are reused; the rest are asked for when they scroll in.
+        func reloadShown(previousCount: Int) {
+            guard let table else { return }
+            if rows.count != previousCount { table.noteNumberOfRowsChanged() }
+            let shown = table.rows(in: table.visibleRect.union(table.preparedContentRect))
+            let end = min(shown.location + shown.length, rows.count)
+            guard shown.location < end else { return }
+            table.reloadData(
+                forRowIndexes: IndexSet(integersIn: shown.location..<end),
+                columnIndexes: IndexSet(integersIn: 0..<table.numberOfColumns)
+            )
+        }
+
+        /// The Due column of the rows on screen, said again against the time
+        /// that has just moved on. The rest are said when they scroll in.
+        func reloadVisibleDue() {
+            guard let table,
+                  let column = table.tableColumns.firstIndex(where: { $0.identifier.rawValue == WordColumn.due.rawValue })
+            else { return }
+            let visible = table.rows(in: table.visibleRect)
+            guard visible.length > 0 else { return }
+            table.reloadData(forRowIndexes: IndexSet(integersIn: visible.location..<(visible.location + visible.length)), columnIndexes: IndexSet(integer: column))
         }
 
         func reloadAudio(for ids: [UUID]) {
@@ -360,7 +404,7 @@ final class WordCell: NSTableCellView {
         ])
     }
 
-    func show(_ row: WordRow, isSpeaking: Bool) {
+    func show(_ row: WordRow, isSpeaking: Bool, now: Date) {
         switch column {
         case .word:
             secondary.stringValue = row.mark
@@ -389,7 +433,7 @@ final class WordCell: NSTableCellView {
             toolTip = nil
 
         case .due:
-            primary.stringValue = row.dueText
+            primary.stringValue = row.dueText(now: now)
             toolTip = nil
 
         case .audio:

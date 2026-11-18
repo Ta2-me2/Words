@@ -119,7 +119,14 @@ struct LibraryView: View {
     }
 
     private var summary: LibraryTable.Summary {
-        table.summary(in: store.library, revision: store.revision, profileID: profile.id, deckID: deck?.id, now: clock.now)
+        table.summary(
+            in: store.library,
+            revision: store.revision,
+            profileID: profile.id,
+            deckID: deck?.id,
+            counts: store.deckCounts(for: profile.id, asOf: clock.now).counts(forDeck: deck?.id),
+            practice: store.studyMenuFigures(for: profile.id, deckID: deck?.id, asOf: clock.now).practice
+        )
     }
 
     private var counts: StudyCounts {
@@ -160,7 +167,6 @@ struct LibraryView: View {
             deckID: deck?.id,
             search: router.searchText,
             sort: sort,
-            now: clock.now,
             // Asked once for the whole table: whether the language has a voice
             // is a fact about the language, not about the word.
             hasVoice: hasVoice
@@ -199,6 +205,7 @@ struct LibraryView: View {
             rows: rows,
             selection: $selection,
             sort: $sort,
+            now: clock.now,
             speakingID: speaker.speakingEntryID,
             play: { speak($0) },
             // Double click, as in a list of files.

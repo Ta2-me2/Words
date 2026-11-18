@@ -58,15 +58,24 @@ nonisolated struct WordRow: Identifiable, Hashable {
     /// Words with no schedule sort to the end: they are not waiting for
     /// anything, they have simply not started.
     let dueSort: Date
-    let dueText: String
+
+    /// When the word is next wanted; `nil` for a word not started. Put into
+    /// words by the cell, for the rows on screen and at the time on the clock
+    /// (`dueText(now:)`): said for every row here, it was most of what
+    /// building a table of 20 000 words cost, and had to be said again every
+    /// half minute (stage 25c).
+    let dueDate: Date?
+
+    /// What a search looks through (`Entry.searchableText`), so a letter typed
+    /// filters the rows already built instead of building them again.
+    let searchText: String
 
     init(
         entry: Entry,
         profile: LanguageProfile,
-        now: Date,
         deckName: String? = nil,
         hasVoice: Bool = false,
-        calendar: Calendar = .current
+        readsRightToLeft: Bool? = nil
     ) {
         id = entry.id
         term = entry.term
@@ -74,7 +83,7 @@ nonisolated struct WordRow: Identifiable, Hashable {
         mark = genderMark?.text ?? ""
         markedTerm = genderMark?.phrase(with: entry.term) ?? entry.term
         markJoins = genderMark?.spacer.isEmpty == true
-        readsRightToLeft = LanguageCatalog.isRightToLeft(profile.learningCode)
+        self.readsRightToLeft = readsRightToLeft ?? LanguageCatalog.isRightToLeft(profile.learningCode)
         meaning = entry.meaning
         note = entry.note
         self.deckName = deckName ?? ""
@@ -103,11 +112,28 @@ nonisolated struct WordRow: Identifiable, Hashable {
 
         if state.stage == .new {
             dueSort = .distantFuture
-            dueText = "—"
+            dueDate = nil
         } else {
-            dueSort = state.dueDate ?? now
-            dueText = DueText.describe(state.dueDate, now: now, calendar: calendar)
+            // A started card with no date is ready whenever now is: it sorts
+            // first, before every date, and its column shows a dash as before.
+            dueSort = state.dueDate ?? .distantPast
+            dueDate = state.dueDate
         }
+        searchText = entry.searchableText
+    }
+
+    /// The Due column: "Ready", "Tomorrow", "Thursday", or a dash for a word
+    /// not started.
+    func dueText(now: Date, calendar: Calendar = .current) -> String {
+        guard let dueDate else { return "—" }
+        return DueText.describe(dueDate, now: now, calendar: calendar)
+    }
+
+    /// Whether a search finds this row: the same test as `Entry.matches`.
+    func matches(_ query: String) -> Bool {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return true }
+        return searchText.localizedCaseInsensitiveContains(trimmed)
     }
 }
 

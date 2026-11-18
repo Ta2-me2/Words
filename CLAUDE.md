@@ -44,6 +44,8 @@ python3 Scripts/audit-check.py                  # формат docs/AUDIT.md и 
 python3 -I Scripts/strings-check.py             # после сборки: тексты интерфейса не идут мимо String Catalog; selftest — фикстуры проверки
 python3 -I Scripts/bridge-ask.py status        # мост: ask / chat / status / hello через words-bridge, как из браузера (WORDS_DATA_FOLDER — своя папка; ask будит Words)
 python3 -I Scripts/bridge-bench.py selftest    # стенд перевода серии через мост (этап 23b): run СЕРИЯ.srt --engine ID / report ПАПКИ; серия в репозиторий не кладётся
+Scripts/make-big-library.sh                    # большая библиотека для профилирования (этап 25c): build/big-library (20 000+ слов, 100 000+ ответов) и build/big-library-anki.apkg (50 000 заметок); около минуты
+python3 -I Scripts/profile-bursts.py ТРАССА.trace  # где главный поток был занят без перерыва (Time Profiler, xctrace); --at СЕКУНДА --app all --under КАДР — разбор одного места
 ```
 
 - Новый файл проверок подключается в `Tests/run.sh` и `Tests/main.swift`.

@@ -10,22 +10,27 @@ import Foundation
 /// otherwise.
 final class LibraryTable {
 
-    /// Everything the rows depend on. The selection is not among them.
+    /// Everything the built rows depend on. Neither the selection, nor the
+    /// search, nor the clock is among them: a letter typed filters the rows
+    /// already built, and the Due column is put into words by the cells on
+    /// screen (stage 25c).
     struct RowsKey: Equatable {
         var revision: Int
         var profileID: UUID
         var deckID: UUID?
-        var search: String
         var sort: WordSort
-        var now: Date
         var hasVoice: Bool
     }
 
-    struct SummaryKey: Equatable {
+    struct FoundKey: Equatable {
+        var rows: RowsKey
+        var search: String
+    }
+
+    struct ExamplesKey: Equatable {
         var revision: Int
         var profileID: UUID
         var deckID: UUID?
-        var now: Date
     }
 
     /// The figures the toolbar and the subtitle quote.
@@ -38,10 +43,11 @@ final class LibraryTable {
     }
 
     private let rowsMemo = Memo<RowsKey, [WordRow]>()
-    private let summaryMemo = Memo<SummaryKey, Summary>()
+    private let foundMemo = Memo<FoundKey, [WordRow]>()
+    private let examplesMemo = Memo<ExamplesKey, Int>()
 
     var rowComputations: Int { rowsMemo.computations }
-    var summaryComputations: Int { summaryMemo.computations }
+    var searchComputations: Int { foundMemo.computations }
 
     func rows(
         in library: Library,
@@ -50,26 +56,34 @@ final class LibraryTable {
         deckID: UUID?,
         search: String,
         sort: WordSort,
-        now: Date,
         hasVoice: Bool
     ) -> [WordRow] {
-        let key = RowsKey(revision: revision, profileID: profile.id, deckID: deckID, search: search, sort: sort, now: now, hasVoice: hasVoice)
-        return rowsMemo.value(for: key) {
-            Self.rows(in: library, profile: profile, deckID: deckID, search: search, sort: sort, now: now, hasVoice: hasVoice)
+        let key = RowsKey(revision: revision, profileID: profile.id, deckID: deckID, sort: sort, hasVoice: hasVoice)
+        let all = rowsMemo.value(for: key) {
+            Self.rows(in: library, profile: profile, deckID: deckID, search: "", sort: sort, hasVoice: hasVoice)
+        }
+        guard !search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return all }
+        return foundMemo.value(for: FoundKey(rows: key, search: search)) {
+            all.filter { $0.matches(search) }
         }
     }
 
+    /// The toolbar's figures. The counts and the practice are the ones the
+    /// sidebar and the Study menu already keep (`LibraryStore.deckCounts`,
+    /// `studyMenuFigures`), handed in; only the words without an example are
+    /// counted here, and they do not move with the clock.
     func summary(
         in library: Library,
         revision: Int,
         profileID: UUID,
         deckID: UUID?,
-        now: Date
+        counts: StudyCounts,
+        practice: Int
     ) -> Summary {
-        let key = SummaryKey(revision: revision, profileID: profileID, deckID: deckID, now: now)
-        return summaryMemo.value(for: key) {
-            Self.summary(in: library, profileID: profileID, deckID: deckID, now: now)
+        let missing = examplesMemo.value(for: ExamplesKey(revision: revision, profileID: profileID, deckID: deckID)) {
+            library.entriesWithoutExamples(in: profileID, deckID: deckID).count
         }
+        return Summary(counts: counts, practice: practice, missingExamples: missing)
     }
 
     /// The table, in the order it was asked to be in.
@@ -82,9 +96,7 @@ final class LibraryTable {
         deckID: UUID?,
         search: String,
         sort: WordSort,
-        now: Date,
-        hasVoice: Bool,
-        calendar: Calendar = .current
+        hasVoice: Bool
     ) -> [WordRow] {
         // "Germany › A1" rather than "A1": in a table showing all of Germany,
         // which subdeck a word is in is the whole point of the column.
@@ -93,27 +105,20 @@ final class LibraryTable {
             uniquingKeysWith: { first, _ in first }
         )
         let scope = library.scope(forDeck: deckID)
+        // A fact about the language, asked once rather than once a row.
+        let readsRightToLeft = LanguageCatalog.isRightToLeft(profile.learningCode)
 
-        let rows = library.entries
-            .filter { $0.profileID == profile.id && (scope?.contains($0) ?? true) && $0.matches(search) }
-            .map {
-                WordRow(
-                    entry: $0,
-                    profile: profile,
-                    now: now,
-                    deckName: $0.deckID.flatMap { decks[$0] },
-                    hasVoice: hasVoice,
-                    calendar: calendar
-                )
-            }
+        var rows: [WordRow] = []
+        for entry in library.entries where entry.profileID == profile.id && (scope?.contains(entry) ?? true) {
+            let row = WordRow(
+                entry: entry,
+                profile: profile,
+                deckName: entry.deckID.flatMap { decks[$0] },
+                hasVoice: hasVoice,
+                readsRightToLeft: readsRightToLeft
+            )
+            if row.matches(search) { rows.append(row) }
+        }
         return WordRow.sorted(rows, by: sort)
-    }
-
-    static func summary(in library: Library, profileID: UUID, deckID: UUID?, now: Date) -> Summary {
-        Summary(
-            counts: library.counts(for: profileID, deckID: deckID, asOf: now),
-            practice: library.practiceQueue(for: profileID, deckID: deckID, asOf: now).count,
-            missingExamples: library.entriesWithoutExamples(in: profileID, deckID: deckID).count
-        )
     }
 }

@@ -49,22 +49,42 @@ nonisolated enum GameVocabulary {
     /// and then the decks, each followed by the decks inside it. A deck plays
     /// with its subdecks' words as well as its own.
     static func collections(for profile: LanguageProfile, in library: Library) -> [GameCollection] {
-        var result: [GameCollection] = []
+        shelf(for: profile, in: library).collections
+    }
 
-        let everything = words(library.entries(in: profile.id), profile: profile)
+    /// The collections that can be played and the decks too small to be,
+    /// worked out together: the language's words are put in order and made
+    /// playable once, and each deck takes its own from that list, rather than
+    /// every deck sorting the language again (stage 25c).
+    ///
+    /// The order inside a deck is the order of `Library.entries(in:deckID:)`:
+    /// newest first, and filtering a list sorted by a stable sort keeps the
+    /// order sorting the filtered list would give.
+    static func shelf(for profile: LanguageProfile, in library: Library) -> (collections: [GameCollection], tooSmall: [Deck]) {
+        let everything = library.entries(in: profile.id).compactMap { entry in
+            word(entry, profile: profile).map { (deckID: entry.deckID, word: $0) }
+        }
+
+        var collections: [GameCollection] = []
+        var tooSmall: [Deck] = []
+
         if everything.count >= minimumWords {
-            result.append(GameCollection(id: allWordsID, name: allWordsName, deckID: nil, words: everything))
+            collections.append(GameCollection(id: allWordsID, name: allWordsName, deckID: nil, words: everything.map(\.word)))
         }
 
         for deck in library.decks(in: profile.id) {
-            let inDeck = words(library.entries(in: profile.id, deckID: deck.id), profile: profile)
-            guard inDeck.count >= minimumWords else { continue }
+            let within = library.deckIDs(within: deck.id)
+            let inDeck = everything.filter { $0.deckID.map(within.contains) == true }.map(\.word)
+            guard inDeck.count >= minimumWords else {
+                tooSmall.append(deck)
+                continue
+            }
             // A subdeck is named by where it sits: two decks called "A1" in two
             // different decks are two different things to play.
-            result.append(GameCollection(id: deck.id.uuidString, name: library.path(of: deck), deckID: deck.id, words: inDeck))
+            collections.append(GameCollection(id: deck.id.uuidString, name: library.path(of: deck), deckID: deck.id, words: inDeck))
         }
 
-        return result
+        return (collections, tooSmall)
     }
 
     /// The id of the collection made of the words Wordy picked.
@@ -81,23 +101,23 @@ nonisolated enum GameVocabulary {
 
     /// The decks left out, so the screen can say why they are missing.
     static func tooSmall(for profile: LanguageProfile, in library: Library) -> [Deck] {
-        library.decks(in: profile.id).filter { deck in
-            words(library.entries(in: profile.id, deckID: deck.id), profile: profile).count < minimumWords
-        }
+        shelf(for: profile, in: library).tooSmall
     }
 
     private static func words(_ entries: [Entry], profile: LanguageProfile) -> [GameWord] {
-        entries.compactMap { entry in
-            // A whole line of dialogue among three answers to choose from
-            // answers itself: it is the long one. Phrases are studied in
-            // reviews and in dictation, not guessed at here.
-            guard entry.kind != .phrase else { return nil }
-            let word = entry.displayTerm(in: profile).trimmingCharacters(in: .whitespacesAndNewlines)
-            let translation = entry.meaning.trimmingCharacters(in: .whitespacesAndNewlines)
-            // A blank on either side would make the game refuse the whole
-            // collection, so one bad word is dropped instead.
-            guard !word.isEmpty, !translation.isEmpty else { return nil }
-            return GameWord(id: entry.id.uuidString, word: word, translation: translation)
-        }
+        entries.compactMap { word($0, profile: profile) }
+    }
+
+    private static func word(_ entry: Entry, profile: LanguageProfile) -> GameWord? {
+        // A whole line of dialogue among three answers to choose from
+        // answers itself: it is the long one. Phrases are studied in
+        // reviews and in dictation, not guessed at here.
+        guard entry.kind != .phrase else { return nil }
+        let word = entry.displayTerm(in: profile).trimmingCharacters(in: .whitespacesAndNewlines)
+        let translation = entry.meaning.trimmingCharacters(in: .whitespacesAndNewlines)
+        // A blank on either side would make the game refuse the whole
+        // collection, so one bad word is dropped instead.
+        guard !word.isEmpty, !translation.isEmpty else { return nil }
+        return GameWord(id: entry.id.uuidString, word: word, translation: translation)
     }
 }

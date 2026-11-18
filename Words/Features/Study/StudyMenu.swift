@@ -55,23 +55,33 @@ struct StudyMenuContent: View {
         }
     }
 
+    // The menu is built again with the screen around it — on every letter
+    // typed into the Library's search — so what it quotes comes from figures
+    // the store keeps per revision and minute, not from passes over the words
+    // (stage 25c).
+
     private var canAskForMore: Bool {
-        store.library.canStudyMore(for: profile.id, deckID: deck?.id, asOf: clock.now)
+        figures.canStudyMore
+    }
+
+    private var practiceCount: Int {
+        figures.practice
+    }
+
+    private var figures: LibraryStore.StudyMenuFigures {
+        store.studyMenuFigures(for: profile.id, deckID: deck?.id, asOf: clock.now)
     }
 
     private var decks: [Deck] {
         store.library.decks(in: profile.id)
     }
 
-    private var practiceCount: Int {
-        store.library.practiceQueue(for: profile.id, deckID: deck?.id, asOf: clock.now).count
-    }
-
     /// "Serials · 12 ready", or just the name when there is nothing waiting —
     /// and "Germany › A1" for a subdeck, listed straight after its deck.
+    /// Every deck's figure comes from the one count the sidebar also shows.
     private func label(for deck: Deck) -> String {
         let name = store.library.path(of: deck)
-        let counts = store.library.counts(for: profile.id, deckID: deck.id, asOf: clock.now)
+        let counts = store.deckCounts(for: profile.id, asOf: clock.now).counts(forDeck: deck.id)
         guard counts.total > 0 else { return name }
         return "\(name) · \(counts.total) ready"
     }

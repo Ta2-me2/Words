@@ -17,28 +17,45 @@ final class AnkiImportModel {
         var notes: [ParsedAnkiNote]
         var mapping: AnkiMapping
         var fields: [AnkiFieldProfile]
+        /// Where the notes sit in the package's decks, the recordings to take
+        /// and the plan they make — worked out here too, so that opening a
+        /// deck of 50 000 notes does not stop the window (stage 25c).
+        var layout: AnkiDeckLayout
+        var audio: AnkiAudioChoice
+        var plan: AnkiImportPlan
     }
 
-    nonisolated static func prepare(_ url: URL, profile: LanguageProfile, type chosen: Int64? = nil) async throws -> Prepared {
+    /// - Parameter existing: the library's words, to tell which notes are
+    ///   already there.
+    nonisolated static func prepare(_ url: URL, profile: LanguageProfile, existing: [Entry], type chosen: Int64? = nil) async throws -> Prepared {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
 
         let package = try AnkiPackage.open(url)
-        return try prepare(package, profile: profile, type: chosen)
+        return try prepare(package, profile: profile, existing: existing, type: chosen)
     }
 
-    nonisolated static func prepare(_ package: AnkiPackage, profile: LanguageProfile, type chosen: Int64?) throws -> Prepared {
+    nonisolated static func prepare(_ package: AnkiPackage, profile: LanguageProfile, existing: [Entry], type chosen: Int64?) throws -> Prepared {
         let types = package.usedNoteTypes
         guard let type = types.first(where: { $0.id == chosen }) ?? types.first else {
             throw AnkiPackage.Failure.unreadable(String(localized: "None of its notes has a note type Words can read."))
         }
         let notes = package.notes(of: type.id).map(ParsedAnkiNote.init)
+        let mapping = AnkiMapping.suggest(for: type, notes: notes, package: package, profile: profile)
+        let fields = AnkiFieldProfile.measure(type: type, notes: notes)
+        let audio: AnkiAudioChoice = hasRecordings(mapping: mapping, fields: fields) ? .deck : .ourVoice
         return Prepared(
             package: package,
             type: type,
             notes: notes,
-            mapping: AnkiMapping.suggest(for: type, notes: notes, package: package, profile: profile),
-            fields: AnkiFieldProfile.measure(type: type, notes: notes)
+            mapping: mapping,
+            fields: fields,
+            layout: package.deckLayout(forNotes: notes.map(\.id)),
+            audio: audio,
+            plan: AnkiImport.plan(
+                notes: notes, mapping: mapping, fieldNames: type.fields, profile: profile,
+                audio: audio, package: package, existing: existing
+            )
         )
     }
 
@@ -60,10 +77,19 @@ final class AnkiImportModel {
 
     private(set) var plan = AnkiImportPlan()
 
+    /// While a plan for the latest choice is being worked out away from the
+    /// window. The plan shown until then is the previous one, so importing
+    /// waits for it (`AnkiImportView`'s footer).
+    private(set) var isPlanning = false
+
+    /// The latest plan asked for; one that comes back for an earlier ask is
+    /// thrown away.
+    @ObservationIgnored private var planRequest = 0
+
     // What the window asks of the model on every redraw, kept until the plan or
     // the layout it was worked out from changes (A-042).
 
-    /// Moves on every time the plan is made again.
+    /// Moves on every time a new plan is taken in.
     @ObservationIgnored private var planVersion = 0
     @ObservationIgnored private var noteIndex: [Int64: Int] = [:]
     @ObservationIgnored private var titles: (version: Int, byStyle: [AnkiSubdeckStyle: String]) = (-1, [:])
@@ -101,14 +127,15 @@ final class AnkiImportModel {
         notes = prepared.notes
         fields = prepared.fields
         mapping = prepared.mapping
-        layout = prepared.package.deckLayout(forNotes: prepared.notes.map(\.id))
+        layout = prepared.layout
         self.profile = profile
         self.existing = existing
         previewFolder = FileManager.default.temporaryDirectory.appending(path: "words-anki-preview-\(UUID().uuidString)")
         noteIndex = Self.index(of: prepared.notes)
-        audio = hasRecordings ? .deck : .ourVoice
+        audio = prepared.audio
         subdeckStyle = layout.hasSubdecks ? .firstLevel : .none
-        replan()
+        plan = prepared.plan
+        planVersion = 1
     }
 
     /// Where the words go by default: a deck of the language that already has
@@ -166,7 +193,7 @@ final class AnkiImportModel {
     /// Another note type from the same package: the guess starts again.
     func switchType(to id: Int64) {
         guard id != type.id else { return }
-        guard let prepared = try? Self.prepare(package, profile: profile, type: id) else { return }
+        guard let prepared = try? Self.prepare(package, profile: profile, existing: existing, type: id) else { return }
         type = prepared.type
         notes = prepared.notes
         fields = prepared.fields
@@ -186,18 +213,29 @@ final class AnkiImportModel {
         Dictionary(notes.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
+    /// Works the plan out again for the latest choice, away from the window:
+    /// on a deck of 50 000 notes it takes a quarter of a second (DECISIONS
+    /// 80, stage 25c). Only the answer to the latest ask is taken in.
     private func replan() {
-        planVersion += 1
-        plan = AnkiImport.plan(
-            notes: notes,
-            mapping: mapping,
-            fieldNames: type.fields,
-            profile: profile,
-            audio: audio,
-            package: package,
-            existing: existing
-        )
-        position = min(position, max(0, visible.count - 1))
+        planRequest += 1
+        let request = planRequest
+        isPlanning = true
+
+        let (notes, mapping, fieldNames, profile, audio, package, existing) =
+            (notes, mapping, type.fields, profile, audio, package, existing)
+        Task {
+            let plan = await Task.detached(priority: .userInitiated) {
+                AnkiImport.plan(
+                    notes: notes, mapping: mapping, fieldNames: fieldNames, profile: profile,
+                    audio: audio, package: package, existing: existing
+                )
+            }.value
+            guard request == planRequest else { return }
+            self.plan = plan
+            planVersion += 1
+            isPlanning = false
+            position = min(position, max(0, visible.count - 1))
+        }
     }
 
     // MARK: - What the preview walks through
@@ -224,6 +262,10 @@ final class AnkiImportModel {
     /// Whether the deck brings recordings at all. A deck without any has
     /// nothing to choose between.
     var hasRecordings: Bool {
+        Self.hasRecordings(mapping: mapping, fields: fields)
+    }
+
+    nonisolated private static func hasRecordings(mapping: AnkiMapping, fields: [AnkiFieldProfile]) -> Bool {
         !mapping.fields(for: .wordAudio).isEmpty || !mapping.fields(for: .exampleAudio).isEmpty
             || fields.contains { $0.withSound > 0.3 }
     }

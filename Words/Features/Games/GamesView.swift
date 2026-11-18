@@ -25,6 +25,40 @@ struct GamesView: View {
     @State private var wordFallDeckID: String?
     @State private var wordFallFigures: [ShelfFigure]?
 
+    /// What the shelf works out from the whole library, kept until the
+    /// library changes: the body runs again with every tick of the clock and
+    /// every choice in a picker (stage 25c).
+    @State private var vocabulary = Memo<VocabularyKey, (collections: [GameCollection], tooSmall: [String])>()
+    @State private var material = Memo<MaterialKey, [DictationItem]>()
+
+    private struct VocabularyKey: Equatable {
+        var revision: Int
+        var profileID: UUID
+    }
+
+    private struct MaterialKey: Equatable {
+        var revision: Int
+        var profileID: UUID
+        var settings: DictationSettings
+        var sentences: [DictationSentence]
+    }
+
+    private var shelfVocabulary: (collections: [GameCollection], tooSmall: [String]) {
+        vocabulary.value(for: VocabularyKey(revision: store.revision, profileID: profile.id)) {
+            let shelf = GameVocabulary.shelf(for: profile, in: store.library)
+            // Named by where they sit, so "A1" says which A1.
+            return (shelf.collections, shelf.tooSmall.map { store.library.path(of: $0) })
+        }
+    }
+
+    private var dictationItems: [DictationItem] {
+        let progress = dictation.progress
+        let key = MaterialKey(revision: store.revision, profileID: profile.id, settings: progress.settings, sentences: progress.sentences)
+        return material.value(for: key) {
+            DictationMaterial.items(for: profile, in: store.library, settings: progress.settings, sentences: progress.sentences)
+        }
+    }
+
     var body: some View {
         content
             .task(id: profile.id) { await dictation.load(for: profile.id) }
@@ -95,9 +129,7 @@ struct GamesView: View {
     // MARK: - WordFall
 
     private var wordFallCover: some View {
-        let collections = GameVocabulary.collections(for: profile, in: store.library)
-        // Named by where they sit, so "A1" says which A1.
-        let tooSmall = GameVocabulary.tooSmall(for: profile, in: store.library).map { store.library.path(of: $0) }
+        let (collections, tooSmall) = shelfVocabulary
         let figures = wordFallFigures
             ?? GameShelf.wordFallFigures(points: 0, levelsCleared: 0, answers: 0, correctRate: 0)
 
@@ -129,7 +161,7 @@ struct GamesView: View {
     /// The collection to open on and the figures, read from where the game
     /// keeps them.
     private func readWordFall() async {
-        let available = GameVocabulary.collections(for: profile, in: store.library).map(\.id)
+        let available = shelfVocabulary.collections.map(\.id)
         wordFallDeckID = GameShelf.wordFallDeck(
             remembered: WortfallHost.shared.selectedDeck[profile.id],
             available: available
@@ -158,7 +190,7 @@ struct GamesView: View {
             game: .dictation,
             figures: unreadable
                 ? GameShelf.dictationUnknown()
-                : GameShelf.dictationFigures(profile: profile, library: store.library, progress: dictation.progress, now: clock.now),
+                : GameShelf.dictationFigures(profile: profile, library: store.library, progress: dictation.progress, now: clock.now, items: dictationItems),
             note: unreadable ? String(localized: "Your progress couldn’t be read. Open Dictation to see why.") : nil,
             picker: {
                 Picker("Words", selection: dictationDeck) {

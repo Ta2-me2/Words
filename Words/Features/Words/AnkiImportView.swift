@@ -443,7 +443,8 @@ struct AnkiImportView: View {
         return ImportFooter(
             summary: summary(model.plan),
             buttonTitle: "Import \(count) Words",
-            isDisabled: model.mapping.problem != nil || count == 0,
+            // The plan shown is the previous one until the new one is ready.
+            isDisabled: model.mapping.problem != nil || count == 0 || model.isPlanning,
             action: { perform(model) }
         )
     }
@@ -470,11 +471,12 @@ struct AnkiImportView: View {
         speaker.stop()
         stage = .reading
         let profile = profile
+        let existing = store.library.entries
 
         Task {
             do {
                 let prepared = try await Task.detached(priority: .userInitiated) {
-                    try await AnkiImportModel.prepare(url, profile: profile)
+                    try await AnkiImportModel.prepare(url, profile: profile, existing: existing)
                 }.value
 
                 let model = AnkiImportModel(prepared, profile: profile, existing: store.library.entries)
