@@ -77,6 +77,15 @@ nonisolated struct SchedulingState: Codable, Hashable, Sendable {
     var firstReviewedAt: Date?
     var lastReviewedAt: Date?
 
+    /// When the learner said they already knew this word: Easy as its very
+    /// first answer, "I know this word". `nil` for every other card, and left
+    /// out of the file then.
+    ///
+    /// Kept because a word known before it was ever met was not learned that
+    /// day, and a language can choose not to spend its daily allowance of new
+    /// words on it (`LanguageProfile.replacesKnownWords`).
+    var declaredKnownAt: Date?
+
     init() {}
 
     /// Reads a card written by an older version.
@@ -94,6 +103,7 @@ nonisolated struct SchedulingState: Codable, Hashable, Sendable {
         dueDate = try container.decodeIfPresent(Date.self, forKey: .dueDate)
         firstReviewedAt = try container.decodeIfPresent(Date.self, forKey: .firstReviewedAt)
         lastReviewedAt = try container.decodeIfPresent(Date.self, forKey: .lastReviewedAt)
+        declaredKnownAt = try container.decodeIfPresent(Date.self, forKey: .declaredKnownAt)
 
         // A stage this version does not know is read from what the card has
         // done: one that has been answered and is waiting for a day is in

@@ -188,6 +188,7 @@ nonisolated struct FSRSScheduler: ReviewScheduler {
         retention: Double
     ) {
         let memory = configuration.memory
+        next.declaredKnownAt = date
         next.stability = memory.stability(forInterval: configuration.knownWordIntervalDays, retention: retention)
         next.difficulty = memory.initialDifficulty(.easy)
         let days = interval(stability: next.stability, retention: retention, state: state, grade: .easy)

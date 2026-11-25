@@ -27,6 +27,7 @@ struct LanguageEditor: View {
     @State private var dailyReviewLimit: Int?
     @State private var desiredRetention: Double
     @State private var newWordOrder: NewWordOrder
+    @State private var replacesKnownWords: Bool
 
     /// Until the name is typed in, it follows the language being learned. After
     /// that it is the user's, and nothing may overwrite it.
@@ -81,6 +82,7 @@ struct LanguageEditor: View {
             _dailyReviewLimit = State(initialValue: nil)
             _desiredRetention = State(initialValue: Retention.standard)
             _newWordOrder = State(initialValue: .added)
+            _replacesKnownWords = State(initialValue: true)
             _hasEditedName = State(initialValue: false)
             _voiceIdentifier = State(initialValue: nil)
             _speechRate = State(initialValue: LanguageProfile.Defaults.speechRate)
@@ -97,6 +99,7 @@ struct LanguageEditor: View {
             _dailyReviewLimit = State(initialValue: profile.dailyReviewLimit)
             _desiredRetention = State(initialValue: profile.desiredRetention)
             _newWordOrder = State(initialValue: profile.newWordOrder)
+            _replacesKnownWords = State(initialValue: profile.replacesKnownWords)
             _hasEditedName = State(initialValue: true)
             _voiceIdentifier = State(initialValue: profile.voiceIdentifier)
             _speechRate = State(initialValue: profile.speechRate)
@@ -206,6 +209,9 @@ struct LanguageEditor: View {
                         }
                     }
                     .help("Random: new words are picked from the whole language or deck, once a day.")
+
+                    Toggle("Replace words I know", isOn: $replacesKnownWords)
+                        .help("A new word marked I Know This Word doesn't count toward new words a day. The next new word takes its place.")
 
                     LabeledContent("Reviews a day") {
                         CountField(value: $dailyReviewLimit, in: LanguageProfile.Defaults.reviewLimitRange, placeholder: "No limit")
@@ -331,9 +337,11 @@ struct LanguageEditor: View {
                 speaksOnReveal: speaksOnReveal,
                 speaksExampleOnReveal: speaksExampleOnReveal
             )
-            if newWordOrder != profile.newWordOrder || weekdayNewLimit != nil || weekendNewLimit != nil {
+            if newWordOrder != profile.newWordOrder || replacesKnownWords != profile.replacesKnownWords
+                || weekdayNewLimit != nil || weekendNewLimit != nil {
                 var ordered = profile
                 ordered.newWordOrder = newWordOrder
+                ordered.replacesKnownWords = replacesKnownWords
                 ordered.weekdayNewLimit = weekdayNewLimit
                 ordered.weekendNewLimit = weekendNewLimit
                 store.save(ordered)
@@ -359,6 +367,7 @@ struct LanguageEditor: View {
             updated.dailyReviewLimit = dailyReviewLimit
             updated.desiredRetention = Retention.clamped(desiredRetention)
             updated.newWordOrder = newWordOrder
+            updated.replacesKnownWords = replacesKnownWords
             store.save(updated)
         }
 

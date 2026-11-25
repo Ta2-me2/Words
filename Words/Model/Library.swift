@@ -30,7 +30,12 @@ nonisolated struct Library: Codable, Sendable {
     ///
     /// 6 — `weekdayNewLimit` / `weekendNewLimit` on a profile. Nothing to
     /// convert: a file without them follows `dailyNewLimit`.
-    static let currentFormatVersion = 6
+    ///
+    /// 7 — `replacesKnownWords` on a profile and `declaredKnownAt` on a card.
+    /// Nothing to convert: a profile without the first replaces known words,
+    /// and a card without the second was not declared known — so a word
+    /// marked known before this version still counts towards its day.
+    static let currentFormatVersion = 7
 
     var formatVersion: Int
     var libraryID: UUID
@@ -419,6 +424,19 @@ nonisolated struct Library: Codable, Sendable {
     func queue(for profileID: UUID, deckID: UUID? = nil, asOf date: Date, calendar: Calendar = .current) -> [QueuedCard] {
         guard let profile = profile(id: profileID) else { return [] }
         return StudyQueue.build(
+            profile: profile,
+            entries: entries,
+            scope: scope(forDeck: deckID),
+            extra: extra(for: profileID, asOf: date, calendar: calendar),
+            asOf: date,
+            calendar: calendar
+        )
+    }
+
+    /// The new words today still has room for, in the order they start.
+    func newQueue(for profileID: UUID, deckID: UUID? = nil, asOf date: Date, calendar: Calendar = .current) -> [QueuedCard] {
+        guard let profile = profile(id: profileID) else { return [] }
+        return StudyQueue.newCards(
             profile: profile,
             entries: entries,
             scope: scope(forDeck: deckID),

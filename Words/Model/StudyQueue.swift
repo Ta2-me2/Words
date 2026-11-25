@@ -55,6 +55,27 @@ nonisolated enum StudyQueue {
         calendar: Calendar = .current
     ) -> [QueuedCard] {
         let extra = todays(extra, for: profile, asOf: date, calendar: calendar)
+        let budget = reviewAllowance(profile: profile, entries: entries, asOf: date, calendar: calendar)
+        return reviews(profile: profile, entries: entries, scope: scope, extra: extra, budget: budget, asOf: date, calendar: calendar)
+            + newCards(profile: profile, entries: entries, scope: scope, extra: extra, asOf: date, calendar: calendar)
+    }
+
+    /// The new words today still has room for, in the order they start: the
+    /// tail of `build`, on its own.
+    ///
+    /// A sitting asks for it again when a new word turns out to be known, to
+    /// find the word that takes its place without working out the reviews too.
+    static func newCards(
+        profile: LanguageProfile,
+        entries: [Entry],
+        scope: DeckScope? = nil,
+        extra: DailyExtra? = nil,
+        asOf date: Date,
+        calendar: Calendar = .current
+    ) -> [QueuedCard] {
+        let extra = todays(extra, for: profile, asOf: date, calendar: calendar)
+        let allowance = newAllowance(profile: profile, entries: entries, scope: scope, extra: extra, asOf: date, calendar: calendar)
+        guard allowance > 0 else { return [] }
 
         var fresh: [(card: QueuedCard, added: Date, draw: UInt64)] = []
         let day = dayNumber(of: date, calendar: calendar)
@@ -68,8 +89,6 @@ nonisolated enum StudyQueue {
             }
         }
 
-        let allowance = newAllowance(profile: profile, entries: entries, scope: scope, extra: extra, asOf: date, calendar: calendar)
-
         let ordered: [QueuedCard]
         switch profile.newWordOrder {
         case .added:
@@ -77,10 +96,7 @@ nonisolated enum StudyQueue {
         case .random:
             ordered = fresh.sorted { $0.draw < $1.draw }.map(\.card)
         }
-
-        let budget = reviewAllowance(profile: profile, entries: entries, asOf: date, calendar: calendar)
-        return reviews(profile: profile, entries: entries, scope: scope, extra: extra, budget: budget, asOf: date, calendar: calendar)
-            + ordered.prefix(allowance)
+        return Array(ordered.prefix(allowance))
     }
 
     /// A card's place in a random order of new words, for one day.
@@ -286,10 +302,15 @@ nonisolated enum StudyQueue {
         guard limit > 0 else { return 0 }
 
         // One pass, without copying the words into a list of their own first.
+        // A word the learner already knew was not learned today, and with the
+        // language set to replace such words it leaves its place to another.
         let today = CalendarDay(containing: date, calendar: calendar)
+        let skipsKnown = profile.replacesKnownWords
         var introduced = 0
         for entry in entries where belongs(entry, to: profile, scope: scope) {
-            introduced += entry.cards.count { $0.scheduling.wasIntroduced(on: today) }
+            introduced += entry.cards.count {
+                $0.scheduling.wasIntroduced(on: today) && !(skipsKnown && $0.scheduling.wasDeclaredKnown(on: today))
+            }
         }
 
         return max(0, limit - introduced)

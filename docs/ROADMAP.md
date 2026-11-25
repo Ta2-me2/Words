@@ -1400,6 +1400,9 @@
 
 **Проверка:** вручную.
 
+**Правки:**
+- 25.11.2026 — знакомые слова не тратят лимит новых (F40, DECISIONS п. 183): «Replace words I know» в окне языка, по умолчанию включено; `SchedulingState.declaredKnownAt`, `LanguageProfile.replacesKnownWords`, формат библиотеки 7; `StudyQueue.newCards`, `StudySession.replaceKnownWord`, `LanguageEditor`; проверки — `Tests/KnownWordChecks.swift`. Ручная проверка ждёт пользователя.
+
 ### Этап 26. Выпуск 2.0
 *Спека: §8.6.*
 

@@ -142,7 +142,7 @@ func checkWeekdayLimits() {
     let old = try? JSONDecoder.words.decode(
         Library.self, from: Data(#"{"formatVersion": 5, "profiles": []}"#.utf8)
     )
-    check("a library of format 5 reads and is stamped 6", old?.formatVersion == 6 && Library.currentFormatVersion == 6)
+    check("a library of format 5 reads and is stamped current", old?.formatVersion == Library.currentFormatVersion && Library.currentFormatVersion >= 6)
 }
 
 // MARK: - New words and decks

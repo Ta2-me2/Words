@@ -89,6 +89,15 @@ nonisolated struct LanguageProfile: Identifiable, Codable, Hashable, Sendable {
     /// The order this language's new words are started in.
     var newWordOrder: NewWordOrder
 
+    /// Whether a new word answered "I know this word" leaves its place in the
+    /// day's allowance to another one.
+    ///
+    /// On by default: a pack of a thousand words is mostly words the learner
+    /// has, and twenty new words a day that turn out to be three is not what
+    /// the limit was set for. The known word is still marked known and set
+    /// aside for a month — it simply is not counted as learned today.
+    var replacesKnownWords: Bool
+
     /// Which way round this language's cards are asked. Chosen beside the
     /// button that starts a sitting and remembered, because it is a way of
     /// studying rather than a setting looked up once.
@@ -113,6 +122,7 @@ nonisolated struct LanguageProfile: Identifiable, Codable, Hashable, Sendable {
         speaksExampleOnReveal: Bool = false,
         listPrompt: String? = nil,
         newWordOrder: NewWordOrder = .added,
+        replacesKnownWords: Bool = true,
         studyDirection: StudyDirection = .wordToMeaning,
         createdAt: Date = .now
     ) {
@@ -132,6 +142,7 @@ nonisolated struct LanguageProfile: Identifiable, Codable, Hashable, Sendable {
         self.speaksExampleOnReveal = speaksExampleOnReveal
         self.listPrompt = listPrompt
         self.newWordOrder = newWordOrder
+        self.replacesKnownWords = replacesKnownWords
         self.studyDirection = studyDirection
         self.createdAt = createdAt
     }
@@ -159,6 +170,7 @@ nonisolated struct LanguageProfile: Identifiable, Codable, Hashable, Sendable {
         speaksExampleOnReveal = try container.decodeIfPresent(Bool.self, forKey: .speaksExampleOnReveal) ?? false
         listPrompt = try container.decodeIfPresent(String.self, forKey: .listPrompt)
         newWordOrder = container.decodeKnown(NewWordOrder.self, forKey: .newWordOrder) ?? .added
+        replacesKnownWords = try container.decodeIfPresent(Bool.self, forKey: .replacesKnownWords) ?? true
         studyDirection = container.decodeKnown(StudyDirection.self, forKey: .studyDirection) ?? .wordToMeaning
         createdAt = try container.decodeIfPresent(Date.self, forKey: .createdAt) ?? .now
     }

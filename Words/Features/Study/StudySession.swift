@@ -210,6 +210,7 @@ final class StudySession {
 
         switch mode {
         case .scheduled:
+            let wasNew = currentState?.stage == .new
             let state = store.answer(card, grade: grade, at: date, seconds: seconds)
             remaining.removeFirst()
 
@@ -223,6 +224,8 @@ final class StudySession {
             } else {
                 finished.insert(card.cardID)
             }
+
+            if wasNew, state?.declaredKnownAt == date { replaceKnownWord(at: date) }
 
         case .practiceToday, .chosen:
             store.practise(card, grade: grade, at: date, seconds: seconds)
@@ -251,6 +254,25 @@ final class StudySession {
         isRevealed = false
         shownAt = date
         persist(at: date)
+    }
+
+    /// A new word the learner already knew leaves its place in today's
+    /// allowance to the next one, when the language is set that way: the
+    /// sitting takes that word on at its end, and the count grows by one.
+    ///
+    /// The setting is read from the library rather than from the copy the
+    /// sitting began with, so switching it off takes effect at once.
+    private func replaceKnownWord(at date: Date) {
+        guard store.library.profile(id: profile.id)?.replacesKnownWords ?? false else { return }
+
+        var taken = finished
+        for card in remaining { taken.insert(card.cardID) }
+        guard let next = store.library.newQueue(for: profile.id, deckID: deck?.id, asOf: date, calendar: calendar)
+            .first(where: { !taken.contains($0.cardID) })
+        else { return }
+
+        remaining.append(next)
+        plannedCount += 1
     }
 
     /// Written down after every answer rather than when the window closes: a

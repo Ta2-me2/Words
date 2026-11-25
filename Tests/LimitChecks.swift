@@ -136,6 +136,10 @@ func checkDailyLimits() {
     var keen: Library
     var eager: LanguageProfile
     (keen, eager) = library(limit: nil, due: 0, ahead: 6, newWords: 30, newLimit: 5)
+    // Easy finishes the day's cards here in one answer each; a known word
+    // would otherwise bring in the next one (KnownWordChecks).
+    eager.replacesKnownWords = false
+    keen.upsert(eager)
     check("\"I want more\" waits while today's cards are still there",
           !keen.canStudyMore(for: eager.id, asOf: today))
     for card in keen.queue(for: eager.id, asOf: today) { answer(card, .easy, in: &keen) }

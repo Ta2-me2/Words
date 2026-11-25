@@ -872,6 +872,15 @@ A profile also has `weekdayNewLimit` and `weekendNewLimit` (both optional, libra
 format 6); `LanguageProfile.newLimit(on:)` picks the limit of a day, and the queue
 and tomorrow's plan use it. A deck's own limit still wins.
 
+**A word already known does not spend the day (library format 7).** Easy as a
+card's very first answer — "I know this word" — sets `SchedulingState.declaredKnownAt`
+along with the month-long interval. With `LanguageProfile.replacesKnownWords` on
+(the default), `StudyQueue.newAllowance` leaves such cards out of the words started
+today, and a scheduled `StudySession` asks `Library.newQueue` (`StudyQueue.newCards`,
+the new-word tail of `build`) for the next word not already in the sitting and adds
+it at the end. A pack of mostly familiar words then still yields the day's number of
+words actually learned. The field is written only on cards that have it.
+
 ### Anki
 
 Anki decks have no fixed shape: each author decides what the fields are and how

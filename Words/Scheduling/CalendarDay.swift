@@ -41,6 +41,12 @@ nonisolated extension SchedulingState {
         return day.contains(firstReviewedAt)
     }
 
+    /// Whether the learner said on this day that they already knew the word.
+    func wasDeclaredKnown(on day: CalendarDay) -> Bool {
+        guard let declaredKnownAt else { return false }
+        return day.contains(declaredKnownAt)
+    }
+
     /// `wasAnswered(on:calendar:)` for a day already worked out.
     func wasAnswered(on day: CalendarDay) -> Bool {
         guard let lastReviewedAt else { return false }
