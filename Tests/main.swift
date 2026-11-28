@@ -231,6 +231,8 @@ checkWordyPromptGoldens()
 checkWordyPromptTemplates()
 await checkWordyPromptsReachModels()
 checkPromptStore()
+checkWordyQuestionGoldens()
+await checkWordyPromptsTwoReachModels()
 checkStringCatalog()
 checkStringCatalogOutsideViews()
 

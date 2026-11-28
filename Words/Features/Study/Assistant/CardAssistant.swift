@@ -701,7 +701,8 @@ final class CardAssistant {
 
     /// Lets the assistant look through the learner's own words.
     nonisolated static func librarySearch(in words: [WordFact], current: String) -> AITool {
-        AITool(
+        // Its texts come from the prompts (F41); these are the standard ones.
+        WordyPrompts.current.described(AITool(
             name: AssistantText.searchToolName,
             description: "Looks up words the learner already has in their library. Call it whenever the learner asks what words they have or know. Pass one short English keyword for the topic or the word, such as water, food or house.", // not UI: a tool description for the model
             parameters: [.init(name: "keyword", description: "One short English keyword, such as water")], // not UI: a tool description for the model
@@ -713,6 +714,6 @@ final class CardAssistant {
                     return embedding.distance(between: word, and: keyword) < 0.9
                 }
             }
-        )
+        ))
     }
 }

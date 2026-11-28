@@ -814,7 +814,16 @@ prompt changed from an older one is marked (`outdated`). Setting a prompt to its
 standard text removes it; with nothing changed there is no file. A file it cannot
 read is renamed `Prompts-unreadable-<date>.json`; keys of a newer version are kept
 and written back. `BridgeHost` owns the store, so it is read with a window or
-without one. A List's "AI Prompt…" (`ListPrompt.standard`, `LanguageProfile.listPrompt`)
+without one. Tools are prompts too (group `tools`): a tool's description, then one
+line per parameter beginning with its name; `WordyPrompts.described` gives an
+`AITool` those texts and keeps its names, `isRequired` and `choices` from
+`WordyTools.all`, so a change cannot break the schema (a parameter without a line is
+described by nothing and reported). So is what goes beside a question (group
+`question`): the card or dictation phrase on screen, whether it is turned over, the
+answer to keep back (`keepsAnswerHidden`), library facts, the question, the reply
+language, the summary and the Apply / Not now / Undo notes. A line that is there only
+on a condition carries a placeholder whose value is empty, or `nil` to drop it
+(`{when_picture}`). A List's "AI Prompt…" (`ListPrompt.standard`, `LanguageProfile.listPrompt`)
 is for another AI's chat and stays apart.
 
 ### Wordy's actions

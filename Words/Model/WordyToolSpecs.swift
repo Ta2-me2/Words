@@ -25,18 +25,6 @@ nonisolated extension WordyTools {
         all.first { $0.name == name }
     }
 
-    /// A tool's parameters with the languages of the chat named where the
-    /// description speaks of "the language they learn" and "their own".
-    static func parameters(of spec: WordyToolSpec, learning: String, meanings: String) -> [AITool.Parameter] {
-        spec.parameters.map { parameter in
-            guard spec.name == addWords, parameter.name == "words" else { return parameter }
-            return AITool.Parameter(
-                name: parameter.name,
-                description: "The words to add when the learner names them, one per line, as `word = meaning`: the \(learning) word, then its meaning in \(meanings). Optionally `word = meaning = example sentence in \(learning) = its translation in \(meanings)`. At most 100 lines. Leave out when you give a topic.", // not UI: English for the model
-                isRequired: parameter.isRequired, choices: parameter.choices)
-        }
-    }
-
     /// Everything Wordy can be asked to do (F29). There is no tool to delete a
     /// word or a deck or to touch the schedule or the history, and there never
     /// will be one: that is what the instructions below tell the model, and

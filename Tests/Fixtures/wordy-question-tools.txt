@@ -1,0 +1,234 @@
+=== tool German-Russian add_words ===
+name: add_words
+description: Adds new words to the learner's language, in a deck if one is named. Give either the words themselves, or a topic for a deck the app writes. Words the learner already has stay as they are; only a missing example is added to them.
+- words required=false choices=[]
+  The words to add when the learner names them, one per line, as `word = meaning`: the German word, then its meaning in Russian. Optionally `word = meaning = example sentence in German = its translation in Russian`. At most 100 lines. Leave out when you give a topic.
+- topic required=false choices=[]
+  Instead of words: what a new deck is about, such as airport or cooking, when the learner asks for a deck or some words on a topic without naming them. The app writes the words.
+- count required=false choices=[]
+  With a topic: how many words, a whole number from 5 to 30. Default 20.
+- deck required=false choices=[]
+  The deck to put the new words in, by the name the learner gave it. It is created if there is none of that name. Leave out for no deck.
+schema: {"properties":{"count":{"description":"With a topic: how many words, a whole number from 5 to 30. Default 20.","type":"string"},"deck":{"description":"The deck to put the new words in, by the name the learner gave it. It is created if there is none of that name. Leave out for no deck.","type":"string"},"topic":{"description":"Instead of words: what a new deck is about, such as airport or cooking, when the learner asks for a deck or some words on a topic without naming them. The app writes the words.","type":"string"},"words":{"description":"The words to add when the learner names them, one per line, as `word = meaning`: the German word, then its meaning in Russian. Optionally `word = meaning = example sentence in German = its translation in Russian`. At most 100 lines. Leave out when you give a topic.","type":"string"}},"required":[],"type":"object"}
+=== tool German-Russian edit_word ===
+name: edit_word
+description: Changes one field of one word the learner already has: fixes a typo, sets the gender, the pronunciation, the example, its translation or the note.
+- word required=true choices=[]
+  The word to change, spelled exactly as the learner wrote it, typo included.
+- field required=true choices=["spelling", "gender", "transcription", "example", "exampleTranslation", "note"]
+  Which field to change.
+- value required=true choices=[]
+  The new text of the field. For gender: m, f, n or c.
+schema: {"properties":{"field":{"description":"Which field to change.","enum":["spelling","gender","transcription","example","exampleTranslation","note"],"type":"string"},"value":{"description":"The new text of the field. For gender: m, f, n or c.","type":"string"},"word":{"description":"The word to change, spelled exactly as the learner wrote it, typo included.","type":"string"}},"required":["word","field","value"],"type":"object"}
+=== tool German-Russian change_study_settings ===
+name: change_study_settings
+description: Changes how much the learner studies: new words a day (on all days, weekdays or weekends), reviews a day, the direction of the cards, the share of words to remember. Give only what the learner asked to change.
+- newPerDay required=false choices=[]
+  New words a day, a whole number.
+- days required=false choices=["all", "weekdays", "weekends"]
+  Which days newPerDay applies to. Default all.
+- reviewsPerDay required=false choices=[]
+  Reviews a day, a whole number, or none for no limit.
+- direction required=false choices=["wordToMeaning", "meaningToWord", "mixed"]
+  Which way round the cards are asked: wordToMeaning (the word is shown), meaningToWord (the meaning is shown) or mixed.
+- retention required=false choices=[]
+  The share of words to still remember when they come back, in percent, from 80 to 97.
+schema: {"properties":{"days":{"description":"Which days newPerDay applies to. Default all.","enum":["all","weekdays","weekends"],"type":"string"},"direction":{"description":"Which way round the cards are asked: wordToMeaning (the word is shown), meaningToWord (the meaning is shown) or mixed.","enum":["wordToMeaning","meaningToWord","mixed"],"type":"string"},"newPerDay":{"description":"New words a day, a whole number.","type":"string"},"retention":{"description":"The share of words to still remember when they come back, in percent, from 80 to 97.","type":"string"},"reviewsPerDay":{"description":"Reviews a day, a whole number, or none for no limit.","type":"string"}},"required":[],"type":"object"}
+=== tool German-Russian fill_missing ===
+name: fill_missing
+description: Finds the words that have no value in a field, so that values can be written for them. Changes nothing itself.
+- field required=true choices=["example", "transcription", "gender"]
+  Which field is missing.
+- deck required=false choices=[]
+  Only the words of this deck. Leave out for all words.
+schema: {"properties":{"deck":{"description":"Only the words of this deck. Leave out for all words.","type":"string"},"field":{"description":"Which field is missing.","enum":["example","transcription","gender"],"type":"string"}},"required":["field"],"type":"object"}
+=== tool German-Russian start_session ===
+name: start_session
+description: Starts a review, practice or game with a chosen set of the learner's words.
+- kind required=true choices=["review", "practice", "game"]
+  What to start.
+- filter required=true choices=["due", "difficult", "new", "deck"]
+  Which words: due (waiting today), difficult (forgotten most), new (not yet seen) or deck (all words of the deck).
+- deck required=false choices=[]
+  The deck, by its name; required when filter is deck. With another filter it narrows the words to that deck. Leave out for all words.
+schema: {"properties":{"deck":{"description":"The deck, by its name; required when filter is deck. With another filter it narrows the words to that deck. Leave out for all words.","type":"string"},"filter":{"description":"Which words: due (waiting today), difficult (forgotten most), new (not yet seen) or deck (all words of the deck).","enum":["due","difficult","new","deck"],"type":"string"},"kind":{"description":"What to start.","enum":["review","practice","game"],"type":"string"}},"required":["kind","filter"],"type":"object"}
+=== tool German-Russian get_statistics ===
+name: get_statistics
+description: Answers a question about the learner's own statistics with facts from their history.
+- question required=true choices=["mostForgotten", "studyTime", "progress", "dueToday"]
+  What to answer: mostForgotten (words forgotten most lately), studyTime (time and days studied this week), progress (how many words are learned, accuracy) or dueToday (what is waiting today).
+schema: {"properties":{"question":{"description":"What to answer: mostForgotten (words forgotten most lately), studyTime (time and days studied this week), progress (how many words are learned, accuracy) or dueToday (what is waiting today).","enum":["mostForgotten","studyTime","progress","dueToday"],"type":"string"}},"required":["question"],"type":"object"}
+=== tool Japanese-English add_words ===
+name: add_words
+description: Adds new words to the learner's language, in a deck if one is named. Give either the words themselves, or a topic for a deck the app writes. Words the learner already has stay as they are; only a missing example is added to them.
+- words required=false choices=[]
+  The words to add when the learner names them, one per line, as `word = meaning`: the Japanese word, then its meaning in English. Optionally `word = meaning = example sentence in Japanese = its translation in English`. At most 100 lines. Leave out when you give a topic.
+- topic required=false choices=[]
+  Instead of words: what a new deck is about, such as airport or cooking, when the learner asks for a deck or some words on a topic without naming them. The app writes the words.
+- count required=false choices=[]
+  With a topic: how many words, a whole number from 5 to 30. Default 20.
+- deck required=false choices=[]
+  The deck to put the new words in, by the name the learner gave it. It is created if there is none of that name. Leave out for no deck.
+schema: {"properties":{"count":{"description":"With a topic: how many words, a whole number from 5 to 30. Default 20.","type":"string"},"deck":{"description":"The deck to put the new words in, by the name the learner gave it. It is created if there is none of that name. Leave out for no deck.","type":"string"},"topic":{"description":"Instead of words: what a new deck is about, such as airport or cooking, when the learner asks for a deck or some words on a topic without naming them. The app writes the words.","type":"string"},"words":{"description":"The words to add when the learner names them, one per line, as `word = meaning`: the Japanese word, then its meaning in English. Optionally `word = meaning = example sentence in Japanese = its translation in English`. At most 100 lines. Leave out when you give a topic.","type":"string"}},"required":[],"type":"object"}
+=== tool Japanese-English edit_word ===
+name: edit_word
+description: Changes one field of one word the learner already has: fixes a typo, sets the gender, the pronunciation, the example, its translation or the note.
+- word required=true choices=[]
+  The word to change, spelled exactly as the learner wrote it, typo included.
+- field required=true choices=["spelling", "gender", "transcription", "example", "exampleTranslation", "note"]
+  Which field to change.
+- value required=true choices=[]
+  The new text of the field. For gender: m, f, n or c.
+schema: {"properties":{"field":{"description":"Which field to change.","enum":["spelling","gender","transcription","example","exampleTranslation","note"],"type":"string"},"value":{"description":"The new text of the field. For gender: m, f, n or c.","type":"string"},"word":{"description":"The word to change, spelled exactly as the learner wrote it, typo included.","type":"string"}},"required":["word","field","value"],"type":"object"}
+=== tool Japanese-English change_study_settings ===
+name: change_study_settings
+description: Changes how much the learner studies: new words a day (on all days, weekdays or weekends), reviews a day, the direction of the cards, the share of words to remember. Give only what the learner asked to change.
+- newPerDay required=false choices=[]
+  New words a day, a whole number.
+- days required=false choices=["all", "weekdays", "weekends"]
+  Which days newPerDay applies to. Default all.
+- reviewsPerDay required=false choices=[]
+  Reviews a day, a whole number, or none for no limit.
+- direction required=false choices=["wordToMeaning", "meaningToWord", "mixed"]
+  Which way round the cards are asked: wordToMeaning (the word is shown), meaningToWord (the meaning is shown) or mixed.
+- retention required=false choices=[]
+  The share of words to still remember when they come back, in percent, from 80 to 97.
+schema: {"properties":{"days":{"description":"Which days newPerDay applies to. Default all.","enum":["all","weekdays","weekends"],"type":"string"},"direction":{"description":"Which way round the cards are asked: wordToMeaning (the word is shown), meaningToWord (the meaning is shown) or mixed.","enum":["wordToMeaning","meaningToWord","mixed"],"type":"string"},"newPerDay":{"description":"New words a day, a whole number.","type":"string"},"retention":{"description":"The share of words to still remember when they come back, in percent, from 80 to 97.","type":"string"},"reviewsPerDay":{"description":"Reviews a day, a whole number, or none for no limit.","type":"string"}},"required":[],"type":"object"}
+=== tool Japanese-English fill_missing ===
+name: fill_missing
+description: Finds the words that have no value in a field, so that values can be written for them. Changes nothing itself.
+- field required=true choices=["example", "transcription", "gender"]
+  Which field is missing.
+- deck required=false choices=[]
+  Only the words of this deck. Leave out for all words.
+schema: {"properties":{"deck":{"description":"Only the words of this deck. Leave out for all words.","type":"string"},"field":{"description":"Which field is missing.","enum":["example","transcription","gender"],"type":"string"}},"required":["field"],"type":"object"}
+=== tool Japanese-English start_session ===
+name: start_session
+description: Starts a review, practice or game with a chosen set of the learner's words.
+- kind required=true choices=["review", "practice", "game"]
+  What to start.
+- filter required=true choices=["due", "difficult", "new", "deck"]
+  Which words: due (waiting today), difficult (forgotten most), new (not yet seen) or deck (all words of the deck).
+- deck required=false choices=[]
+  The deck, by its name; required when filter is deck. With another filter it narrows the words to that deck. Leave out for all words.
+schema: {"properties":{"deck":{"description":"The deck, by its name; required when filter is deck. With another filter it narrows the words to that deck. Leave out for all words.","type":"string"},"filter":{"description":"Which words: due (waiting today), difficult (forgotten most), new (not yet seen) or deck (all words of the deck).","enum":["due","difficult","new","deck"],"type":"string"},"kind":{"description":"What to start.","enum":["review","practice","game"],"type":"string"}},"required":["kind","filter"],"type":"object"}
+=== tool Japanese-English get_statistics ===
+name: get_statistics
+description: Answers a question about the learner's own statistics with facts from their history.
+- question required=true choices=["mostForgotten", "studyTime", "progress", "dueToday"]
+  What to answer: mostForgotten (words forgotten most lately), studyTime (time and days studied this week), progress (how many words are learned, accuracy) or dueToday (what is waiting today).
+schema: {"properties":{"question":{"description":"What to answer: mostForgotten (words forgotten most lately), studyTime (time and days studied this week), progress (how many words are learned, accuracy) or dueToday (what is waiting today).","enum":["mostForgotten","studyTime","progress","dueToday"],"type":"string"}},"required":["question"],"type":"object"}
+=== library search tool ===
+name: findWordsInLibrary
+description: Looks up words the learner already has in their library. Call it whenever the learner asks what words they have or know. Pass one short English keyword for the topic or the word, such as water, food or house.
+- keyword required=true choices=[]
+  One short English keyword, such as water
+schema: {"properties":{"keyword":{"description":"One short English keyword, such as water","type":"string"}},"required":["keyword"],"type":"object"}
+=== card full hidden ===
+The card on screen:
+- Word: der Hund
+- Meaning: собака
+- Example: Der Hund schläft.
+- Example translation: Собака спит.
+- Note: pl. Hunde
+- Deck: Tiere
+- Progress: in review; forgotten 2 times; the learner keeps getting it wrong
+- The card has a picture, attached.
+The learner has not turned the card over yet and is trying to recall the meaning.
+=== reveal full hidden ===
+The learner has not turned the card over yet and is trying to recall the meaning.
+=== withheld full hidden ===
+Your reply must not contain the meaning (“собака”) or a translation of it in any language, unless the learner asks for the meaning outright. Hints are fine.
+=== card full revealed ===
+The card on screen:
+- Word: der Hund
+- Meaning: собака
+- Example: Der Hund schläft.
+- Example translation: Собака спит.
+- Note: pl. Hunde
+- Deck: Tiere
+- Progress: in review; forgotten 2 times; the learner keeps getting it wrong
+- The card has a picture, attached.
+The learner has turned the card over and can see the meaning.
+=== reveal full revealed ===
+The learner has turned the card over and can see the meaning.
+=== withheld full revealed ===
+<none>
+=== card bare ===
+The card on screen:
+- Word: der Hund
+- Meaning: собака
+- Progress: a new word, never answered before
+The learner has not turned the card over yet and is trying to recall the meaning.
+=== reveal bare ===
+The learner has not turned the card over yet and is trying to recall the meaning.
+=== withheld bare ===
+Your reply must not contain the meaning (“собака”) or a translation of it in any language, unless the learner asks for the meaning outright. Hints are fine.
+=== card meaning shown ===
+The card on screen:
+- Word: der Hund
+- Meaning: собака
+- Progress: being learned; forgotten 1 time
+- This card shows the meaning and asks for the word.
+The learner has not turned the card over yet and is trying to recall the word.
+=== reveal meaning shown ===
+The learner has not turned the card over yet and is trying to recall the word.
+=== withheld meaning shown ===
+Your reply must not contain the word (“der Hund”) or a translation of it in any language, unless the learner asks for the word outright. Hints are fine.
+=== card meaning shown revealed ===
+The card on screen:
+- Word: der Hund
+- Meaning: собака
+- Progress: forgotten recently and being learned again; forgotten 1 time
+- This card shows the meaning and asks for the word.
+The learner has turned the card over and can see the word.
+=== reveal meaning shown revealed ===
+The learner has turned the card over and can see the word.
+=== withheld meaning shown revealed ===
+<none>
+=== card gender in words ===
+The card on screen:
+- Word: кот (masculine)
+- Meaning: собака
+- Progress: a new word, never answered before
+The learner has not turned the card over yet and is trying to recall the meaning.
+=== reveal gender in words ===
+The learner has not turned the card over yet and is trying to recall the meaning.
+=== withheld gender in words ===
+Your reply must not contain the meaning (“собака”) or a translation of it in any language, unless the learner asks for the meaning outright. Hints are fine.
+=== card dictation hidden ===
+The dictation on screen: a phrase is read aloud and the learner types it back.
+- Phrase: Ich gehe nach Hause.
+- Translation: Я иду домой.
+The learner is still listening and typing the phrase.
+=== reveal dictation hidden ===
+The learner is still listening and typing the phrase.
+=== withheld dictation hidden ===
+Your reply must not contain the phrase (“Ich gehe nach Hause.”), or any word of it, or a translation of it, unless the learner asks for it outright. Hints about sounds, length and grammar are fine.
+=== card dictation revealed, no translation ===
+The dictation on screen: a phrase is read aloud and the learner types it back.
+- Phrase: Ich gehe nach Hause.
+The phrase has been typed and marked, or shown; the learner can see it now.
+=== reveal dictation revealed, no translation ===
+The phrase has been typed and marked, or shown; the learner can see it now.
+=== withheld dictation revealed, no translation ===
+<none>
+=== library facts ===
+Fact: the learner HAS the word das Wasser (вода) in their library; it is known well. If they ask whether they have or know it, begin your reply with this fact.
+Fact: the learner HAS the word laufen (бегать) in their library; it is being learned. If they ask whether they have or know it, begin your reply with this fact.
+=== question ===
+The learner asks: Was heißt das?
+=== reply language ===
+You MUST respond in Russian.
+=== summary ===
+Earlier in this conversation (summarised):
+They asked about cases.
+They like short answers.
+=== left out ===
+(7 earlier messages are left out.)
+=== applied ===
+(The learner pressed Apply: your proposed changes are in the library now.)
+=== dismissed ===
+(The learner chose Not now: nothing was changed.)
+=== undone ===
+(The learner pressed Undo: your changes were taken back.)

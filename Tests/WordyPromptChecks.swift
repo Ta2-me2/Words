@@ -289,3 +289,214 @@ func checkPromptStore() {
           !exists() && aside.map { FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) } == true
             && broken.prompts == .standard && WordyPrompts.current == .standard)
 }
+
+// MARK: - 25f2: the tools and what goes with a question
+
+/// The tools as a model is told about them, and every piece the app adds to
+/// a question, on a spread of cards — in a fixed order.
+func questionAndToolMatrix() -> [(String, String)] {
+    var out: [(String, String)] = []
+    let source = WordyToolSource(
+        profileID: UUID(), library: { Library() }, now: { Date(timeIntervalSince1970: 0) },
+        apply: { _ in .failure(.nothingToDo) }, undo: { _ in WordyUndoResult() })
+    func describe(_ tool: AITool) -> String {
+        var lines = ["name: \(tool.name)", "description: \(tool.description)"]
+        for parameter in tool.parameters {
+            lines.append("- \(parameter.name) required=\(parameter.isRequired) choices=\(parameter.choices ?? [])")
+            lines.append("  \(parameter.description)")
+        }
+        let schema = APIFormat.schema(tool.parameters)
+        let json = (try? JSONSerialization.data(withJSONObject: schema, options: [.sortedKeys, .withoutEscapingSlashes]))
+            .map { String(decoding: $0, as: UTF8.self) } ?? "?"
+        lines.append("schema: \(json)")
+        return lines.joined(separator: "\n")
+    }
+    for (label, languages) in [("German-Russian", ("German", "Russian")), ("Japanese-English", ("Japanese", "English"))] {
+        for tool in WordyToolbox.tools(source, languages: languages, started: { _ in }, proposed: { _ in nil }) {
+            out.append(("tool \(label) \(tool.name)", describe(tool)))
+        }
+    }
+    out.append(("library search tool", describe(CardAssistant.librarySearch(in: [], current: ""))))
+
+    let base = CardBrief(
+        word: "der Hund", gender: nil, meaning: "собака", example: "Der Hund schläft.", exampleTranslation: "Собака спит.",
+        note: "pl. Hunde", deck: "Tiere", stage: .review, lapses: 2, isStruggling: true, shows: .word,
+        isRevealed: false, hasPicture: true)
+    var cards: [(String, CardBrief)] = [("full hidden", base)]
+    var revealed = base
+    revealed.isRevealed = true
+    cards.append(("full revealed", revealed))
+    var bare = base
+    bare.example = ""; bare.exampleTranslation = ""; bare.note = ""; bare.deck = nil
+    bare.stage = .new; bare.lapses = 0; bare.isStruggling = false; bare.hasPicture = false
+    cards.append(("bare", bare))
+    var reverse = bare
+    reverse.shows = .meaning
+    reverse.stage = .learning
+    reverse.lapses = 1
+    cards.append(("meaning shown", reverse))
+    var reverseOpen = reverse
+    reverseOpen.isRevealed = true
+    reverseOpen.stage = .relearning
+    cards.append(("meaning shown revealed", reverseOpen))
+    var gendered = bare
+    gendered.word = "кот"
+    gendered.gender = "masculine"
+    cards.append(("gender in words", gendered))
+    let dictation = CardBrief(
+        word: "Ich gehe nach Hause.", gender: nil, meaning: "Я иду домой.", example: "", exampleTranslation: "",
+        note: "", deck: nil, stage: .new, lapses: 0, isStruggling: false, shows: .word,
+        isRevealed: false, hasPicture: false, isDictation: true)
+    cards.append(("dictation hidden", dictation))
+    var dictationOpen = dictation
+    dictationOpen.isRevealed = true
+    dictationOpen.meaning = ""
+    cards.append(("dictation revealed, no translation", dictationOpen))
+    for (label, card) in cards {
+        out.append(("card \(label)", AssistantText.card(card)))
+        out.append(("reveal \(label)", AssistantText.revealState(card)))
+        out.append(("withheld \(label)", AssistantText.withheld(card) ?? "<none>"))
+    }
+
+    let facts = [
+        WordFact(term: "Wasser", word: "das Wasser", meaning: "вода", stage: .review, intervalDays: 40),
+        WordFact(term: "laufen", word: "laufen", meaning: "бегать", stage: .learning, intervalDays: 1),
+    ]
+    out.append(("library facts", AssistantText.libraryFacts(facts) ?? "<none>"))
+    out.append(("question", AssistantText.question("Was heißt das?")))
+    out.append(("reply language", AssistantText.replyLanguage("Russian")))
+    out.append(("summary", AssistantText.summary("They asked about cases.\nThey like short answers.")))
+    out.append(("left out", AssistantText.leftOut(7)))
+    out.append(("applied", WordyToolbox.appliedNote))
+    out.append(("dismissed", WordyToolbox.dismissedNote))
+    out.append(("undone", WordyToolbox.undoneNote))
+    return out
+}
+
+func questionAndToolGoldenText() -> String {
+    questionAndToolMatrix().map { "=== \($0.0) ===\n\($0.1)\n" }.joined()
+}
+
+let questionGoldenPath = "Fixtures/wordy-question-tools.txt"
+
+func checkWordyQuestionGoldens() {
+    section("Wordy prompts 25f2: tools and questions unchanged, as the app always sent them")
+
+    let text = questionAndToolGoldenText()
+    if ProcessInfo.processInfo.environment["WORDS_WRITE_PROMPT_GOLDENS"] != nil {
+        try? text.write(toFile: questionGoldenPath, atomically: true, encoding: .utf8)
+        print("  wrote \(questionGoldenPath)")
+    }
+    guard let golden = try? String(contentsOfFile: questionGoldenPath, encoding: .utf8) else {
+        check("the goldens are there", false)
+        return
+    }
+    let mine = text.components(separatedBy: "\n=== ")
+    let theirs = golden.components(separatedBy: "\n=== ")
+    check("as many cases as the goldens (\(theirs.count))", mine.count == theirs.count)
+    var differing: [String] = []
+    for (a, b) in zip(mine, theirs) where a != b {
+        differing.append(String(b.prefix { $0 != "\n" }))
+    }
+    check("every tool and piece byte for byte as before" + (differing.isEmpty ? "" : ": " + differing.prefix(5).joined(separator: "; ")),
+          differing.isEmpty)
+}
+
+func checkWordyPromptsTwoReachModels() async {
+    section("Wordy prompts 25f2: a changed tool or question piece reaches the model")
+
+    let source = WordyToolSource(
+        profileID: UUID(), library: { Library() }, now: { Date(timeIntervalSince1970: 0) },
+        apply: { _ in .failure(.nothingToDo) }, undo: { _ in WordyUndoResult() })
+    func tools(_ prompts: WordyPrompts = .current) -> [AITool] {
+        WordyToolbox.tools(source, languages: ("German", "Russian"), started: { _ in }, proposed: { _ in nil }, prompts: prompts)
+    }
+
+    // The standard texts of the catalogue are the ones WordyTools.all keeps
+    // for its own checks (the words of add_words name the languages there).
+    let standard = tools(.standard)
+    check("each standard tool text is the one WordyTools.all has",
+          WordyTools.all.allSatisfy { spec in
+              guard let tool = standard.first(where: { $0.name == spec.name }) else { return false }
+              return tool.description == spec.description && zip(tool.parameters, spec.parameters).allSatisfy {
+                  $0.name == $1.name && $0.isRequired == $1.isRequired && $0.choices == $1.choices
+                      && ($0.description == $1.description || ($0.name == "words" && spec.name == "add_words"))
+              } && tool.parameters.count == spec.parameters.count
+          })
+    check("every tool has a prompt", WordyTools.all.allSatisfy { PromptKey.tool(named: $0.name) != nil }
+          && PromptKey.tool(named: AssistantText.searchToolName) == .toolFindWords)
+
+    var changed = WordyPrompts()
+    changed.overrides[.toolStartSession] = """
+        Starts something. Only when asked.
+        kind: KIND TEXT
+        filter: FILTER TEXT
+        on two lines
+        """
+    changed.overrides[.toolAddWords] = PromptKey.toolAddWords.standard.replacingOccurrences(of: "Adds new words", with: "MARK adds words")
+    let mine = tools(changed)
+    let start = mine.first { $0.name == "start_session" }!
+    check("a changed tool description reaches the tool", start.description == "Starts something. Only when asked.")
+    check("a parameter's lines, the following ones too",
+          start.parameters.map(\.description) == ["KIND TEXT", "FILTER TEXT\non two lines", ""])
+    check("names, what is required and the lists of values stay the app's",
+          start.parameters.map(\.name) == ["kind", "filter", "deck"]
+            && start.parameters.map(\.isRequired) == [true, true, false]
+            && start.parameters[1].choices == ["due", "difficult", "new", "deck"])
+    check("a parameter left out is reported",
+          WordyPrompts.report(changed.overrides[.toolStartSession]!, for: .toolStartSession).missingFormat == ["deck: "])
+    let add = mine.first { $0.name == "add_words" }!
+    check("the placeholders of a tool are filled",
+          add.description.hasPrefix("MARK adds words") && add.parameters[0].description.contains("the German word, then its meaning in Russian")
+            && add.parameters[2].description.contains("from \(TopicDeck.minimumCount) to \(TopicDeck.maximumCount)"))
+    let schema = APIFormat.schema(start.parameters)
+    let properties = schema["properties"] as? [String: [String: Any]] ?? [:]
+    check("and they reach the API's schema", properties["filter"]?["description"] as? String == "FILTER TEXT\non two lines"
+          && (schema["required"] as? [String]) == ["kind", "filter"])
+
+    // Registered, then through a chat on a card.
+    var marked = WordyPrompts()
+    for key in PromptKey.allCases where key.group == .question || key.group == .tools {
+        marked.overrides[key] = "MARK-\(key.rawValue) " + key.standard
+    }
+    WordyPrompts.register(marked)
+    check("the library search tool is described from the prompts",
+          CardAssistant.librarySearch(in: [], current: "").description.hasPrefix("MARK-toolFindWords "))
+    check("the notes after Apply, Not now and Undo",
+          WordyToolbox.appliedNote.hasPrefix("MARK-appliedNote ") && WordyToolbox.dismissedNote.hasPrefix("MARK-dismissedNote ")
+            && WordyToolbox.undoneNote.hasPrefix("MARK-undoneNote "))
+    check("the summary and what is left out",
+          AssistantText.summary("x").hasPrefix("MARK-earlierSummary ") && AssistantText.leftOut(3).hasPrefix("MARK-leftOut "))
+
+    let card = CardBrief(
+        word: "der Hund", gender: nil, meaning: "собака", example: "", exampleTranslation: "", note: "", deck: nil,
+        stage: .new, lapses: 0, isStruggling: false, shows: .word, isRevealed: false, hasPicture: false)
+    let learner = LearnerBrief(learning: "German", meanings: "Russian", words: 2, knownWell: 0, streakDays: 0, isPractice: false)
+    let engine = FakeAIEngine("q", capabilities: [])
+    let chat = CardAssistant(
+        entryID: nil, learner: learner, card: card, picture: nil,
+        library: [WordFact(term: "Katze", word: "die Katze", meaning: "кошка", stage: .review, intervalDays: 30)],
+        engine: engine)
+    chat.ask("Kenne ich Katze schon?")
+    await waitUntil { !chat.isResponding }
+    let sent = engine.prompts.first?.text ?? ""
+    check("a question is sent with the changed card, state, secret, facts, question and language",
+          ["cardOnScreen", "cardHidden", "withheldCard", "libraryFact", "question", "replyLanguage"].allSatisfy {
+              sent.contains("MARK-\($0) ")
+          })
+    check("the secret is still named", sent.contains("(“собака”)"))
+    check("the guards of a face-down card are marked", PromptKey.allCases.filter(\.keepsAnswerHidden) == [.withheldCard, .withheldDictation])
+
+    var emptied = WordyPrompts()
+    emptied.overrides[.withheldCard] = ""
+    check("an emptied secret says nothing", AssistantText.withheld(card, prompts: emptied) == nil)
+    var noPicture = WordyPrompts()
+    noPicture.overrides[.cardOnScreen] = "Card: {word}\n{when_picture}Has a picture."
+    check("a condition placeholder keeps or drops its line",
+          AssistantText.card(card, prompts: noPicture) == "Card: der Hund"
+            && AssistantText.card({ var c = card; c.hasPicture = true; return c }(), prompts: noPicture) == "Card: der Hund\nHas a picture.")
+
+    WordyPrompts.register(.standard)
+    check("back to the standard set, the goldens hold",
+          questionAndToolGoldenText() == ((try? String(contentsOfFile: questionGoldenPath, encoding: .utf8)) ?? ""))
+}

@@ -108,7 +108,12 @@ func checkWordyJunkWords() {
     }
     check("a word of the library gets no example that is its own translation",
           propose("Tisch = стол = На столе чай = На столе чай") == .failure(.nothingToDo))
-    let named = WordyTools.parameters(of: WordyTools.spec(named: "add_words")!, learning: "German", meanings: "Russian")
+    let addWords = WordyToolbox.tools(
+        WordyToolSource(profileID: pid, library: { Library() }, now: { Date() },
+                        apply: { _ in .failure(.nothingToDo) }, undo: { _ in WordyUndoResult() }),
+        languages: ("German", "Russian"), started: { _ in }, proposed: { _ in nil }
+    ).first { $0.name == "add_words" }
+    let named = addWords?.parameters ?? []
     check("the chat's languages are named in add_words",
           named.first { $0.name == "words" }?.description.contains("meaning in Russian") == true
             && named.first { $0.name == "words" }?.isRequired == false && named.count == 4)

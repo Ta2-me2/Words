@@ -101,13 +101,13 @@ nonisolated enum WordyToolbox {
         languages: (learning: String, meanings: String)? = nil,
         memory: WordyCallMemory? = nil,
         started: @escaping @MainActor @Sendable (WordyStart) -> Void,
-        proposed: @escaping @MainActor @Sendable (WordyProposal) -> WordyRefusal?
+        proposed: @escaping @MainActor @Sendable (WordyProposal) -> WordyRefusal?,
+        prompts: WordyPrompts = .current
     ) -> [AITool] {
         let memory = memory ?? WordyCallMemory()
         return offered.compactMap { name -> AITool? in
             guard let spec = WordyTools.spec(named: name) else { return nil }
-            let parameters = languages.map { WordyTools.parameters(of: spec, learning: $0.learning, meanings: $0.meanings) } ?? spec.parameters
-            return AITool(name: spec.name, description: spec.description, parameters: parameters) { arguments in
+            let tool = AITool(name: spec.name, description: spec.description, parameters: spec.parameters) { arguments in
                 let call = WordyToolCall(name: spec.name, arguments: arguments)
                 // The same call again: small models looped on fill_missing
                 // until the answer ran out (stage 25d2).
@@ -122,6 +122,15 @@ nonisolated enum WordyToolbox {
                 await memory.remember(call, answer: text)
                 return text
             }
+            // The texts the model reads come from the prompts (F41), with the
+            // languages of the chat named. Without them — only in the checks —
+            // the tool is described as `WordyTools.all` has it.
+            guard let languages else { return tool }
+            return prompts.described(tool, [
+                "learning": languages.learning, "meanings": languages.meanings,
+                "min_count": "\(TopicDeck.minimumCount)", "max_count": "\(TopicDeck.maximumCount)",
+                "default_count": "\(TopicDeck.defaultCount)",
+            ])
         }
     }
 
@@ -222,9 +231,9 @@ nonisolated enum WordyToolbox {
     }
 
     /// What the model hears with the next question.
-    static let appliedNote = "(The learner pressed Apply: your proposed changes are in the library now.)" // not UI: English for the model
-    static let dismissedNote = "(The learner chose Not now: nothing was changed.)" // not UI: English for the model
-    static let undoneNote = "(The learner pressed Undo: your changes were taken back.)" // not UI: English for the model
+    static var appliedNote: String { WordyPrompts.current.render(.appliedNote) }
+    static var dismissedNote: String { WordyPrompts.current.render(.dismissedNote) }
+    static var undoneNote: String { WordyPrompts.current.render(.undoneNote) }
 
     // MARK: - What the model is told
 

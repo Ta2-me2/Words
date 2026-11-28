@@ -18,11 +18,19 @@ nonisolated enum PromptKey: String, CaseIterable, Codable, Sendable {
     case memoryFacts, memoryHistory, memoryExtraction
     case wordList, sentence, cardFill
     case dictationPhrases, dictationMeaning, dictationExplain, dictationSummary
+    // The tools, one prompt each: the tool's description, then a line per
+    // parameter beginning with its name (stage 25f2).
+    case toolAddWords, toolEditWord, toolChangeStudySettings, toolFillMissing, toolStartSession, toolGetStatistics
+    case toolFindWords
+    // What the app puts beside a question in a chat.
+    case cardOnScreen, dictationOnScreen, cardRevealed, cardHidden, dictationRevealed, dictationHidden
+    case withheldCard, withheldDictation, libraryFact, question, replyLanguage, earlierSummary, leftOut
+    case appliedNote, dismissedNote, undoneNote
 }
 
 /// Where a prompt is used, for the list a learner picks from.
 nonisolated enum PromptGroup: String, CaseIterable, Sendable {
-    case chat, memory, writing, dictation
+    case chat, memory, writing, dictation, tools, question
 }
 
 /// A value the app puts into a template.
@@ -159,6 +167,46 @@ nonisolated struct WordyPrompts: Equatable, Sendable {
         registered.withLock { $0 = prompts }
     }
 
+    // MARK: - Tools
+
+    /// A tool's description and its parameters' as the model is told them:
+    /// the rendered prompt up to the first line that names a parameter
+    /// ("deck: …"), then each parameter's line, lines after it included.
+    /// A parameter with no line is described by nothing; its name, whether it
+    /// is required and its values stay the app's.
+    func tool(_ key: PromptKey, _ values: [String: String?] = [:]) -> (description: String, parameters: [String: String]) {
+        let names = key.toolParameterNames
+        var description: [String] = []
+        var parameters: [String: [String]] = [:]
+        var current: String?
+        for line in render(key, values).split(separator: "\n", omittingEmptySubsequences: false) {
+            if let name = names.first(where: { line.hasPrefix("\($0): ") }), parameters[name] == nil {
+                current = name
+                parameters[name] = [String(line.dropFirst(name.count + 2))]
+            } else if let current {
+                parameters[current]?.append(String(line))
+            } else {
+                description.append(String(line))
+            }
+        }
+        return (description.joined(separator: "\n"), parameters.mapValues { $0.joined(separator: "\n") })
+    }
+
+    /// The tool with its texts from this set of prompts.
+    func described(_ tool: AITool, _ values: [String: String?] = [:]) -> AITool {
+        guard let key = PromptKey.tool(named: tool.name) else { return tool }
+        let texts = self.tool(key, values)
+        return AITool(
+            name: tool.name,
+            description: texts.description,
+            parameters: tool.parameters.map { parameter in
+                AITool.Parameter(
+                    name: parameter.name, description: texts.parameters[parameter.name] ?? "",
+                    isRequired: parameter.isRequired, choices: parameter.choices)
+            },
+            call: tool.call)
+    }
+
     // MARK: - Fingerprints
 
     /// A stable fingerprint of a text (FNV-1a, 64 bits), kept with a change
@@ -188,15 +236,23 @@ nonisolated extension PromptKey {
             .writing
         case .dictationPhrases, .dictationMeaning, .dictationExplain, .dictationSummary:
             .dictation
+        case .toolAddWords, .toolEditWord, .toolChangeStudySettings, .toolFillMissing, .toolStartSession,
+             .toolGetStatistics, .toolFindWords:
+            .tools
+        case .cardOnScreen, .dictationOnScreen, .cardRevealed, .cardHidden, .dictationRevealed, .dictationHidden,
+             .withheldCard, .withheldDictation, .libraryFact, .question, .replyLanguage, .earlierSummary, .leftOut,
+             .appliedNote, .dismissedNote, .undoneNote:
+            .question
         }
     }
 
     /// Whether what the model answers is read by the app, so that a change
     /// to the format of the answer can break it.
-    var answerIsRead: Bool { !answerFormat.isEmpty }
+    var answerIsRead: Bool { group != .tools && !answerFormat.isEmpty }
 
-    /// The parts of the template that tell the model the shape of an answer
-    /// the app reads. A change that drops one is reported, not refused.
+    /// The parts of the template the app relies on: the shape of an answer
+    /// it reads, or the line of each parameter of a tool. A change that
+    /// drops one is reported, not refused.
     var answerFormat: [String] {
         switch self {
         case .memoryExtraction:
@@ -210,8 +266,37 @@ nonisolated extension PromptKey {
         case .dictationPhrases:
             ["Every line is one sentence, then a semicolon, then its translation into {meanings}."]
         default:
-            []
+            // A tool's parameters are found by the lines that name them.
+            toolParameterNames.map { "\($0): " }
         }
+    }
+
+    /// The prompts that keep the answer of a face-down card out of a reply:
+    /// changed, a hint can give the answer away.
+    var keepsAnswerHidden: Bool { self == .withheldCard || self == .withheldDictation }
+
+    /// The tool a prompt describes, by the name the model calls it by.
+    var toolName: String? {
+        switch self {
+        case .toolAddWords: WordyTools.addWords
+        case .toolEditWord: WordyTools.editWord
+        case .toolChangeStudySettings: WordyTools.changeStudySettings
+        case .toolFillMissing: WordyTools.fillMissing
+        case .toolStartSession: WordyTools.startSession
+        case .toolGetStatistics: WordyTools.getStatistics
+        case .toolFindWords: AssistantText.searchToolName
+        default: nil
+        }
+    }
+
+    static func tool(named name: String) -> PromptKey? {
+        allCases.first { $0.toolName == name }
+    }
+
+    /// The parameters of the tool, in order: fixed, as the app reads them.
+    var toolParameterNames: [String] {
+        if self == .toolFindWords { return ["keyword"] }
+        return toolName.flatMap { WordyTools.spec(named: $0) }?.parameters.map(\.name) ?? []
     }
 
     var placeholders: [PromptPlaceholder] {
@@ -268,6 +353,59 @@ nonisolated extension PromptKey {
             return [learning, meanings]
         case .dictationMeaning, .dictationSummary:
             return [meanings]
+        case .toolAddWords:
+            return [
+                learning, meanings,
+                PromptPlaceholder("min_count", "The fewest words of a deck on a topic."),
+                PromptPlaceholder("max_count", "The most words of a deck on a topic."),
+                PromptPlaceholder("default_count", "How many words a deck on a topic has when no number is given."),
+            ]
+        case .toolEditWord, .toolChangeStudySettings, .toolFillMissing, .toolStartSession, .toolGetStatistics, .toolFindWords:
+            return []
+        case .cardOnScreen:
+            return [
+                PromptPlaceholder("word", "The word as the learner reads it, with its article, and its gender in words where the language shows none."),
+                PromptPlaceholder("meaning", "The meaning on the card."),
+                PromptPlaceholder("example", "The example sentence; the line is left out when there is none."),
+                PromptPlaceholder("example_translation", "The example's translation; the line is left out when there is none."),
+                PromptPlaceholder("note", "The note; the line is left out when there is none."),
+                PromptPlaceholder("deck", "The card's deck; the line is left out when it has none."),
+                PromptPlaceholder("progress", "Where the word stands: new, being learned, in review, how often forgotten."),
+                PromptPlaceholder("when_meaning_shown", "Empty; the line is left out unless the card shows the meaning and asks for the word."),
+                PromptPlaceholder("when_picture", "Empty; the line is left out unless the model is sent the card's picture."),
+                PromptPlaceholder("reveal_state", "The prompt “Card turned over” or “Card face down”."),
+            ]
+        case .dictationOnScreen:
+            return [
+                PromptPlaceholder("phrase", "The phrase read aloud."),
+                PromptPlaceholder("translation", "Its translation; the line is left out when there is none."),
+                PromptPlaceholder("reveal_state", "The prompt “Phrase marked” or “Phrase still being typed”."),
+            ]
+        case .cardRevealed, .cardHidden:
+            return [PromptPlaceholder("answer_kind", "word or meaning: what the card asks for.")]
+        case .dictationRevealed, .dictationHidden, .appliedNote, .dismissedNote, .undoneNote:
+            return []
+        case .withheldCard:
+            return [
+                PromptPlaceholder("answer_kind", "word or meaning: what the card asks for."),
+                PromptPlaceholder("answer", "The answer itself, which the reply must not give away."),
+            ]
+        case .withheldDictation:
+            return [PromptPlaceholder("phrase", "The phrase, which the reply must not give away.")]
+        case .libraryFact:
+            return [
+                PromptPlaceholder("word", "A word of the learner's library named in the question, with its article."),
+                PromptPlaceholder("meaning", "Its meaning."),
+                PromptPlaceholder("status", "not started, being learned, in review or known well."),
+            ]
+        case .question:
+            return [PromptPlaceholder("question", "What the learner typed.")]
+        case .replyLanguage:
+            return [PromptPlaceholder("language", "The language the question is written in, in English.")]
+        case .earlierSummary:
+            return [PromptPlaceholder("summary", "The summary of the earlier part of a long chat.")]
+        case .leftOut:
+            return [PromptPlaceholder("count", "How many earlier messages are not sent.")]
         }
     }
 
@@ -403,6 +541,105 @@ nonisolated extension PromptKey {
             "You are Wordy, the tutor inside Words, a vocabulary app. A learner of {learning} heard a phrase and typed it back with mistakes. Explain, in {meanings} and in at most three short sentences, what went wrong in the words listed: what to listen for or what the spelling rule is. Use only the words given. No emoji, no questions."
         case .dictationSummary:
             "You are Wordy, the friendly tutor inside Words, a vocabulary app. A learner has just finished a dictation sitting. Say how it went in one or two short sentences, in {meanings}. Use only the numbers you are given. Do not repeat the list of numbers, do not invent words or phrases, no emoji, no questions."
+        case .toolAddWords:
+            """
+            Adds new words to the learner's language, in a deck if one is named. Give either the words themselves, or a topic for a deck the app writes. Words the learner already has stay as they are; only a missing example is added to them.
+            words: The words to add when the learner names them, one per line, as `word = meaning`: the {learning} word, then its meaning in {meanings}. Optionally `word = meaning = example sentence in {learning} = its translation in {meanings}`. At most 100 lines. Leave out when you give a topic.
+            topic: Instead of words: what a new deck is about, such as airport or cooking, when the learner asks for a deck or some words on a topic without naming them. The app writes the words.
+            count: With a topic: how many words, a whole number from {min_count} to {max_count}. Default {default_count}.
+            deck: The deck to put the new words in, by the name the learner gave it. It is created if there is none of that name. Leave out for no deck.
+            """
+        case .toolEditWord:
+            """
+            Changes one field of one word the learner already has: fixes a typo, sets the gender, the pronunciation, the example, its translation or the note.
+            word: The word to change, spelled exactly as the learner wrote it, typo included.
+            field: Which field to change.
+            value: The new text of the field. For gender: m, f, n or c.
+            """
+        case .toolChangeStudySettings:
+            """
+            Changes how much the learner studies: new words a day (on all days, weekdays or weekends), reviews a day, the direction of the cards, the share of words to remember. Give only what the learner asked to change.
+            newPerDay: New words a day, a whole number.
+            days: Which days newPerDay applies to. Default all.
+            reviewsPerDay: Reviews a day, a whole number, or none for no limit.
+            direction: Which way round the cards are asked: wordToMeaning (the word is shown), meaningToWord (the meaning is shown) or mixed.
+            retention: The share of words to still remember when they come back, in percent, from 80 to 97.
+            """
+        case .toolFillMissing:
+            """
+            Finds the words that have no value in a field, so that values can be written for them. Changes nothing itself.
+            field: Which field is missing.
+            deck: Only the words of this deck. Leave out for all words.
+            """
+        case .toolStartSession:
+            """
+            Starts a review, practice or game with a chosen set of the learner's words.
+            kind: What to start.
+            filter: Which words: due (waiting today), difficult (forgotten most), new (not yet seen) or deck (all words of the deck).
+            deck: The deck, by its name; required when filter is deck. With another filter it narrows the words to that deck. Leave out for all words.
+            """
+        case .toolGetStatistics:
+            """
+            Answers a question about the learner's own statistics with facts from their history.
+            question: What to answer: mostForgotten (words forgotten most lately), studyTime (time and days studied this week), progress (how many words are learned, accuracy) or dueToday (what is waiting today).
+            """
+        case .toolFindWords:
+            """
+            Looks up words the learner already has in their library. Call it whenever the learner asks what words they have or know. Pass one short English keyword for the topic or the word, such as water, food or house.
+            keyword: One short English keyword, such as water
+            """
+        case .cardOnScreen:
+            """
+            The card on screen:
+            - Word: {word}
+            - Meaning: {meaning}
+            - Example: {example}
+            - Example translation: {example_translation}
+            - Note: {note}
+            - Deck: {deck}
+            - Progress: {progress}
+            {when_meaning_shown}- This card shows the meaning and asks for the word.
+            {when_picture}- The card has a picture, attached.
+            {reveal_state}
+            """
+        case .dictationOnScreen:
+            """
+            The dictation on screen: a phrase is read aloud and the learner types it back.
+            - Phrase: {phrase}
+            - Translation: {translation}
+            {reveal_state}
+            """
+        case .cardRevealed:
+            "The learner has turned the card over and can see the {answer_kind}."
+        case .cardHidden:
+            "The learner has not turned the card over yet and is trying to recall the {answer_kind}."
+        case .dictationRevealed:
+            "The phrase has been typed and marked, or shown; the learner can see it now."
+        case .dictationHidden:
+            "The learner is still listening and typing the phrase."
+        case .withheldCard:
+            "Your reply must not contain the {answer_kind} (“{answer}”) or a translation of it in any language, unless the learner asks for the {answer_kind} outright. Hints are fine."
+        case .withheldDictation:
+            "Your reply must not contain the phrase (“{phrase}”), or any word of it, or a translation of it, unless the learner asks for it outright. Hints about sounds, length and grammar are fine."
+        case .libraryFact:
+            "Fact: the learner HAS the word {word} ({meaning}) in their library; it is {status}. If they ask whether they have or know it, begin your reply with this fact."
+        case .question:
+            "The learner asks: {question}"
+        case .replyLanguage:
+            "You MUST respond in {language}."
+        case .earlierSummary:
+            """
+            Earlier in this conversation (summarised):
+            {summary}
+            """
+        case .leftOut:
+            "({count} earlier messages are left out.)"
+        case .appliedNote:
+            "(The learner pressed Apply: your proposed changes are in the library now.)"
+        case .dismissedNote:
+            "(The learner chose Not now: nothing was changed.)"
+        case .undoneNote:
+            "(The learner pressed Undo: your changes were taken back.)"
         }
     }
 

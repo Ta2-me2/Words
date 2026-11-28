@@ -90,47 +90,43 @@ nonisolated enum AssistantText {
     /// come from a deck somebody else wrote, and the instructions are the one
     /// place only the app writes to.
     static func card(_ card: CardBrief) -> String {
-        if card.isDictation { return dictationCard(card) }
-        var lines = ["The card on screen:"]
-        lines.append("- Word: \(card.word)" + (card.gender.map { " (\($0))" } ?? ""))
-        lines.append("- Meaning: \(card.meaning)")
-        if !card.example.isEmpty { lines.append("- Example: \(card.example)") }
-        if !card.exampleTranslation.isEmpty { lines.append("- Example translation: \(card.exampleTranslation)") }
-        if !card.note.isEmpty { lines.append("- Note: \(card.note)") }
-        if let deck = card.deck { lines.append("- Deck: \(deck)") }
-        lines.append("- Progress: \(progress(card))")
-        if card.shows == .meaning {
-            lines.append("- This card shows the meaning and asks for the word.")
-        }
-        if card.hasPicture {
-            lines.append("- The card has a picture, attached.")
-        }
-        lines.append(revealState(card))
-        return lines.joined(separator: "\n")
+        self.card(card, prompts: .current)
+    }
+
+    static func card(_ card: CardBrief, prompts: WordyPrompts) -> String {
+        if card.isDictation { return dictationCard(card, prompts: prompts) }
+        func optional(_ text: String) -> String? { text.isEmpty ? nil : text }
+        return prompts.render(.cardOnScreen, [
+            "word": card.word + (card.gender.map { " (\($0))" } ?? ""),
+            "meaning": card.meaning,
+            "example": optional(card.example),
+            "example_translation": optional(card.exampleTranslation),
+            "note": optional(card.note),
+            "deck": card.deck,
+            "progress": progress(card),
+            "when_meaning_shown": card.shows == .meaning ? "" : nil,
+            "when_picture": card.hasPicture ? "" : nil,
+            "reveal_state": revealState(card, prompts: prompts),
+        ])
     }
 
     /// A phrase of the dictation, given with the first question. The phrase is
     /// the secret until it has been marked: see `withheld`.
-    private static func dictationCard(_ card: CardBrief) -> String {
-        var lines = ["The dictation on screen: a phrase is read aloud and the learner types it back."]
-        lines.append("- Phrase: \(card.word)")
-        if !card.meaning.isEmpty { lines.append("- Translation: \(card.meaning)") }
-        lines.append(revealState(card))
-        return lines.joined(separator: "\n")
+    private static func dictationCard(_ card: CardBrief, prompts: WordyPrompts) -> String {
+        prompts.render(.dictationOnScreen, [
+            "phrase": card.word,
+            "translation": card.meaning.isEmpty ? nil : card.meaning,
+            "reveal_state": revealState(card, prompts: prompts),
+        ])
     }
 
     /// Said again when the card is turned over part-way through a conversation.
-    static func revealState(_ card: CardBrief) -> String {
+    static func revealState(_ card: CardBrief, prompts: WordyPrompts = .current) -> String {
         if card.isDictation {
-            return card.isRevealed
-                ? "The phrase has been typed and marked, or shown; the learner can see it now."
-                : "The learner is still listening and typing the phrase."
+            return prompts.render(card.isRevealed ? .dictationRevealed : .dictationHidden)
         }
         let answer = card.shows == .meaning ? "word" : "meaning"
-        if card.isRevealed {
-            return "The learner has turned the card over and can see the \(answer)."
-        }
-        return "The learner has not turned the card over yet and is trying to recall the \(answer)."
+        return prompts.render(card.isRevealed ? .cardRevealed : .cardHidden, ["answer_kind": answer])
     }
 
     /// The answer the reply must keep to itself while the card is face down,
@@ -140,13 +136,13 @@ nonisolated enum AssistantText {
     /// question, is the rule a small model forgets first: asked for a hint, it
     /// opened with the meaning. Named — the words themselves, in quotation
     /// marks — and repeated next to the question, it holds.
-    static func withheld(_ card: CardBrief) -> String? {
+    static func withheld(_ card: CardBrief, prompts: WordyPrompts = .current) -> String? {
         guard !card.isRevealed else { return nil }
         if card.isDictation {
-            return "Your reply must not contain the phrase (“\(card.word)”), or any word of it, or a translation of it, unless the learner asks for it outright. Hints about sounds, length and grammar are fine."
+            return prompts.part(.withheldDictation, ["phrase": card.word])
         }
         let (name, text) = card.shows == .meaning ? ("word", card.word) : ("meaning", card.meaning)
-        return "Your reply must not contain the \(name) (“\(text)”) or a translation of it in any language, unless the learner asks for the \(name) outright. Hints are fine."
+        return prompts.part(.withheldCard, ["answer_kind": name, "answer": text])
     }
 
     // MARK: - Compacting a long conversation
@@ -164,16 +160,16 @@ nonisolated enum AssistantText {
         return text
     }
 
-    static func summary(_ text: String) -> String {
-        "Earlier in this conversation (summarised):\n" + text
+    static func summary(_ text: String, prompts: WordyPrompts = .current) -> String {
+        prompts.render(.earlierSummary, ["summary": text])
     }
 
-    static func leftOut(_ count: Int) -> String {
-        "(\(count) earlier messages are left out.)"
+    static func leftOut(_ count: Int, prompts: WordyPrompts = .current) -> String {
+        prompts.render(.leftOut, ["count": "\(count)"])
     }
 
-    static func question(_ text: String) -> String {
-        "The learner asks: \(text)"
+    static func question(_ text: String, prompts: WordyPrompts = .current) -> String {
+        prompts.render(.question, ["question": text])
     }
 
     /// The learner's own words that a question names, looked up by the app
@@ -196,17 +192,17 @@ nonisolated enum AssistantText {
     /// Given as facts to begin with, not as a list to consult: listed plainly,
     /// the model still answered "do I know Wasser?" with "no" — reading "I"
     /// as itself — and then said the word was in the library.
-    static func libraryFacts(_ words: [WordFact]) -> String? {
+    static func libraryFacts(_ words: [WordFact], prompts: WordyPrompts = .current) -> String? {
         guard !words.isEmpty else { return nil }
         return words.map {
-            "Fact: the learner HAS the word \($0.word) (\($0.meaning)) in their library; it is \(status(of: $0)). If they ask whether they have or know it, begin your reply with this fact."
+            prompts.render(.libraryFact, ["word": $0.word, "meaning": $0.meaning, "status": status(of: $0)])
         }.joined(separator: "\n")
     }
 
     /// Asked for by name: told only to answer in the learner's language, the
     /// model answered a Russian question in English.
-    static func replyLanguage(_ language: String) -> String {
-        "You MUST respond in \(language)."
+    static func replyLanguage(_ language: String, prompts: WordyPrompts = .current) -> String {
+        prompts.render(.replyLanguage, ["language": language])
     }
 
     /// Questions worth one click, for the card as it stands.
