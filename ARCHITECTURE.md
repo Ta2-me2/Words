@@ -36,7 +36,10 @@ other language behind it. The five sections are:
   table and narrows the sitting; selecting a deck with subdecks takes them in
   too.
 - **Statistics** — the long view: vocabulary by stage, reviews a day, the next
-  fortnight's forecast, and how the answers went.
+  fortnight's forecast, and how the answers went. Each block explains itself
+  behind an ⓘ beside its title (`InfoButton`, the texts in `StatisticsInfo`)
+  rather than in small print; every list of shares — the waits, the answers —
+  is drawn by one row, `StatisticsRow`.
 - **Games** — a shelf of games played with the language's own words: WordFall
   and Dictation, each a cover with its own figures, a deck menu and Play. A
   game is played in the window's main area beside the sidebar, and grows with
@@ -719,7 +722,15 @@ than `Chat.currentFormat`. `ChatStore` writes one file after another through
 `AtomicFile` (the same temporary-file-and-swap the library uses), waits for them
 at quit, and reads every file it can: one it cannot read is named in
 `Shelf.unreadable` and left untouched. Whether a chat's word still exists is
-worked out on reading (`Chat.cardStatus(in:)`), never stored.
+worked out on reading (`Chat.cardStatus(in:)`), never stored. A chat put away
+into Archive carries `archivedAt` (optional; absent reads as current) and keeps
+its place by date. The Chats section shows the current chats or Archive; a
+click picks one chat and opens it, ⌘- and ⇧-click pick several, and Select in
+a chat's menu starts picking where every plain click adds or removes one and
+nothing opens; Esc ends it (`ChatPicking`, in `Model`, so the rules are checked
+without a window). The picked chats are archived, brought back or deleted
+together. Archiving closes the open chat first, so it
+cannot write itself back without the field.
 
 `CardAssistant` writes its conversation when a question is asked and again when
 the answer ends; starting over closes the file and the next question opens
@@ -1093,8 +1104,8 @@ model.
   Ukrainian. Given a library search tool (an `AITool`), it did not call it for Russian
   questions and invented the library's contents — so the tool is given only
   to an engine in the cloud that can call tools, words a question names are looked up by the app and
-  stated as facts, and the app itself shows "In your library: …" under the
-  question, whatever the answer says.
+  stated as facts in the prompt. (The app's own "In your library: …" line under
+  the question is gone: the learner found it noisy.)
 - **Where it sits.** The chat is a window of its own beside the sitting's
   sheet (`WordyChatWindow`: a borderless, clear child window of the sheet, so
   it moves with it), never inside it. Opening it, Wordy leaves the card's
@@ -1112,7 +1123,7 @@ model.
 - **Hiding Wordy.** Right click → Hide Wordy shrinks it into a chat button in
   the sheet's header (a matched geometry effect within the sheet); that
   button's menu asks about the card or brings Wordy back. The choice is
-  `AppSettings.showsWordyInSittings`, also a toggle in Settings → AI Companion.
+  `AppSettings.showsWordyInSittings`, also a toggle in Settings → Wordy.
 - **Keys.** While the chat's window has the keyboard, the sheet's shortcuts
   (Space, 1–4, P, ⇧P, Esc) do not reach the card (`StudyKeys.active`). Esc
   anywhere in the chat hands the keyboard back to the sheet and leaves the
@@ -1525,9 +1536,7 @@ catalog is there so a translation is a new column, not a change to the code.
   and outside the catalog. Where the same words are both shown and sent, the
   screen gets the catalog's and the model gets the English.
 - Logic does not compare displayed strings: `DueText` works out *when* first
-  and only then says it, and the Answers chart in Statistics is plotted by the
-  grade's raw value, so hovering finds the bar by `ReviewGrade`, not by its
-  title; the activity calendar groups weeks under a month by the month itself,
+  and only then says it; the activity calendar groups weeks under a month by the month itself,
   not by its abbreviated name.
 
 `xcodebuild -exportLocalizations -project Words.xcodeproj -scheme Words
@@ -1735,6 +1744,15 @@ time of writing in milliseconds, thirteen digits, then a uuid. `Bridge/main.swif
 `Scripts/install-bridge.sh` builds it into `Words.app/Contents/MacOS/`, signs the
 app again ad hoc and writes the browser's permission file. The contract is
 `docs/BRIDGE.md` in the Words EX repository.
+
+Settings → General shows Words EX (its logo and an Install button that waits
+for `BrowserConnection.storeURL`) and the browsers on this Mac. A browser is
+found by its app (`NSWorkspace.urlForApplication(withBundleIdentifier:)`), not by
+its data folder: other tools create empty `NativeMessagingHosts` folders for
+browsers that were never installed. `BrowserConnection.known` lists the Chromium
+browsers, each connected or disconnected on its own row;
+`BrowserConnection.unsupported` (Safari, Firefox and a few more) are shown greyed
+as not supported yet.
 
 The app empties `Inbox/` itself (`LibraryStore.watchInbox`, `PackageInbox`).
 Once the library has been read — never while it failed to load, or the empty

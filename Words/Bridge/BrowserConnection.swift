@@ -20,9 +20,12 @@ nonisolated enum BrowserConnection {
 
     struct Browser: Identifiable, Hashable, Sendable {
         var name: String
-        /// The browser's own data folder, relative to Application Support. If
-        /// it is not there the browser is not installed (or never run).
+        /// The browser's own data folder, relative to Application Support.
+        /// Not a sign the browser is installed: other tools make these folders
+        /// for browsers that never were; the app is looked for by `bundleID`.
         var dataFolder: String
+        /// The app, to find it wherever it is installed and show its icon.
+        var bundleID: String
 
         var id: String { name }
 
@@ -34,19 +37,41 @@ nonisolated enum BrowserConnection {
         func permissionFile(in support: URL) -> URL {
             hostsFolder(in: support).appending(path: BrowserConnection.filename)
         }
-
-        func isInstalled(in support: URL) -> Bool {
-            var isFolder: ObjCBool = false
-            return FileManager.default.fileExists(
-                atPath: support.appending(path: dataFolder).path, isDirectory: &isFolder) && isFolder.boolValue
-        }
     }
 
-    /// Both paths were confirmed on the author's Mac.
+    /// Chromium browsers, which start a native messaging host the way Chrome
+    /// does, each from its own folder. Chrome and Dia were confirmed on the
+    /// author's Mac; the others follow each browser's documented folder
+    /// (DECISIONS п. 188).
     static let known: [Browser] = [
-        Browser(name: "Chrome", dataFolder: "Google/Chrome"), // not UI: browser names and folders
-        Browser(name: "Dia", dataFolder: "Dia/User Data"), // not UI: browser names and folders
+        Browser(name: "Chrome", dataFolder: "Google/Chrome", bundleID: "com.google.Chrome"), // not UI: browser names and folders
+        Browser(name: "Dia", dataFolder: "Dia/User Data", bundleID: "company.thebrowser.dia"), // not UI: browser names and folders
+        Browser(name: "Arc", dataFolder: "Arc/User Data", bundleID: "company.thebrowser.Browser"), // not UI: browser names and folders
+        Browser(name: "Brave", dataFolder: "BraveSoftware/Brave-Browser", bundleID: "com.brave.Browser"), // not UI: browser names and folders
+        Browser(name: "Microsoft Edge", dataFolder: "Microsoft Edge", bundleID: "com.microsoft.edgemac"), // not UI: browser names and folders
+        Browser(name: "Vivaldi", dataFolder: "Vivaldi", bundleID: "com.vivaldi.Vivaldi"), // not UI: browser names and folders
+        Browser(name: "Chromium", dataFolder: "Chromium", bundleID: "org.chromium.Chromium"), // not UI: browser names and folders
     ]
+
+    /// Browsers Words EX cannot run in yet: shown, greyed, so that the learner
+    /// knows why theirs is not offered.
+    struct OtherBrowser: Identifiable, Hashable, Sendable {
+        var name: String
+        var bundleID: String
+        var id: String { bundleID }
+    }
+
+    static let unsupported: [OtherBrowser] = [
+        OtherBrowser(name: "Safari", bundleID: "com.apple.Safari"), // not UI: browser names
+        OtherBrowser(name: "Firefox", bundleID: "org.mozilla.firefox"), // not UI: browser names
+        OtherBrowser(name: "Opera", bundleID: "com.operasoftware.Opera"), // not UI: browser names
+        OtherBrowser(name: "Orion", bundleID: "com.kagi.kagimacOS"), // not UI: browser names
+        OtherBrowser(name: "Zen", bundleID: "app.zen-browser.zen"), // not UI: browser names
+    ]
+
+    /// Where Words EX will be installed from; nil until it is published, and
+    /// the button waits (DECISIONS п. 188).
+    static let storeURL: URL? = nil
 
     static var applicationSupport: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first

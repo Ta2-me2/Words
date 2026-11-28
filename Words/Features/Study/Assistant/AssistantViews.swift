@@ -109,6 +109,8 @@ struct AssistantPanel: View {
     @State private var saved: [UUID: AnswerTarget] = [:]
 
     @State private var draft = ""
+    /// Where the caret is in the field, so that ⇧Return breaks the line there.
+    @State private var draftSelection: TextSelection?
     @FocusState private var isTyping: Bool
     /// The conversation's own height and everything under it, measured, so the
     /// scroll view is exactly as tall as its content until it has to scroll.
@@ -331,29 +333,14 @@ struct AssistantPanel: View {
     @ViewBuilder
     private func bubble(_ message: CardAssistant.Message) -> some View {
         if message.isLearner {
-            VStack(alignment: .trailing, spacing: 4) {
-                HStack {
-                    Spacer(minLength: 40)
-                    Text(message.text)
-                        .font(.callout)
-                        .textSelection(.enabled)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 7)
-                        .background(Palette.selection.opacity(0.18), in: .rect(cornerRadius: 12, style: .continuous))
-                }
-
-                // Said by the app, from the library itself, whatever the
-                // answer below it says.
-                ForEach(message.libraryWords, id: \.self) { word in
-                    Label {
-                        Text("In your library: **\(word.word)** — \(word.meaning) · \(AssistantText.status(of: word))")
-                    } icon: {
-                        Image(systemName: "books.vertical")
-                    }
-                    .font(.caption)
-                    .foregroundStyle(Palette.secondaryText)
-                    .lineLimit(2)
-                }
+            HStack {
+                Spacer(minLength: 40)
+                Text(message.text)
+                    .font(.callout)
+                    .textSelection(.enabled)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 7)
+                    .background(Palette.selection.opacity(0.18), in: .rect(cornerRadius: 12, style: .continuous))
             }
         } else if message.text.isEmpty {
             // Wordy itself, above the glass, is the one that shows it thinking.
@@ -455,11 +442,16 @@ struct AssistantPanel: View {
 
     private var composer: some View {
         HStack(alignment: .center, spacing: 8) {
-            TextField("Ask anything", text: $draft, axis: .vertical)
+            TextField("Ask anything", text: $draft, selection: $draftSelection, axis: .vertical)
                 .textFieldStyle(.plain)
                 .font(.callout)
                 .lineLimit(1...4)
                 .focused($isTyping)
+                .onKeyPress(.return, phases: .down) { press in
+                    guard press.modifiers.contains(.shift) else { return .ignored }
+                    breakLine()
+                    return .handled
+                }
                 .onSubmit(send)
                 .onExitCommand(perform: returnKeys)
 
@@ -519,6 +511,16 @@ struct AssistantPanel: View {
         .frame(maxWidth: fullPage ? 784 : .infinity)
         .frame(maxWidth: .infinity)
         .padding(.bottom, fullPage ? 8 : 0)
+    }
+
+    /// ⇧Return: a new line in the question instead of sending it, where the
+    /// caret is (over the selection, if there is one).
+    private func breakLine() {
+        var range = draft.endIndex..<draft.endIndex
+        if case .selection(let selected) = draftSelection?.indices { range = selected }
+        let offset = draft.distance(from: draft.startIndex, to: range.lowerBound)
+        draft.replaceSubrange(range, with: "\n")
+        draftSelection = TextSelection(insertionPoint: draft.index(draft.startIndex, offsetBy: offset + 1))
     }
 
     private func send() {

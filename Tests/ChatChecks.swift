@@ -88,7 +88,7 @@ func checkChats() {
     section("A chat: from the conversation beside a card")
 
     var conversation = AssistantConversation()
-    let turn = conversation.begin("Hi", libraryWords: [])
+    let turn = conversation.begin("Hi")
     check("an answer not yet started is not a message",
           conversation.messages.compactMap { ChatMessage($0, model: "M") }.count == 1)
     conversation.write("No network.", isProblem: true, turn: turn ?? 0)
@@ -488,7 +488,7 @@ func checkChatHistory() {
     check("they are all there, as they were",
           conversation.messages.map(\.id) == [q1.id, a1.id, bad.id] && conversation.messages[2].isProblem
           && !conversation.isResponding)
-    check("and a new question can be asked", conversation.begin("q5", libraryWords: []) != nil && conversation.messages.count == 5)
+    check("and a new question can be asked", conversation.begin("q5") != nil && conversation.messages.count == 5)
 
     section("History: a transcript for Apple's and MLX's sessions")
 
@@ -771,4 +771,92 @@ func checkChatsSection() async {
     await freeStore.flush()
     let freeSaved = (await ChatStore(root: freeRoot).loadAll()).chats.first
     check("it is kept with no card", freeSaved?.card == nil && freeSaved?.origin == .free && freeSaved?.messages.count == 4)
+}
+
+// MARK: - Archive and picking several (DECISIONS п. 185)
+
+func checkChatArchive() async {
+    section("Chats: Archive")
+
+    let root = tempRoot("chats-archive")
+    defer { try? FileManager.default.removeItem(at: root) }
+    let store = ChatStore(root: root)
+
+    var chat = sampleChat(at: moment(2026, 11, 20))
+    chat.messages = [ChatMessage(role: .learner, text: "Hi")]
+    check("a new chat is among the current ones", !chat.isArchived)
+
+    chat.archivedAt = moment(2026, 11, 28)
+    store.save(chat)
+    await store.flush()
+    let read = await ChatStore(root: root).load(id: chat.id)
+    check("putting it into Archive is kept on disk", read?.archivedAt == moment(2026, 11, 28) && read?.isArchived == true)
+    check("and does not move it by date", read?.updatedAt == moment(2026, 11, 20))
+
+    let oldID = UUID()
+    try? Data("""
+    { "format": 1, "id": "\(oldID.uuidString)", "origin": "free",
+      "createdAt": "2026-11-11T10:00:00Z", "updatedAt": "2026-11-11T10:00:00Z", "messages": [] }
+    """.utf8).write(to: ChatStore.url(for: oldID, root: root))
+    let old = await ChatStore(root: root).load(id: oldID)
+    check("a chat written before Archive reads as current", old != nil && old?.isArchived == false)
+
+    check("a chat started again from an archived one is current", !(read?.restarted().isArchived ?? true))
+
+    section("Chats: picking several")
+
+    let ids = (0..<5).map { _ in UUID() }
+    var picking = ChatPicking()
+    check("nothing picked, nothing open", picking.isEmpty && picking.open == nil)
+
+    picking.click(ids[1], .plain, in: ids)
+    check("a click picks one and opens it", picking.count == 1 && picking.open == ids[1])
+
+    picking.click(ids[3], .toggle, in: ids)
+    check("⌘-click adds one; with two, none is open", picking.count == 2 && picking.open == nil)
+
+    picking.click(ids[3], .toggle, in: ids)
+    check("⌘-click again takes it away, and the one left is open", picking.open == ids[1])
+
+    picking.click(ids[4], .range, in: ids)
+    check("⇧-click picks the run from the last click, ⌘ or not", picking.count == 2 && picking.contains(ids[3]) && picking.contains(ids[4]))
+
+    picking.click(ids[0], .plain, in: ids)
+    picking.click(ids[2], .range, in: ids)
+    check("⇧-click upwards and downwards alike", picking.count == 3 && picking.contains(ids[0]) && picking.contains(ids[2]))
+
+    picking.keep(only: [ids[0], ids[4]])
+    check("chats gone from the list are no longer picked", picking.count == 1 && picking.open == ids[0])
+
+    var fresh = ChatPicking()
+    fresh.click(ids[2], .range, in: ids)
+    check("⇧-click with nothing before picks just that one", fresh.open == ids[2])
+
+    fresh.pickAll(ids)
+    check("⌘A picks every chat in the list", fresh.count == 5)
+
+    fresh.pick(nil)
+    check("and closing leaves none", fresh.isEmpty)
+
+    var selecting = ChatPicking()
+    selecting.click(ids[0], .plain, in: ids)
+    selecting.startSelecting(ids[2])
+    check("Select from the menu picks that chat alone and opens nothing",
+          selecting.count == 1 && selecting.contains(ids[2]) && selecting.open == nil && selecting.isPicking)
+    selecting.click(ids[3], .plain, in: ids)
+    selecting.click(ids[4], .plain, in: ids)
+    check("then a plain click adds a chat, as with ⌘", selecting.count == 3)
+    selecting.click(ids[3], .plain, in: ids)
+    check("and a click on a picked one takes it away", selecting.count == 2 && !selecting.contains(ids[3]))
+    selecting.click(ids[2], .plain, in: ids)
+    selecting.click(ids[4], .plain, in: ids)
+    check("with none left it is still Select", selecting.isEmpty && selecting.isSelecting && selecting.isPicking)
+    selecting.pick(nil)
+    check("Esc ends Select and picks nothing", selecting.isEmpty && !selecting.isSelecting && !selecting.isPicking)
+
+    var adding = ChatPicking()
+    adding.click(ids[0], .plain, in: ids)
+    adding.click(ids[1], .toggle, in: ids)
+    adding.startSelecting(ids[3])
+    check("Select on a chat while several are picked keeps them", adding.count == 3)
 }

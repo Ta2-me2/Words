@@ -14,23 +14,18 @@ nonisolated struct AssistantConversation: Equatable, Sendable {
         var text: String
         var isProblem = false
         let date: Date
-        /// Words of the learner's library a question names, found by the app
-        /// and shown by it: the model on the Mac, even told, still answered
-        /// "do I know Wasser?" with "no".
-        var libraryWords: [WordFact] = []
         /// The AI that answered, for a message read back from a file.
         var model: String?
 
         init(
             id: UUID = UUID(), isLearner: Bool, text: String, isProblem: Bool = false,
-            date: Date = .now, libraryWords: [WordFact] = [], model: String? = nil
+            date: Date = .now, model: String? = nil
         ) {
             self.id = id
             self.isLearner = isLearner
             self.text = text
             self.isProblem = isProblem
             self.date = date
-            self.libraryWords = libraryWords
             self.model = model
         }
     }
@@ -54,10 +49,10 @@ nonisolated struct AssistantConversation: Equatable, Sendable {
 
     /// The question and an empty answer under it; the turn they make, or nil
     /// while another is still answering.
-    mutating func begin(_ question: String, libraryWords: [WordFact]) -> Int? {
+    mutating func begin(_ question: String) -> Int? {
         guard !isResponding else { return nil }
         turn += 1
-        messages.append(Message(isLearner: true, text: question, libraryWords: libraryWords))
+        messages.append(Message(isLearner: true, text: question))
         messages.append(Message(isLearner: false, text: ""))
         isResponding = true
         return turn

@@ -222,7 +222,6 @@ struct APISettings: View {
             draft = saved
             key = store.key(for: saved) ?? ""
         }
-        isOpen = !canChoose
     }
 
     /// Writes the connection and the key down, and lets the engine read them

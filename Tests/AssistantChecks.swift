@@ -116,9 +116,9 @@ func checkAssistantConversation() {
     section("The conversation beside a card")
 
     var talk = AssistantConversation()
-    let first = talk.begin("a", libraryWords: [])
+    let first = talk.begin("a")
     check("a question opens turn 1 with its empty answer", first == 1 && talk.messages.count == 2 && talk.isResponding)
-    check("a second question waits for the first", talk.begin("b", libraryWords: []) == nil && talk.messages.count == 2)
+    check("a second question waits for the first", talk.begin("b") == nil && talk.messages.count == 2)
 
     talk.startOver()
     talk.cancel(turn: 1)
@@ -126,7 +126,7 @@ func checkAssistantConversation() {
     talk.finish(turn: 1)
     check("and finishing it changes nothing", !talk.isResponding && talk.messages.isEmpty)
 
-    let third = talk.begin("b", libraryWords: [])
+    let third = talk.begin("b")
     check("the next question is a later turn", third == 3 && talk.messages.count == 2 && talk.isResponding)
     talk.cancel(turn: 1)
     talk.write("late", turn: 1)
@@ -141,13 +141,13 @@ func checkAssistantConversation() {
     check("it is written and over", talk.messages.last?.text == "Hallo" && !talk.isResponding)
 
     var stopped = AssistantConversation()
-    let turn = stopped.begin("q", libraryWords: [])!
+    let turn = stopped.begin("q")!
     stopped.cancel(turn: turn)
     check("stopping before any answer takes only the empty answer",
           stopped.messages.count == 1 && stopped.messages[0].isLearner)
 
     var partial = AssistantConversation()
-    let part = partial.begin("q", libraryWords: [])!
+    let part = partial.begin("q")!
     partial.write("Half", turn: part)
     partial.cancel(turn: part)
     check("stopping a half answer keeps it", partial.messages.count == 2 && partial.messages[1].text == "Half")

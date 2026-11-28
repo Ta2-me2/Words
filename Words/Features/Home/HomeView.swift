@@ -26,6 +26,9 @@ struct HomeView: View {
     /// spot, so the block is already in the first frame and comes in with the
     /// rest of the page instead of after it.
     @State private var keptStart: StartBlockView.Reading?
+    /// 0…1 while the frost flies out of the flame after Freeze Today.
+    @State private var frost: CGFloat = 1
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var start: Binding<StartBlockView.Reading> {
         Binding(
@@ -219,16 +222,21 @@ struct HomeView: View {
                         Image(systemName: status.frozenToday ? "snowflake" : "flame.fill")
                             .font(.system(size: 28, weight: .semibold))
                             .foregroundStyle(flameStyle(status))
+                            .contentTransition(.symbolEffect(.replace.downUp.byLayer))
+                            .symbolEffect(.bounce, value: status.frozenToday)
                             .frame(width: 34)
+                            .overlay { FrostBurst(progress: frost) }
                             .accessibilityHidden(true)
 
                         VStack(alignment: .leading, spacing: 1) {
                             Text("\(status.length) days")
                                 .font(.title2.weight(.semibold))
                                 .monospacedDigit()
-                            Text(streakSentence(status))
-                                .font(.caption)
-                                .foregroundStyle(Palette.secondaryText)
+                            if let sentence = streakSentence(status) {
+                                Text(sentence)
+                                    .font(.caption)
+                                    .foregroundStyle(Palette.secondaryText)
+                            }
                         }
 
                         Spacer(minLength: 12)
@@ -247,9 +255,11 @@ struct HomeView: View {
                         Spacer(minLength: 0)
 
                         if status.frozenToday {
-                            Button("Unfreeze Today") { store.unfreezeStreak(at: clock.now) }
+                            Button("Unfreeze Today") {
+                                withAnimation(.smooth) { store.unfreezeStreak(at: clock.now) }
+                            }
                         } else if status.length > 0, !status.studiedToday {
-                            Button("Freeze Today") { store.freezeStreak(at: clock.now) }
+                            Button("Freeze Today", action: freezeToday)
                                 .disabled(!status.canFreezeToday)
                                 .help("Keep the streak through a day without studying. Two a week.")
                         }
@@ -260,16 +270,24 @@ struct HomeView: View {
         }
     }
 
+    /// The flame turns into a snowflake, a few flakes fly off it, and today's
+    /// circle in the week fills with ice.
+    private func freezeToday() {
+        withAnimation(.smooth) { store.freezeStreak(at: clock.now) }
+        guard !reduceMotion else { return }
+        frost = 0
+        withAnimation(.easeOut(duration: 0.8)) { frost = 1 }
+    }
+
     /// Lit once today counts, grey while it still could.
     private func flameStyle(_ status: StreakStatus) -> Color {
         if status.frozenToday { return Palette.frozen }
         return status.studiedToday ? Palette.streak : Palette.tertiaryText
     }
 
-    private func streakSentence(_ status: StreakStatus) -> LocalizedStringResource {
-        if status.studiedToday {
-            return "Today counts. Tomorrow makes it \(status.length + 1)."
-        }
+    /// Nothing once today counts: the number says it.
+    private func streakSentence(_ status: StreakStatus) -> LocalizedStringResource? {
+        if status.studiedToday { return nil }
         if status.frozenToday {
             return "Frozen today — the streak is kept."
         }
@@ -493,3 +511,31 @@ struct StreakWeek: View {
         }
     }
 }
+
+/// Six small flakes flying out of the streak's icon and melting away, as
+/// `progress` goes from 0 to 1.
+private struct FrostBurst: View, Animatable {
+    var progress: CGFloat
+
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    var body: some View {
+        ZStack {
+            ForEach(0..<6, id: \.self) { index in
+                let angle = Angle.degrees(Double(index) * 60 - 90)
+                Image(systemName: "snowflake")
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(Palette.frozen)
+                    .rotationEffect(.degrees(Double(progress) * 120))
+                    .scaleEffect(0.6 + 0.6 * progress)
+                    .offset(x: cos(angle.radians) * 30 * progress, y: sin(angle.radians) * 30 * progress)
+                    .opacity(progress < 1 ? Double(1 - progress) : 0)
+            }
+        }
+        .allowsHitTesting(false)
+    }
+}
+

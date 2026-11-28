@@ -37,10 +37,22 @@ func checkBrowserConnection() {
     // MARK: Where
     check("Chrome's folder", chrome.hostsFolder(in: support).path.hasSuffix("Application Support/Google/Chrome/NativeMessagingHosts"))
     check("Dia's folder", dia.hostsFolder(in: support).path.hasSuffix("Application Support/Dia/User Data/NativeMessagingHosts"))
-    check("no browser folders: none found", BrowserConnection.known.allSatisfy { !$0.isInstalled(in: support) })
+    check("every browser has its own folder and app id",
+          Set(BrowserConnection.known.map(\.dataFolder)).count == BrowserConnection.known.count
+              && Set((BrowserConnection.known.map(\.bundleID) + BrowserConnection.unsupported.map(\.bundleID))).count
+                  == BrowserConnection.known.count + BrowserConnection.unsupported.count)
+    check("Chrome and Dia lead the list", chrome.name == "Chrome" && dia.name == "Dia")
+    check("Edge's and Brave's folders",
+          BrowserConnection.known.first { $0.name == "Microsoft Edge" }?.hostsFolder(in: support).path
+              .hasSuffix("Application Support/Microsoft Edge/NativeMessagingHosts") == true
+              && BrowserConnection.known.first { $0.name == "Brave" }?.hostsFolder(in: support).path
+              .hasSuffix("Application Support/BraveSoftware/Brave-Browser/NativeMessagingHosts") == true)
+    check("Safari and Firefox are shown as not supported, never connected",
+          BrowserConnection.unsupported.map(\.name).contains("Safari")
+              && !BrowserConnection.known.map(\.name).contains("Safari")
+              && BrowserConnection.unsupported.map(\.name).contains("Firefox"))
+    check("no store link until Words EX is published", BrowserConnection.storeURL == nil)
     try! FileManager.default.createDirectory(at: support.appending(path: "Dia/User Data"), withIntermediateDirectories: true)
-    check("a data folder makes the browser found",
-          !chrome.isInstalled(in: support) && dia.isInstalled(in: support))
 
     // MARK: Connecting
     let first = makeBridge("first")

@@ -25,7 +25,6 @@ struct StatisticsView: View {
     /// cannot be read.
     @State private var reviewsNote: HoverPoint?
     @State private var forecastNote: HoverPoint?
-    @State private var answersNote: HoverPoint?
 
     var body: some View {
         Group {
@@ -63,7 +62,7 @@ struct StatisticsView: View {
         let summary = summary
 
         return VStack(alignment: .leading, spacing: Metrics.headerSpacing) {
-            SectionHeader("Vocabulary")
+            InfoHeader(title: "Vocabulary", note: StatisticsInfo.vocabulary)
 
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .top, spacing: 30) {
@@ -102,11 +101,7 @@ struct StatisticsView: View {
         let days = snapshot.reviewsPerDay
 
         return VStack(alignment: .leading, spacing: Metrics.headerSpacing) {
-            SectionHeader(title: "Reviews") {
-                Text("Last 30 days")
-                    .font(.caption)
-                    .foregroundStyle(Palette.secondaryText)
-            }
+            InfoHeader(title: "Reviews", note: StatisticsInfo.reviews)
 
             Chart(days) { day in
                 BarMark(
@@ -141,11 +136,7 @@ struct StatisticsView: View {
         let days = snapshot.forecast
 
         return VStack(alignment: .leading, spacing: Metrics.headerSpacing) {
-            SectionHeader(title: "Coming Up") {
-                Text("Next 14 days")
-                    .font(.caption)
-                    .foregroundStyle(Palette.secondaryText)
-            }
+            InfoHeader(title: "Coming Up", note: StatisticsInfo.comingUp)
 
             Chart(days) { day in
                 BarMark(
@@ -176,12 +167,14 @@ struct StatisticsView: View {
 
     // MARK: - How the answers went
 
+    /// One row a grade, drawn like the rows of "By how long the word waited":
+    /// the name, a bar of its share, the share, the count.
     private var answers: some View {
         let grades = snapshot.grades
         let total = grades.reduce(0) { $0 + $1.count }
 
         return VStack(alignment: .leading, spacing: Metrics.headerSpacing) {
-            SectionHeader("Answers")
+            InfoHeader(title: "Answers", note: StatisticsInfo.answers)
 
             if total == 0 {
                 Text("No answers yet.")
@@ -189,49 +182,79 @@ struct StatisticsView: View {
                     .foregroundStyle(Palette.secondaryText)
                     .cardSurface()
             } else {
-                Chart(grades) { grade in
-                    BarMark(
-                        x: .value("Answers", grade.count),
-                        // Plotted by the grade itself, not by its title: the
-                        // hover below finds the bar by what it is.
-                        y: .value("Answer", grade.grade.rawValue)
-                    )
-                    .foregroundStyle(Palette.selection.opacity(grade.grade == .again ? 1 : 0.55))
-                    .cornerRadius(3)
-                    .annotation(position: .trailing) {
-                        // Nothing is written where nothing happened: a row of
-                        // noughts reads as a broken screen.
-                        if grade.count > 0 {
-                            Text("\(grade.count)")
-                                .font(.caption)
-                                .monospacedDigit()
-                                .foregroundStyle(Palette.secondaryText)
+                GroupedRows {
+                    ForEach(Array(grades.enumerated()), id: \.element.grade) { index, grade in
+                        GroupedRow(showsDivider: index < grades.count - 1) {
+                            answerRow(grade, of: total)
                         }
                     }
                 }
-                .chartXAxis(.hidden)
-                .chartYAxis {
-                    AxisMarks(position: .leading) { value in
-                        AxisValueLabel {
-                            if let raw = value.as(String.self), let grade = ReviewGrade(rawValue: raw) {
-                                Text(grade.title)
-                            }
-                        }
-                    }
-                }
-                .chartHover($answersNote) { proxy, point in
-                    guard let raw: String = proxy.value(atY: point.y),
-                          let answer = ReviewGrade(rawValue: raw),
-                          let grade = grades.first(where: { $0.grade == answer }),
-                          grade.count > 0
-                    else { return nil }
-                    let share = Int((Double(grade.count) / Double(total) * 100).rounded())
-                    return String(localized: "\(grade.count) \(grade.grade.title) · \(share)%")
-                }
-                .frame(height: 150)
-                .cardSurface()
             }
         }
+    }
+
+    private func answerRow(_ grade: GradeCount, of total: Int) -> some View {
+        let share: Double? = grade.count > 0 ? Double(grade.count) / Double(total) : nil
+        let fill: Color = grade.grade == .again ? Palette.warning : Palette.selection
+        let value: String = share.map { StatisticsRow<EmptyView>.percent($0) } ?? "—"
+        return StatisticsRow(title: grade.grade.title, share: share, fill: fill, value: value, count: grade.count)
+    }
+}
+
+/// A row of a share: the name, a bar, the share, and how many it stands on —
+/// the one look of every such list on the screen (DECISIONS п. 187).
+struct StatisticsRow<Marker: View>: View {
+    let title: String
+    let share: Double?
+    var fill: Color = Palette.selection
+    let value: String
+    let count: Int
+    /// Drawn over the bar, such as the target's line.
+    @ViewBuilder var marker: (CGFloat) -> Marker
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(title)
+                .frame(width: 150, alignment: .leading)
+                .foregroundStyle(count == 0 ? Palette.tertiaryText : Palette.primaryText)
+
+            GeometryReader { geometry in
+                let width = geometry.size.width
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(Palette.subtleFill)
+                    if let share {
+                        Capsule()
+                            .fill(fill)
+                            .frame(width: max(2, width * share))
+                    }
+                    marker(width)
+                }
+            }
+            .frame(height: 8)
+            .frame(maxWidth: .infinity)
+
+            Text(value)
+                .monospacedDigit()
+                .foregroundStyle(count == 0 ? Palette.tertiaryText : Palette.primaryText)
+                .frame(width: 44, alignment: .trailing)
+
+            Text(count == 0 ? "" : "\(count)")
+                .font(.caption)
+                .monospacedDigit()
+                .foregroundStyle(Palette.tertiaryText)
+                .frame(width: 40, alignment: .trailing)
+        }
+    }
+
+    static func percent(_ share: Double) -> String {
+        "\(Int((share * 100).rounded()))%"
+    }
+}
+
+extension StatisticsRow where Marker == EmptyView {
+    init(title: String, share: Double?, fill: Color = Palette.selection, value: String, count: Int) {
+        self.init(title: title, share: share, fill: fill, value: value, count: count) { _ in EmptyView() }
     }
 }
 

@@ -252,7 +252,7 @@ final class CardAssistant {
     func ask(_ question: String) {
         let text = question.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !isCompacting,
-              let turn = conversation.begin(text, libraryWords: AssistantText.mentionedWords(in: text, library: library))
+              let turn = conversation.begin(text)
         else { return }
 
         failure = nil

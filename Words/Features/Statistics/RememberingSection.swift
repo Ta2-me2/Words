@@ -22,11 +22,7 @@ struct RememberingSection: View {
         let periods = remembering.periods
 
         VStack(alignment: .leading, spacing: Metrics.headerSpacing) {
-            SectionHeader(title: "Remembering") {
-                Text("Scheduled reviews only")
-                    .font(.caption)
-                    .foregroundStyle(Palette.secondaryText)
-            }
+            InfoHeader(title: "Remembering", note: StatisticsInfo.remembering)
 
             if let headline = TrueRetention.headline(periods), let share = headline.all.share {
                 summary(headline, share: share)
@@ -91,30 +87,23 @@ struct RememberingSection: View {
         let bands = remembering.bands
 
         return VStack(alignment: .leading, spacing: 6) {
-            Text("By how long the word waited")
-                .font(.caption)
-                .foregroundStyle(Palette.secondaryText)
+            InfoHeader(title: "By how long the word waited", note: StatisticsInfo.waits, isPart: true)
 
             GroupedRows {
                 ForEach(Array(bands.enumerated()), id: \.element.id) { index, band in
                     GroupedRow(showsDivider: index < bands.count - 1) {
-                        HStack(spacing: 12) {
-                            Text(band.wait.title)
-                                .frame(width: 150, alignment: .leading)
-                                .foregroundStyle(band.count.total == 0 ? Palette.tertiaryText : Palette.primaryText)
-
-                            RetentionBar(share: band.count.share, target: target)
-
-                            Text(band.count.share.map(Self.percent) ?? "—")
-                                .monospacedDigit()
-                                .foregroundStyle(band.count.total == 0 ? Palette.tertiaryText : Palette.primaryText)
-                                .frame(width: 44, alignment: .trailing)
-
-                            Text(band.count.total == 0 ? "" : "\(band.count.total)")
-                                .font(.caption)
-                                .monospacedDigit()
-                                .foregroundStyle(Palette.tertiaryText)
-                                .frame(width: 40, alignment: .trailing)
+                        StatisticsRow(
+                            title: band.wait.title,
+                            share: band.count.share,
+                            fill: (band.count.share ?? 0) + 0.02 >= target ? Palette.complete : Palette.warning,
+                            value: band.count.share.map(Self.percent) ?? "—",
+                            count: band.count.total
+                        ) { width in
+                            // The target, as a line across the bar.
+                            Rectangle()
+                                .fill(Palette.primaryText.opacity(0.55))
+                                .frame(width: 1.5)
+                                .offset(x: width * target)
                         }
                         // A band standing on a handful of answers is dimmed
                         // rather than hidden: it is there, it just cannot be
@@ -124,11 +113,6 @@ struct RememberingSection: View {
                     }
                 }
             }
-
-            Text("The line marks the target. Bars below it mean intervals are too long.")
-                .font(.caption)
-                .foregroundStyle(Palette.tertiaryText)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -136,9 +120,7 @@ struct RememberingSection: View {
 
     private func overTime(_ periods: [RetentionPeriod]) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Over time")
-                .font(.caption)
-                .foregroundStyle(Palette.secondaryText)
+            InfoHeader(title: "Over time", note: StatisticsInfo.overTime, isPart: true)
 
             GroupedRows {
                 GroupedRow {
@@ -163,11 +145,6 @@ struct RememberingSection: View {
                     }
                 }
             }
-
-            Text("Young: interval under 3 weeks. Known: 3 weeks or more.")
-                .font(.caption)
-                .foregroundStyle(Palette.tertiaryText)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -195,9 +172,7 @@ struct RememberingSection: View {
 
         if known.declared > 0 {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Words you already knew")
-                    .font(.caption)
-                    .foregroundStyle(Palette.secondaryText)
+                InfoHeader(title: "Words you already knew", note: StatisticsInfo.declaredKnown, isPart: true)
 
                 HStack(alignment: .top, spacing: 30) {
                     StatTile(value: known.declared, label: "Set aside on sight")
@@ -208,11 +183,6 @@ struct RememberingSection: View {
                     )
                     Spacer(minLength: 0)
                 }
-
-                Text("Words marked Easy on first sight: were they really known?")
-                    .font(.caption)
-                    .foregroundStyle(Palette.tertiaryText)
-                    .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .cardSurface()
@@ -228,38 +198,5 @@ struct RememberingSection: View {
     private static func detail(_ count: RecallCount) -> LocalizedStringResource {
         guard count.total > 0 else { return "Nothing has come round in this band yet." }
         return "\(count.remembered) remembered, \(count.forgotten) forgotten, out of \(count.total)"
-    }
-}
-
-/// One band's share, drawn against the share the schedule is aiming for.
-///
-/// A bar rather than a number alone because the question is never "what is the
-/// figure" but "is it under the line", and a line is read in one glance.
-private struct RetentionBar: View {
-    let share: Double?
-    let target: Double
-
-    var body: some View {
-        GeometryReader { geometry in
-            let width = geometry.size.width
-
-            ZStack(alignment: .leading) {
-                Capsule()
-                    .fill(Palette.subtleFill)
-
-                if let share {
-                    Capsule()
-                        .fill(share + 0.02 >= target ? Palette.complete : Palette.warning)
-                        .frame(width: max(2, width * share))
-                }
-
-                Rectangle()
-                    .fill(Palette.primaryText.opacity(0.55))
-                    .frame(width: 1.5)
-                    .offset(x: width * target)
-            }
-        }
-        .frame(height: 8)
-        .frame(maxWidth: .infinity)
     }
 }

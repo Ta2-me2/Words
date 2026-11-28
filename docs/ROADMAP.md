@@ -85,7 +85,7 @@
     - [x] 25d1. Стенд на коде приложения и строгая оценка
     - [x] 25d2. Схема инструментов, проверки в ядре, промпты, перепрогон
     - [ ] 25d3. Все места Wordy на каждой модели — ждёт ручного прохода пользователя
-  - [ ] 25e. Финальные правки — открыт, пока пользователь тестирует
+  - [x] 25e. Финальные правки — закрыт 28.11.2026
   - [x] 25f. Свои промпты Wordy — делится на 25f1, 25f2, 25f3 (DECISIONS п. 190)
     - [x] 25f1. Системные промпты: каталог, хранилище, проводка
     - [x] 25f2. Описания инструментов и обвязка вопроса в каталоге
@@ -1405,7 +1405,15 @@
 **Проверка:** вручную.
 
 **Правки:**
-- 25.11.2026 — знакомые слова не тратят лимит новых (F40, DECISIONS п. 183): «Replace words I know» в окне языка, по умолчанию включено; `SchedulingState.declaredKnownAt`, `LanguageProfile.replacesKnownWords`, формат библиотеки 7; `StudyQueue.newCards`, `StudySession.replaceKnownWord`, `LanguageEditor`; проверки — `Tests/KnownWordChecks.swift`. Ручная проверка ждёт пользователя.
+- 25.11.2026 — знакомые слова не тратят лимит новых (F40, DECISIONS п. 183): «Replace words I know» в окне языка, по умолчанию включено; `SchedulingState.declaredKnownAt`, `LanguageProfile.replacesKnownWords`, формат библиотеки 7; `StudyQueue.newCards`, `StudySession.replaceKnownWord`, `LanguageEditor`; проверки — `Tests/KnownWordChecks.swift`. Проверено пользователем.
+- 28.11.2026 — мелкие правки экранов (DECISIONS п. 184): тумблер «Show Wordy beside the card» — в Settings → Wordy (`WordySettings`, `CompanionSettings`); серия на Home без строки «Today counts…» (`HomeView.streakSentence`, ключ убран из каталога); ряд API свёрнут при открытии (`APISettings.load`). Иконка в Dock: в `Info.plist` сборки от 25.11 не было `CFBundleIconFile`/`CFBundleIconName` (инкрементальная сборка не слила ключи каталога), новая сборка их вернула — код не менялся. Проверено пользователем.
+- 28.11.2026 — чат и Chats (DECISIONS п. 185): ⇧Return переносит строку (`AssistantViews`); анимация «Freeze Today» (`HomeView`, `FrostBurst`); без строки «In your library» под вопросом (`AssistantConversation.Message.libraryWords` убрано); в Chats — вкладка Archive и выбор нескольких чатов (`Chat.archivedAt`, `ChatPicking`, `ChatsView`); проверки — `checkChatArchive` в `Tests/ChatChecks.swift`. Проверено пользователем.
+- 28.11.2026 — Settings одного размера на всех вкладках, длинные листаются (DECISIONS п. 189; `SettingsView`, `WordySettings`). Проверено пользователем.
+- 28.11.2026 — Settings → General (DECISIONS п. 188): блок Words EX с логотипом и «Install» (заглушка, `BrowserConnection.storeURL`); браузеры находятся по приложению, Chromium — с Connect/Disconnect у каждого, остальные — «Not supported yet»; «Show in Finder» убран (`SettingsView.BrowserSettings`, `BrowserConnection.known`/`unsupported`); проверки — `Tests/BrowserConnectionChecks.swift`. Проверено пользователем.
+- 28.11.2026 — Statistics (DECISIONS п. 187): «Answers» — строки как у ожидания (`StatisticsRow`), пояснения — за ⓘ у каждого блока (`InfoButton`, `StatisticsInfo`), мелкие подписи убраны. Проверено пользователем.
+- 28.11.2026 — «Select» в меню чата и Esc снимает выбор (DECISIONS п. 186; `ChatPicking.isSelecting`, `ChatsView`); проверки — там же. Проверено пользователем.
+
+**Закрыт 28.11.2026** пользователем: все правки проверены вручную. `Tests/run.sh`, `xcodebuild` и `strings-check` — зелёные.
 
 ### Этап 25f. Свои промпты Wordy
 *Предложение пользователя 28.11.2026. Спека: F41, разделы ИИ (F23–F29). Решения — DECISIONS п. 190.*

@@ -23,7 +23,9 @@ struct SettingsView: View {
                 CompanionSettings()
             }
         }
-        .frame(width: 560)
+        // One size for every tab, so the window does not jump between them;
+        // a longer tab scrolls inside it (DECISIONS п. 189).
+        .frame(width: 560, height: 600)
     }
 }
 
@@ -44,84 +46,145 @@ private struct GeneralSettings: View {
             BrowserSettings()
         }
         .formStyle(.grouped)
-        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
-/// Words EX reads the words you know and puts the ones from an episode into a
-/// deck, through a small tool inside this app. A browser starts it only once
-/// it has been told where it is.
+/// Words EX, the browser extension, and the browsers on this Mac it can reach
+/// Words from (DECISIONS п. 188). Words EX reads the words you know and puts
+/// the ones from an episode into a deck, through a small tool inside this app;
+/// a browser starts it only once it has been told where it is ("Connect").
 private struct BrowserSettings: View {
     @State private var states: [BrowserConnection.Browser: BrowserConnection.State] = [:]
+    /// Where each browser's app is, found by its bundle id.
+    @State private var apps: [String: URL] = [:]
     @State private var problem: String?
 
     private var bridge: URL { BrowserConnection.bridgeURL() }
-    private var found: [BrowserConnection.Browser] {
-        BrowserConnection.known.filter { $0.isInstalled(in: BrowserConnection.applicationSupport) }
+    private var support: URL { BrowserConnection.applicationSupport }
+
+    /// The Chromium browsers installed on this Mac, and any that was
+    /// connected before. By the app, not by its data folder: other tools make
+    /// empty folders for browsers that were never installed.
+    private var supported: [BrowserConnection.Browser] {
+        BrowserConnection.known.filter {
+            apps[$0.bundleID] != nil || (states[$0] ?? .notConnected) != .notConnected
+        }
     }
-    private var connected: [BrowserConnection.Browser] {
-        BrowserConnection.known.filter { states[$0] == .connected }
+
+    private var others: [BrowserConnection.OtherBrowser] {
+        BrowserConnection.unsupported.filter { apps[$0.bundleID] != nil }
     }
 
     var body: some View {
         Section {
-            if found.isEmpty && connected.isEmpty {
-                Text("No supported browser found. Words connects to Chrome and Dia.")
+            extensionRow
+        } footer: {
+            Text("Words EX sees your words and adds new ones from series. Words doesn’t need to be open.")
+        }
+
+        Section {
+            if supported.isEmpty {
+                Text("No supported browser found. Words EX runs in Chrome and other browsers built on Chromium.")
                     .foregroundStyle(Palette.secondaryText)
             }
-            ForEach(BrowserConnection.known.filter { found.contains($0) || states[$0] != .notConnected }) { browser in
-                LabeledContent(browser.name) {
-                    switch states[browser] ?? .notConnected {
-                    case .connected:
-                        Label("Connected", systemImage: "checkmark.circle")
-                            .foregroundStyle(Palette.secondaryText)
-                    case .outOfDate:
-                        Text("Needs reconnecting")
-                            .foregroundStyle(Palette.secondaryText)
-                    case .notConnected:
-                        Text("Not connected")
-                            .foregroundStyle(Palette.secondaryText)
-                    }
-                }
+            ForEach(supported) { browser in
+                browserRow(browser)
             }
-            HStack {
-                Button("Connect Browser") { connect() }
-                    .disabled(found.isEmpty)
-                Button("Disconnect") { disconnect() }
-                    .disabled(connected.isEmpty && !states.values.contains { if case .outOfDate = $0 { true } else { false } })
-                Spacer()
-                if let folder = firstFolder {
-                    Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([folder]) }
-                        .buttonStyle(.link)
+            ForEach(others) { other in
+                HStack(spacing: 10) {
+                    icon(of: other.bundleID)
+                    Text(other.name)
+                    Spacer()
+                    Text("Not supported yet")
+                        .foregroundStyle(Palette.secondaryText)
                 }
+                .opacity(0.5)
             }
         } header: {
-            Text("Browser")
+            Text("Browsers")
         } footer: {
             if let problem {
                 Text(problem).foregroundStyle(.red)
             } else {
-                Text("Words EX sees your words and adds new ones from series. Words doesn’t need to be open.")
+                Text("Connect the browser where you use Words EX.")
             }
         }
         .onAppear { reload() }
     }
 
-    private var firstFolder: URL? {
-        BrowserConnection.known.first { states[$0].map { $0 != .notConnected } ?? false }
-            .map { $0.permissionFile(in: BrowserConnection.applicationSupport) }
+    private var extensionRow: some View {
+        HStack(spacing: 12) {
+            Image("WordsEXLogo")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 44, height: 44)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Words EX")
+                    .font(.headline)
+                Text("Browser extension: words from the series you watch.")
+                    .font(.callout)
+                    .foregroundStyle(Palette.secondaryText)
+            }
+            Spacer()
+            if let store = BrowserConnection.storeURL {
+                Button("Install") { NSWorkspace.shared.open(store) }
+            } else {
+                Button("Install") {}
+                    .disabled(true)
+                    .help("Coming soon to the Chrome Web Store")
+            }
+        }
+    }
+
+    private func browserRow(_ browser: BrowserConnection.Browser) -> some View {
+        HStack(spacing: 10) {
+            icon(of: browser.bundleID)
+            Text(browser.name)
+            Spacer()
+            switch states[browser] ?? .notConnected {
+            case .connected:
+                Label("Connected", systemImage: "checkmark.circle")
+                    .foregroundStyle(Palette.secondaryText)
+                Button("Disconnect") { disconnect(browser) }
+            case .outOfDate:
+                Text("Needs reconnecting")
+                    .foregroundStyle(Palette.secondaryText)
+                Button("Reconnect") { connect(browser) }
+            case .notConnected:
+                Button("Connect") { connect(browser) }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func icon(of bundleID: String) -> some View {
+        if let url = apps[bundleID] {
+            Image(nsImage: NSWorkspace.shared.icon(forFile: url.path))
+                .resizable()
+                .frame(width: 22, height: 22)
+                .accessibilityHidden(true)
+        } else {
+            Image(systemName: "globe")
+                .frame(width: 22, height: 22)
+                .foregroundStyle(Palette.secondaryText)
+                .accessibilityHidden(true)
+        }
     }
 
     private func reload() {
-        let support = BrowserConnection.applicationSupport
+        let ids = BrowserConnection.known.map(\.bundleID) + BrowserConnection.unsupported.map(\.bundleID)
+        apps = Dictionary(uniqueKeysWithValues: ids.compactMap { id in
+            NSWorkspace.shared.urlForApplication(withBundleIdentifier: id).map { (id, $0) }
+        })
         states = Dictionary(uniqueKeysWithValues: BrowserConnection.known.map {
             ($0, BrowserConnection.state(of: $0, bridge: bridge, in: support))
         })
     }
 
-    private func connect() {
+    private func connect(_ browser: BrowserConnection.Browser) {
         do {
-            try BrowserConnection.connect(found, bridge: bridge)
+            try BrowserConnection.connect([browser], bridge: bridge)
             problem = nil
         } catch BrowserConnection.Failure.noBridge {
             problem = String(localized: "This copy of Words has no browser tool in it. Build or install the app again.")
@@ -133,8 +196,8 @@ private struct BrowserSettings: View {
         reload()
     }
 
-    private func disconnect() {
-        BrowserConnection.disconnect(BrowserConnection.known)
+    private func disconnect(_ browser: BrowserConnection.Browser) {
+        BrowserConnection.disconnect([browser])
         problem = nil
         reload()
     }
@@ -145,7 +208,6 @@ private struct BrowserSettings: View {
 /// this Mac: Apple Intelligence, then the local models by class of power.
 struct CompanionSettings: View {
     @Environment(AIHub.self) private var ai
-    @Environment(AppSettings.self) private var settings
     @Environment(CompanionInstaller.self) private var installer
 
     /// The model waiting for the learner to agree to its licence.
@@ -154,15 +216,7 @@ struct CompanionSettings: View {
     @State private var removingLegacy = false
 
     var body: some View {
-        @Bindable var settings = settings
-
         Form {
-            Section {
-                Toggle("Show Wordy beside the card", isOn: $settings.showsWordyInSittings)
-            } footer: {
-                Text("When hidden, open the chat from the button above the card.")
-            }
-
             Section {
                 appleRow
             }
@@ -198,9 +252,6 @@ struct CompanionSettings: View {
             }
         }
         .formStyle(.grouped)
-        // The list is long: the window keeps a height that fits a screen and
-        // the form scrolls inside it.
-        .frame(height: 660)
         .onAppear { installer.refresh() }
         .alert(
             "Install \(confirming?.name ?? "")?",

@@ -1,10 +1,12 @@
 import SwiftUI
 
-/// Settings › Wordy: what Wordy remembers about the learner, to read, correct
-/// and take back (F28, DECISIONS п. 145).
+/// Settings › Wordy: whether Wordy stands beside the card, and what he
+/// remembers about the learner, to read, correct and take back (F28,
+/// DECISIONS п. 145).
 struct WordySettings: View {
     @Environment(MemoryStore.self) private var memory
     @Environment(LibraryStore.self) private var store
+    @Environment(AppSettings.self) private var settings
 
     @State private var confirmingForgetAll = false
     @State private var newFact = ""
@@ -29,7 +31,15 @@ struct WordySettings: View {
     }
 
     var body: some View {
+        @Bindable var settings = settings
+
         Form {
+            Section {
+                Toggle("Show Wordy beside the card", isOn: $settings.showsWordyInSittings)
+            } footer: {
+                Text("When hidden, open the chat from the button above the card.")
+            }
+
             Section {
                 Toggle("Let Wordy remember what you tell him", isOn: Binding(
                     get: { memory.memory.isOn },
@@ -81,7 +91,6 @@ struct WordySettings: View {
             WordyPromptsSection()
         }
         .formStyle(.grouped)
-        .frame(height: 560)
         .confirmationDialog(
             "Forget everything Wordy remembers about you?",
             isPresented: $confirmingForgetAll,

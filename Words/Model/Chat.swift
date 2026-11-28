@@ -152,6 +152,9 @@ nonisolated struct Chat: Codable, Identifiable, Sendable {
     var memoryMarks: [MemoryMark] = []
     /// Cards of Wordy's changes the learner applied (stage 16b).
     var changeMarks: [WordyChangeMark] = []
+    /// When the learner put the chat away into Archive; nil while it is
+    /// among the current ones (DECISIONS п. 185).
+    var archivedAt: Date?
 
     init(
         id: UUID = UUID(),
@@ -167,7 +170,8 @@ nonisolated struct Chat: Codable, Identifiable, Sendable {
         compaction: ChatCompaction? = nil,
         compactionMarks: [CompactionMark] = [],
         memoryMarks: [MemoryMark] = [],
-        changeMarks: [WordyChangeMark] = []
+        changeMarks: [WordyChangeMark] = [],
+        archivedAt: Date? = nil
     ) {
         self.id = id
         self.origin = origin
@@ -183,11 +187,12 @@ nonisolated struct Chat: Codable, Identifiable, Sendable {
         self.compactionMarks = compactionMarks
         self.memoryMarks = memoryMarks
         self.changeMarks = changeMarks
+        self.archivedAt = archivedAt
     }
 
     private enum CodingKeys: String, CodingKey {
         case format, id, origin, profileID, learningCode, nativeCode, card, model
-        case createdAt, updatedAt, messages, compaction, compactionMarks, memoryMarks, changeMarks
+        case createdAt, updatedAt, messages, compaction, compactionMarks, memoryMarks, changeMarks, archivedAt
     }
 
     init(from decoder: any Decoder) throws {
@@ -216,6 +221,7 @@ nonisolated struct Chat: Codable, Identifiable, Sendable {
         compactionMarks = try container.decodeIfPresent([CompactionMark].self, forKey: .compactionMarks) ?? []
         memoryMarks = try container.decodeIfPresent([MemoryMark].self, forKey: .memoryMarks) ?? []
         changeMarks = try container.decodeIfPresent([WordyChangeMark].self, forKey: .changeMarks) ?? []
+        archivedAt = try container.decodeIfPresent(Date.self, forKey: .archivedAt)
     }
 
     /// A new, empty conversation about a card.
@@ -263,10 +269,13 @@ nonisolated struct Chat: Codable, Identifiable, Sendable {
         again.compactionMarks = []
         again.memoryMarks = []
         again.changeMarks = []
+        again.archivedAt = nil
         again.createdAt = now
         again.updatedAt = now
         return again
     }
+
+    var isArchived: Bool { archivedAt != nil }
 
     var hasQuestion: Bool {
         messages.contains { $0.role == .learner }
@@ -279,3 +288,71 @@ nonisolated struct Chat: Codable, Identifiable, Sendable {
         return library.entry(id: card.entryID) == nil ? .deleted : .present
     }
 }
+
+/// Which chats of the Chats list are picked: one by a click, more with ⌘ and
+/// ⇧ as in Finder, or after Select in a chat's menu, where every click adds or
+/// takes away one. One picked outside Select is the chat that is open; more
+/// are acted on together (archive, delete) (DECISIONS пп. 185, 186).
+nonisolated struct ChatPicking: Equatable, Sendable {
+    private(set) var picked: Set<UUID> = []
+    /// Chosen Select in a menu: a plain click works as ⌘-click, and nothing
+    /// opens, until Esc.
+    private(set) var isSelecting = false
+    /// Where a ⇧-click range starts: the last chat clicked without ⇧.
+    private(set) var anchor: UUID?
+
+    enum Click: Sendable { case plain, toggle, range }
+
+    /// The one chat open, when exactly one is picked.
+    var open: UUID? { !isSelecting && picked.count == 1 ? picked.first : nil }
+    /// Several chats, or Select: the list is being picked from, not read.
+    var isPicking: Bool { isSelecting || picked.count > 1 }
+    var isEmpty: Bool { picked.isEmpty }
+    var count: Int { picked.count }
+    func contains(_ id: UUID) -> Bool { picked.contains(id) }
+
+    /// `order` is the list as shown, for a range.
+    mutating func click(_ id: UUID, _ click: Click, in order: [UUID]) {
+        switch isSelecting && click == .plain ? .toggle : click {
+        case .plain:
+            picked = [id]
+            anchor = id
+        case .toggle:
+            if picked.contains(id) { picked.remove(id) } else { picked.insert(id) }
+            anchor = id
+        case .range:
+            guard let anchor, let from = order.firstIndex(of: anchor), let to = order.firstIndex(of: id) else {
+                self.click(id, .plain, in: order)
+                return
+            }
+            picked = Set(order[min(from, to)...max(from, to)])
+        }
+    }
+
+    /// One chat open, or none; ends Select.
+    mutating func pick(_ id: UUID?) {
+        picked = id.map { [$0] } ?? []
+        anchor = id
+        isSelecting = false
+    }
+
+    /// Select from a chat's menu: the chat is picked, and clicks go on picking.
+    mutating func startSelecting(_ id: UUID) {
+        if !isPicking { picked = [] }
+        picked.insert(id)
+        anchor = id
+        isSelecting = true
+    }
+
+    mutating func pickAll(_ order: [UUID]) {
+        picked = Set(order)
+        anchor = order.first
+    }
+
+    /// Drops what is no longer in the list.
+    mutating func keep(only ids: Set<UUID>) {
+        picked.formIntersection(ids)
+        if let anchor, !ids.contains(anchor) { self.anchor = nil }
+    }
+}
+

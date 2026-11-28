@@ -2,7 +2,9 @@ import AppKit
 import SwiftUI
 
 /// Every conversation with Wordy in the language: the list on the left,
-/// the open one on the right (F27, С10).
+/// the open one on the right (F27, С10). The list shows the current chats or
+/// Archive; ⌘- and ⇧-click pick several to archive or delete together
+/// (DECISIONS п. 185).
 struct ChatsView: View {
     let profile: LanguageProfile
 
@@ -13,21 +15,30 @@ struct ChatsView: View {
     @State private var shelf: [Chat] = []
     @State private var unreadable = 0
     @State private var query = ""
-    @State private var selection: UUID?
+    @State private var picking = ChatPicking()
+    @State private var showsArchive = false
     /// A new chat that has had no question yet, so that it is not on disk.
     @State private var draft: Chat?
-    @State private var pendingDeletion: Chat?
+    @State private var pendingDeletion: [Chat] = []
     /// What Wordy is doing in the open chat, for the one Wordy that moves
     /// between the middle of the page and the chat's header.
     @State private var wordyLayer: WordyLayer = .idle
 
+    /// The open chat; nil while none or several are picked.
+    private var selection: UUID? { picking.open }
+
     private var visible: [Chat] {
-        ChatSearch.filter(shelf, query: query)
+        ChatSearch.filter(shelf.filter { $0.isArchived == showsArchive }, query: query)
     }
 
     private var selected: Chat? {
         guard let selection else { return nil }
         return shelf.first { $0.id == selection } ?? (draft?.id == selection ? draft : nil)
+    }
+
+    /// The picked chats on the shelf, as the list shows them.
+    private var picked: [Chat] {
+        visible.filter { picking.contains($0.id) }
     }
 
     var body: some View {
@@ -47,14 +58,15 @@ struct ChatsView: View {
         }
         .task(id: chats.outsideSaves) { await reload() }
         .alert(
-            "Delete this chat?",
-            isPresented: .init(get: { pendingDeletion != nil }, set: { if !$0 { pendingDeletion = nil } }),
-            presenting: pendingDeletion
-        ) { chat in
-            Button("Delete Chat", role: .destructive) { delete(chat) }
+            "Delete \(pendingDeletion.count) chats?",
+            isPresented: .init(get: { !pendingDeletion.isEmpty }, set: { if !$0 { pendingDeletion = [] } })
+        ) {
+            Button("Delete", role: .destructive) {
+                delete(pendingDeletion)
+            }
             Button("Cancel", role: .cancel) {}
-        } message: { _ in
-            Text("This cannot be undone. The word stays in your library.")
+        } message: {
+            Text("This cannot be undone. Your words stay in your library.")
         }
     }
 
@@ -62,10 +74,20 @@ struct ChatsView: View {
 
     private var list: some View {
         VStack(spacing: 0) {
+            Picker("Show", selection: $showsArchive) {
+                Text("Chats").tag(false)
+                Text("Archive").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .padding(.horizontal, 10)
+            .padding(.top, 10)
+            .onChange(of: showsArchive) { picking.pick(nil) }
+
             if visible.isEmpty {
                 VStack {
                     Spacer()
-                    Text(shelf.isEmpty ? "No conversations yet" : "Nothing found")
+                    Text(emptyListText)
                         .font(.callout)
                         .foregroundStyle(Palette.secondaryText)
                     Spacer()
@@ -77,17 +99,20 @@ struct ChatsView: View {
                         ForEach(visible) { chat in
                             ChatRow(
                                 chat: chat,
-                                isSelected: selection == chat.id,
+                                isSelected: picking.contains(chat.id),
                                 deleted: chat.cardStatus(in: store.library) == .deleted
                             )
-                            .onTapGesture { selection = chat.id }
-                            .contextMenu {
-                                Button("Delete…", role: .destructive) { pendingDeletion = chat }
-                            }
+                            .onTapGesture { click(chat) }
+                            .contextMenu { menu(for: chat) }
                         }
                     }
                     .padding(10)
                 }
+                // ⌘A picks every chat in the list; ⌫ asks to delete the picked.
+                .focusable()
+                .focusEffectDisabled()
+                .onCommand(#selector(NSResponder.selectAll(_:))) { picking.pickAll(visible.map(\.id)) }
+                .onDeleteCommand { if !picked.isEmpty { pendingDeletion = picked } }
             }
             if unreadable > 0 {
                 Text("\(unreadable) chats couldn’t be read and were left as they were.")
@@ -95,6 +120,38 @@ struct ChatsView: View {
                     .foregroundStyle(Palette.secondaryText)
                     .padding(10)
             }
+        }
+    }
+
+    private var emptyListText: LocalizedStringResource {
+        if !query.isEmpty { return "Nothing found" }
+        return showsArchive ? "Nothing in Archive" : "No conversations yet"
+    }
+
+    /// A click picks one chat; ⌘ adds or takes away one, ⇧ a run of them.
+    private func click(_ chat: Chat) {
+        let flags = NSEvent.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        let kind: ChatPicking.Click = flags.contains(.command) ? .toggle : flags.contains(.shift) ? .range : .plain
+        picking.click(chat.id, kind, in: visible.map(\.id))
+    }
+
+    /// On a picked chat, the menu acts on all the picked; on another, on it
+    /// alone.
+    @ViewBuilder
+    private func menu(for chat: Chat) -> some View {
+        let targets = picking.contains(chat.id) ? picked : [chat]
+        if !picking.isSelecting || !picking.contains(chat.id) {
+            Button("Select", systemImage: "checkmark.circle") { picking.startSelecting(chat.id) }
+            Divider()
+        }
+        if showsArchive {
+            Button("Move to Chats", systemImage: "tray.and.arrow.up") { archive(targets, false) }
+        } else {
+            Button("Archive", systemImage: "archivebox") { archive(targets, true) }
+        }
+        Divider()
+        Button("Delete…", role: .destructive) {
+            pendingDeletion = targets
         }
     }
 
@@ -131,9 +188,36 @@ struct ChatsView: View {
     private var detail: some View {
         if let chat = selected {
             ChatConversation(
-                chat: chat, profile: profile, layer: $wordyLayer, close: { selection = nil }
+                chat: chat, profile: profile, layer: $wordyLayer, close: { picking.pick(nil) }
             ) { await reload() }
                 .id(chat.id)
+        } else if picking.isPicking {
+            VStack(spacing: 14) {
+                Color.clear.frame(width: Self.bigWordy * 1.25, height: Self.bigWordy * 1.25)
+                Text("\(picked.count) chats selected")
+                    .font(.title3.weight(.medium))
+                HStack(spacing: 10) {
+                    if showsArchive {
+                        Button("Move to Chats", systemImage: "tray.and.arrow.up") { archive(picked, false) }
+                    } else {
+                        Button("Archive", systemImage: "archivebox") { archive(picked, true) }
+                    }
+                    Button("Delete…", systemImage: "trash", role: .destructive) { pendingDeletion = picked }
+                }
+                .controlSize(.large)
+                .disabled(picked.isEmpty)
+                Text("Click chats to add or remove them. Esc to stop selecting.")
+                    .font(.callout)
+                    .foregroundStyle(Palette.secondaryText)
+            }
+            // Esc: nothing picked, back to the page where no chat is open.
+            .background {
+                Button("Stop Selecting") { picking.pick(nil) }
+                    .keyboardShortcut(.cancelAction)
+                    .opacity(0)
+                    .frame(width: 0, height: 0)
+                    .accessibilityHidden(true)
+            }
         } else {
             VStack(spacing: 14) {
                 // Where Wordy stands, drawn above.
@@ -155,16 +239,32 @@ struct ChatsView: View {
     private func newChat() {
         let chat = Chat(origin: .free, profileID: profile.id, learningCode: profile.learningCode, nativeCode: profile.nativeCode)
         draft = chat
-        selection = chat.id
+        showsArchive = false
+        picking.pick(chat.id)
     }
 
-    private func delete(_ chat: Chat) {
+    private func delete(_ doomed: [Chat]) {
+        let ids = Set(doomed.map(\.id))
+        picking.keep(only: Set(visible.map(\.id)).subtracting(ids))
+        if let draft, ids.contains(draft.id) { self.draft = nil }
         Task {
-            await chats.delete(id: chat.id)
-            if selection == chat.id { selection = nil }
-            if draft?.id == chat.id { draft = nil }
+            for id in ids { await chats.delete(id: id) }
             await reload()
         }
+    }
+
+    /// Into Archive or back. The chats keep their place by date: putting one
+    /// away is not talking in it. The open chat closes first, so that it
+    /// cannot write itself back without the change.
+    private func archive(_ moving: [Chat], _ archived: Bool) {
+        let ids = Set(moving.map(\.id))
+        picking.pick(nil)
+        let now = Date.now
+        for index in shelf.indices where ids.contains(shelf[index].id) {
+            shelf[index].archivedAt = archived ? now : nil
+            chats.save(shelf[index])
+        }
+        Task { await reload() }
     }
 
     private func reload() async {
@@ -173,6 +273,9 @@ struct ChatsView: View {
         shelf = all.chats.filter { $0.profileID == profile.id }
         unreadable = all.unreadable.count
         if let draft, shelf.contains(where: { $0.id == draft.id }) { self.draft = nil }
+        var known = Set(shelf.map(\.id))
+        if let draft { known.insert(draft.id) }
+        picking.keep(only: known)
     }
 }
 
