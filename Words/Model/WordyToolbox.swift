@@ -232,27 +232,20 @@ nonisolated enum WordyToolbox {
     /// Wordy can do. A model that acts is told about its tools first: put
     /// after "be brief, two to five sentences", the tools lost to a written
     /// answer that proposed the change in words (stage 25d2).
-    static func chatInstructions(tutor: String, acts: Bool, offersActions: Bool) -> String {
-        if acts { return actingInstructions + "\n\n" + tutor }
-        return offersActions ? cannotActInstructions + "\n\n" + tutor : tutor
+    static func chatInstructions(
+        tutor: String, acts: Bool, offersActions: Bool, prompts: WordyPrompts = .current
+    ) -> String {
+        if acts { return actingInstructions(prompts) + "\n\n" + tutor }
+        return offersActions ? cannotActInstructions(prompts) + "\n\n" + tutor : tutor
     }
 
-    static let byHand = "Words are added in Add Words and changed in Library. Daily limits and the direction of the cards are in the language's settings (Edit <language>… in the language menu of the sidebar). Reviews and practice start from the Review button and the Practice menu beside it. Games are in Games, statistics in Statistics." // not UI: English for the model
+    static func actingInstructions(_ prompts: WordyPrompts = .current) -> String {
+        prompts.render(.acting, ["by_hand": prompts.render(.byHand)])
+    }
 
-    static let actingInstructions = [
-        "You are Wordy. You can do things in the app with tools, and you must use them. When the learner asks you to add, change, start or look up something, your reply begins with the tool call. A reply without a tool call does nothing: the learner gets no card, however well you describe the change, and asking \"shall I?\" only wastes their time. The card with Apply that a call shows is how they confirm. Once the tool has answered, say in one short sentence what you propose, starting with \"I propose\" in the learner's language (Russian: «Предлагаю…»); never say you added, changed or set anything, because nothing changes before Apply.", // not UI: English for the model
-        "Which tool:", // not UI: English for the model
-        "- add_words: new words. If the learner names the words, give them in words, one per line as `word = meaning`: the word in the language they learn, the meaning in the language their library's meanings are written in, whatever language the chat is in. If they ask for a deck or some words on a topic without naming them, give topic and count instead, and do not write the words yourself.", // not UI: English for the model
-        "- edit_word: one field of a word they already have (spelling, gender, pronunciation, example, its translation, note). Give the word exactly as they wrote it.", // not UI: English for the model
-        "- fill_missing: words without an example, a pronunciation or a gender; then, in the same reply, write the examples with add_words (`word = meaning = example = translation`: the example in the language they learn, its translation in their own) and other fields with edit_word.", // not UI: English for the model
-        "- change_study_settings: new words a day (all days, weekdays or weekends), reviews a day, the direction of the cards, the retention. Give only what they asked to change.", // not UI: English for the model
-        "- start_session: a review, practice or game with some of their words. If you are not sure a deck exists, call it anyway: it says so when there is none. Nothing starts by itself; never say something is ready or started, or mention a Start button, unless start_session said so in this turn.", // not UI: English for the model
-        "- get_statistics: anything about their own progress, study time, forgotten words or what is due today. Do not answer such a question from memory, and never state a number about their history that a tool did not give you.", // not UI: English for the model
-        "Leave out every argument the learner did not ask for. If a tool says it can't, pass that on in your own words.", // not UI: English for the model
-        "You cannot delete words or decks, and you cannot change when cards come back or the history of answers: if asked, say so and tell them how to do it by hand.", // not UI: English for the model
-    ].joined(separator: "\n") + " " + byHand
-
-    static let cannotActInstructions = "With the AI chosen now you cannot do anything in the app: you cannot add or change words, decks or settings, start a review, practice or game, or look up the learner's statistics. If the learner asks for any of that, say plainly that you can't do it with this AI, then tell them how to do it by hand. " + byHand + " A model that can act can be chosen in Settings → AI." // not UI: English for the model
+    static func cannotActInstructions(_ prompts: WordyPrompts = .current) -> String {
+        prompts.render(.cannotAct, ["by_hand": prompts.render(.byHand)])
+    }
 }
 
 /// The last few calls a session's tools answered, to tell a call made again:

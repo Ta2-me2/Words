@@ -33,14 +33,11 @@ nonisolated enum DictationPhrases {
         return nil
     }
 
-    static func instructions(for profile: LanguageProfile) -> String {
-        let learning = LanguageCatalog.englishName(for: profile.learningCode)
-        let meanings = LanguageCatalog.englishName(for: profile.nativeCode)
-        return """
-        You write practice sentences for a dictation exercise in \(learning). Every line is one sentence, then a semicolon, \
-        then its translation into \(meanings). The sentences are natural and correct, short (five to twelve words), \
-        written to be heard and typed: no abbreviations, no digits. One per line. No numbering, no headings, no comments.
-        """
+    static func instructions(for profile: LanguageProfile, prompts: WordyPrompts = .current) -> String {
+        prompts.render(.dictationPhrases, [
+            "learning": LanguageCatalog.englishName(for: profile.learningCode),
+            "meanings": LanguageCatalog.englishName(for: profile.nativeCode),
+        ])
     }
 
     static func request(level: LearnerLevel, words: [String], profile: LanguageProfile) -> String {

@@ -152,7 +152,7 @@ func checkWordyToolsOnlyForActingModels() async {
     let first = acting.sessions.first
     check("a model with tools gets all six tools",
           first?.tools.map(\.name) == WordyTools.all.map(\.name))
-    check("and is told what it can do", first?.instructions.contains(WordyToolbox.actingInstructions) == true)
+    check("and is told what it can do", first?.instructions.contains(WordyToolbox.actingInstructions()) == true)
     check("with room for a long answer", first?.options.first?.maximumTokens == 1200)
     check("the chat knows it acts", actor.canAct)
 
@@ -162,8 +162,8 @@ func checkWordyToolsOnlyForActingModels() async {
         await askAndWait(chat, "Drill me.")
         let session = engine.sessions.first
         check("a model \(label) gets no tools", session?.tools.isEmpty == true)
-        check("and is told to say it cannot", session?.instructions.contains(WordyToolbox.cannotActInstructions) == true
-              && session?.instructions.contains(WordyToolbox.actingInstructions) == false)
+        check("and is told to say it cannot", session?.instructions.contains(WordyToolbox.cannotActInstructions()) == true
+              && session?.instructions.contains(WordyToolbox.actingInstructions()) == false)
         check("its answer keeps the ordinary length", session?.options.first?.maximumTokens == 500)
         check("the chat knows it cannot act", !chat.canAct)
     }
@@ -175,7 +175,7 @@ func checkWordyToolsOnlyForActingModels() async {
     let searching = searcher.sessions.first
     check("a cloud model that calls tools but does not act: the search, none of Wordy's tools",
           searching?.tools.map(\.name) == [AssistantText.searchToolName])
-    check("and it is told to say it cannot", searching?.instructions.contains(WordyToolbox.cannotActInstructions) == true
+    check("and it is told to say it cannot", searching?.instructions.contains(WordyToolbox.cannotActInstructions()) == true
           && searching?.options.first?.maximumTokens == 500)
 
     let cloud = FakeAIEngine("c", capabilities: [.toolCalling])
@@ -189,8 +189,8 @@ func checkWordyToolsOnlyForActingModels() async {
     let instructions = bare.sessions.first?.instructions ?? ""
     check("a chat with nowhere to read from offers nothing",
           bare.sessions.first?.tools.isEmpty == true
-            && !instructions.contains(WordyToolbox.actingInstructions)
-            && !instructions.contains(WordyToolbox.cannotActInstructions))
+            && !instructions.contains(WordyToolbox.actingInstructions())
+            && !instructions.contains(WordyToolbox.cannotActInstructions()))
 
     check("the catalogue: 4B and 9B call tools", ["qwen35-4b", "qwen35-9b"].allSatisfy {
         LocalModel.named($0)?.capabilities.contains(.toolCalling) == true })

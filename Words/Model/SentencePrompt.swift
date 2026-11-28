@@ -48,35 +48,17 @@ nonisolated enum SentencePrompt {
         ["ja", "zh", "th", "lo", "km", "my"].contains { code == $0 || code.hasPrefix($0 + "-") }
     }
 
-    static func instructions(for profile: LanguageProfile) -> String {
-        let learning = LanguageCatalog.englishName(for: profile.learningCode)
-        let native = LanguageCatalog.englishName(for: profile.nativeCode)
-
-        var lines: [String] = []
-        lines.append("You write example sentences for somebody learning \(learning). You are given one word; you write one sentence that uses it, and the translation of that sentence.")
-        lines.append("")
-        lines.append("THE SENTENCE")
-        lines.append("- In \(learning), and it must use the given word. A different form of the word — a plural, a conjugation, a case — is right and welcome.")
-        if unspacedLanguage(profile.learningCode) {
-            // No spaces to count words by, so the model is given the length in
-            // characters, which is also what the answer is checked against.
-            lines.append("- Between \(wordRange.lowerBound * 2) and \(wordRange.upperBound * 2) characters. One sentence, ending in a full stop.")
-        } else {
-            lines.append("- Between \(wordRange.lowerBound) and \(wordRange.upperBound) words. One sentence, ending in a full stop.")
-        }
-        lines.append("- Everyday language a beginner would actually meet. Simple present unless the word asks for something else.")
-        lines.append("- Grammatically perfect: articles, agreement, case and word order all correct. This is the whole point — a learner cannot tell a wrong sentence from a right one, and will learn whatever you write. If you are not certain a sentence is correct, write a simpler one you are certain of.")
-        lines.append("- Nothing that needs explaining: no names, no idioms, no wordplay.")
-        lines.append("- If the word has several meanings, take the one the learner was given and ignore the rest.")
-        lines.append("")
-        lines.append("THE TRANSLATION")
-        lines.append("- The same sentence in \(native), written naturally rather than word for word.")
-        lines.append("")
-        lines.append("HOW TO ANSWER")
-        lines.append("Two lines, and nothing else at all — no greeting before them, no note after them, no labels, no quotation marks, no explanation:")
-        lines.append("<the \(learning) sentence>")
-        lines.append("<the \(native) translation>")
-        return lines.joined(separator: "\n")
+    static func instructions(for profile: LanguageProfile, prompts: WordyPrompts = .current) -> String {
+        // No spaces to count words by, so the model is given the length in
+        // characters, which is also what the answer is checked against.
+        let length = unspacedLanguage(profile.learningCode)
+            ? "- Between \(wordRange.lowerBound * 2) and \(wordRange.upperBound * 2) characters. One sentence, ending in a full stop."
+            : "- Between \(wordRange.lowerBound) and \(wordRange.upperBound) words. One sentence, ending in a full stop."
+        return prompts.render(.sentence, [
+            "learning": LanguageCatalog.englishName(for: profile.learningCode),
+            "meanings": LanguageCatalog.englishName(for: profile.nativeCode),
+            "length_rule": length,
+        ])
     }
 
     static func ask(word: String, meaning: String) -> String {

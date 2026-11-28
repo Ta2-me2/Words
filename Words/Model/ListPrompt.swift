@@ -20,6 +20,12 @@ nonisolated enum ListPrompt {
     }
 
     static func standard(learning: String, native: String) -> String {
+        render(learning: learning, native: native, prompts: .standard)
+    }
+
+    /// The list prompt from a set of Wordy's prompts (`PromptKey.wordList`):
+    /// the standard set for A List, the set in use when Wordy writes a list.
+    static func render(learning: String, native: String, prompts: WordyPrompts) -> String {
         let word = LanguageCatalog.englishName(for: learning)
         let meaning = LanguageCatalog.englishName(for: native)
         let genders = LanguageGenders.genders(for: learning)
@@ -29,21 +35,7 @@ nonisolated enum ListPrompt {
         // tell the model not to write.
         let hasArticles = genders.first.flatMap { LanguageGenders.mark($0, language: learning) }?.isSpoken == true
 
-        var lines: [String] = []
-        lines.append("Whenever I ask you for vocabulary, write it in the format below and nothing else. A flashcard app reads it line by line, so the format has to be followed exactly.")
-        lines.append("")
-        lines.append("FORMAT")
-        lines.append("One word per line, with the fields separated by semicolons:")
-        lines.append("")
-        lines.append(gendered
-            ? "word;meaning;gender;[transcription];example;example translation;note"
-            : "word;meaning;[transcription];example;example translation;note")
-        lines.append("")
-        lines.append("FIELDS")
-        lines.append(hasArticles
-            ? "- word: the \(word) word, written the way a dictionary lists it. Write nouns without their article."
-            : "- word: the \(word) word or phrase, written the way a dictionary lists it.")
-        lines.append("- meaning: what it means in \(meaning). If it has several meanings, put them all in this one field, separated by commas.")
+        var genderField: String?
         if gendered {
             // The genders this language has, each named by what it is called
             // and shown by what the language writes for it. A language with no
@@ -55,25 +47,22 @@ nonisolated enum ListPrompt {
                 }
                 return "\(gender.short) for \(gender.title.lowercased()) (\(mark.text))"
             }
-            lines.append("- gender: for nouns only — \(described.joined(separator: ", ")). Leave it empty for every other kind of word.")
+            genderField = "- gender: for nouns only — \(described.joined(separator: ", ")). Leave it empty for every other kind of word."
         }
-        lines.append("- transcription: how the word is said, written inside square brackets — IPA, or the sounds spelled out in the \(meaning) alphabet. The brackets are what marks the field, so it can never be mistaken for an example. Optional.")
-        lines.append("- example: a short, natural \(word) sentence that uses the word. Optional.")
-        lines.append("- example translation: that sentence in \(meaning). Optional.")
-        lines.append("- note: anything worth remembering with the word — a plural, an irregular form, a warning. One short line. Optional.")
-        lines.append("")
-        lines.append("RULES")
-        lines.append("- Only the word and its meaning are required.")
-        lines.append("- Leave out a transcription you do not have: it is found by its brackets, not by its place, so it never needs an empty column.")
-        if gendered {
-            lines.append("- When any other field is empty but a later one is not, keep its semicolons: a verb with an example is word;meaning;;example;example translation.")
-        } else {
-            lines.append("- When any other field is empty but a later one is not, keep its semicolons: a word with only a note is word;meaning;;;note.")
-        }
-        lines.append("- Never use a semicolon inside a field.")
-        lines.append("- No numbering, bullets, headings, blank lines or comments between the lines.")
-        lines.append("- Give the whole list in a single code block, so it can be copied in one go.")
-        return lines.joined(separator: "\n")
+        return prompts.render(.wordList, [
+            "learning": word,
+            "meanings": meaning,
+            "format": gendered
+                ? "word;meaning;gender;[transcription];example;example translation;note"
+                : "word;meaning;[transcription];example;example translation;note",
+            "word_field": hasArticles
+                ? "- word: the \(word) word, written the way a dictionary lists it. Write nouns without their article."
+                : "- word: the \(word) word or phrase, written the way a dictionary lists it.",
+            "gender_field": genderField,
+            "empty_fields_rule": gendered
+                ? "- When any other field is empty but a later one is not, keep its semicolons: a verb with an example is word;meaning;;example;example translation."
+                : "- When any other field is empty but a later one is not, keep its semicolons: a word with only a note is word;meaning;;;note.",
+        ])
     }
 
     /// What a learner's saved version is, or the standard one if they never

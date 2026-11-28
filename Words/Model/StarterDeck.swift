@@ -13,8 +13,8 @@ nonisolated enum StarterDeck {
     static let deckName = String(localized: "First Words")
     typealias Problem = WordyWordList.Problem
 
-    static func instructions(for profile: LanguageProfile) -> String {
-        WordyWordList.instructions(for: profile)
+    static func instructions(for profile: LanguageProfile, prompts: WordyPrompts = .current) -> String {
+        WordyWordList.instructions(for: profile, prompts: prompts)
     }
 
     static func request(

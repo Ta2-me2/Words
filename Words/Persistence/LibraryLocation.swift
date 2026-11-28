@@ -60,6 +60,8 @@ nonisolated enum LibraryLocation {
     /// What Wordy remembers about the learner: `Wordy/Memory.json`.
     static let wordyFolder = "Wordy" // not UI: a folder name
     static let memoryFilename = "Memory.json"
+    /// The learner's changes to Wordy's prompts: `Wordy/Prompts.json` (F41).
+    static let promptsFilename = "Prompts.json"
 
     /// `~/Library/Application Support/Words/Inbox`
     static var inboxURL: URL {

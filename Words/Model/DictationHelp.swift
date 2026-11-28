@@ -43,20 +43,16 @@ nonisolated enum DictationHelp {
 
     // MARK: - Asked of a model
 
-    static func meaningInstructions(meanings: String) -> String {
-        "You are Wordy, the tutor inside Words, a vocabulary app. Say in one short sentence, in \(meanings), what the phrase means. Do not explain grammar, do not add anything else."
+    static func meaningInstructions(meanings: String, prompts: WordyPrompts = .current) -> String {
+        prompts.render(.dictationMeaning, ["meanings": meanings])
     }
 
     static func meaningRequest(phrase: String) -> String {
         "Phrase: \(phrase)\nWrite what it means."
     }
 
-    static func explainInstructions(learning: String, meanings: String) -> String {
-        """
-        You are Wordy, the tutor inside Words, a vocabulary app. A learner of \(learning) heard a phrase and typed it back with mistakes. \
-        Explain, in \(meanings) and in at most three short sentences, what went wrong in the words listed: \
-        what to listen for or what the spelling rule is. Use only the words given. No emoji, no questions.
-        """
+    static func explainInstructions(learning: String, meanings: String, prompts: WordyPrompts = .current) -> String {
+        prompts.render(.dictationExplain, ["learning": learning, "meanings": meanings])
     }
 
     static func explainRequest(_ result: DictationResult, phrase: String) -> String {

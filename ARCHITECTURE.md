@@ -784,6 +784,39 @@ Settings › Wordy (`Features/Wordy/WordySettings.swift`) lists every fact by se
 removes, adds or forgets them all through `MemoryStore`; "forget everything" clears
 `Memory.json`'s facts only.
 
+### Wordy's prompts
+
+Every instruction the app gives a model is a template in `Model/WordyPrompts.swift`
+(F41): a `PromptKey` with a group, an English standard text, the placeholders the
+app fills, and — for the five prompts whose answer the app parses (memory
+extraction, word list, example sentence, card fill, dictation phrases) — the parts
+of the text that describe that answer. `WordyPrompts.render` fills `{name}` with a
+value; a value of `nil` takes the placeholder's whole line out ("- has studied
+{streak_days} days in a row." on the first day), a name with no value stays as
+typed. The alternatives the app chooses between are prompts too: the tutor's
+`{study_mode}`, `{focus}` and `{library}` are `tutorReview`/`tutorPractice`,
+`tutorCard`/`tutorFreeChat`, `tutorSearch`/`tutorNoSearch`; `{by_hand}` in `acting`
+and `cannotAct` is `byHand`. Lines the app works out from the language (the
+list's format and gender column, the length of an example, the labelled lines of
+a card fill) are values. Unchanged, every prompt is byte for byte the text the app
+sent before templates: `Tests/WordyPromptChecks.swift` holds them to
+`Tests/Fixtures/wordy-prompts.txt`, taken from the code before the change.
+
+The set in use is registered once (`WordyPrompts.register`, a `Mutex`, like
+`LanguageCatalog.register`) and every builder takes `prompts: WordyPrompts = .current`,
+so chats, games, sheets and the bridge's chat get a learner's changes without the
+set being handed down through views; the checks and `Spikes/ModelSpike`, which
+register nothing, measure the standard set. `PromptStore` (`Persistence`) reads and
+writes `Wordy/Prompts.json` and registers what it holds: only the prompts that
+differ from the standard, each with the FNV-1a fingerprint of the standard it
+replaced, so an improved standard reaches everyone who never changed it and a
+prompt changed from an older one is marked (`outdated`). Setting a prompt to its
+standard text removes it; with nothing changed there is no file. A file it cannot
+read is renamed `Prompts-unreadable-<date>.json`; keys of a newer version are kept
+and written back. `BridgeHost` owns the store, so it is read with a window or
+without one. A List's "AI Prompt…" (`ListPrompt.standard`, `LanguageProfile.listPrompt`)
+is for another AI's chat and stays apart.
+
 ### Wordy's actions
 
 What Wordy may change (F29) is plain `Model` code, checked without a window.

@@ -35,8 +35,11 @@ nonisolated enum WordyWordList {
     }
 
     /// The instructions of the session that writes the list.
-    static func instructions(for profile: LanguageProfile) -> String {
-        ListPrompt.standard(for: profile)
+    ///
+    /// The learner's own prompts for Wordy (`PromptKey.wordList`), not the
+    /// version of A List's "AI Prompt…" they keep for another AI's chat.
+    static func instructions(for profile: LanguageProfile, prompts: WordyPrompts = .current) -> String {
+        ListPrompt.render(learning: profile.learningCode, native: profile.nativeCode, prompts: prompts)
     }
 
     /// How many of the learner's own words the model is told to leave out.

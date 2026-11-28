@@ -30,18 +30,14 @@ nonisolated enum CardFillPrompt {
     /// Past this a "pronunciation" is a sentence about the pronunciation.
     static let transcriptionLimit = 60
 
-    static func instructions(for profile: LanguageProfile, wanted: Set<EntryField>) -> String {
+    static func instructions(
+        for profile: LanguageProfile, wanted: Set<EntryField>, prompts: WordyPrompts = .current
+    ) -> String {
         let learning = LanguageCatalog.englishName(for: profile.learningCode)
         let native = LanguageCatalog.englishName(for: profile.nativeCode)
         let range = SentencePrompt.wordRange
 
         var lines: [String] = []
-        lines.append("You fill in a flashcard for somebody learning \(learning). You are given one word and what it means; you write the missing parts of its card.")
-        lines.append("")
-        lines.append("Everything must be correct: a learner cannot tell a wrong answer from a right one, and will learn whatever you write. Leave a line out rather than guess.")
-        lines.append("")
-        lines.append("HOW TO ANSWER")
-        lines.append("These lines, each beginning with its label, and nothing else at all — no greeting, no notes, no quotation marks:")
         if wanted.contains(.gender), let choices = genderChoices(for: profile.learningCode) {
             lines.append("Gender: <\(choices), or - if the word is not a noun>")
         }
@@ -52,7 +48,10 @@ nonisolated enum CardFillPrompt {
             lines.append("Example: <one everyday \(learning) sentence that uses the word, \(range.lowerBound) to \(range.upperBound) words, grammatically perfect, ending in a full stop>")
             lines.append("Translation: <the same sentence in \(native), written naturally>")
         }
-        return lines.joined(separator: "\n")
+        return prompts.render(.cardFill, [
+            "learning": learning,
+            "answer_lines": lines.isEmpty ? nil : lines.joined(separator: "\n"),
+        ])
     }
 
     static func ask(word: String, meaning: String) -> String {

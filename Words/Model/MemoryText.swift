@@ -9,8 +9,8 @@ nonisolated enum MemoryText {
         var text: String
     }
 
-    static func extractionInstructions(learning: String) -> String {
-        "You read one exchange between a learner of \(learning) and their tutor Wordy and pick out at most one lasting fact the learner said about themselves. Facts worth keeping: how they like answers (short, with examples, in which language), their interests, their goal, their level, topics they find hard. Not worth keeping: questions about words, anything about the tutor, anything said only for this card. Reply with exactly NONE, or one line: GENERAL: <fact> (about them or how they like answers) or LANGUAGE: <fact> (about learning \(learning)). Write the fact in the third person, at most 15 words, in the language the learner writes in."
+    static func extractionInstructions(learning: String, prompts: WordyPrompts = .current) -> String {
+        prompts.render(.memoryExtraction, ["learning": learning])
     }
 
     static func extractionRequest(question: String, answer: String, known: [String]) -> String {
@@ -58,42 +58,35 @@ nonisolated enum MemoryText {
 
     /// The memory as the model is told it, within a budget of tokens: the
     /// newest facts first, then what the study history says.
-    static func block(facts: [MemoryFact], trends: LearnerTrends?, budgetTokens: Int) -> String? {
-        var lines: [String] = []
-        func fits(_ extra: String) -> Bool {
-            ChatContext.estimate((lines + [extra]).joined(separator: "\n")) <= budgetTokens
+    static func block(
+        facts: [MemoryFact], trends: LearnerTrends?, budgetTokens: Int, prompts: WordyPrompts = .current
+    ) -> String? {
+        func fits(_ text: String) -> Bool { ChatContext.estimate(text) <= budgetTokens }
+        // The facts that fit, newest first: one more line until the next one
+        // would not.
+        var remembered: String?
+        var kept: [String] = []
+        for fact in facts {
+            let tried = prompts.render(.memoryFacts, ["facts": (kept + ["- \(fact.text)"]).joined(separator: "\n")])
+            guard fits(tried) else { break }
+            kept.append("- \(fact.text)")
+            remembered = tried
         }
-        if !facts.isEmpty {
-            let header = "What you remember about the learner (they told you in earlier conversations; follow what they asked for):"
-            if fits(header) {
-                lines.append(header)
-                for fact in facts {
-                    let line = "- \(fact.text)"
-                    guard fits(line) else { break }
-                    lines.append(line)
-                }
-                if lines.count == 1 { lines = [] }
-            }
-        }
+        var history: String?
         if let trends, !trends.isEmpty {
-            var stats: [String] = []
-            if !trends.hardWords.isEmpty {
-                stats.append("- Words they keep forgetting lately: \(trends.hardWords.joined(separator: ", ")).")
-            }
-            if trends.daysLastWeek > 0 {
-                stats.append("- Studied \(trends.minutesLastWeek) minutes on \(trends.daysLastWeek) days in the last week.")
-            }
-            if let part = trends.usualTime {
-                stats.append("- Usually studies in the \(part.rawValue).")
-            }
-            let header = "From their study history (worked out by the app):"
-            if !stats.isEmpty, fits(([header] + stats).joined(separator: "\n")) {
-                if !lines.isEmpty { lines.append("") }
-                lines.append(header)
-                lines += stats
+            let values: [String: String?] = [
+                "hard_words": trends.hardWords.isEmpty ? nil : trends.hardWords.joined(separator: ", "),
+                "minutes": trends.daysLastWeek > 0 ? "\(trends.minutesLastWeek)" : nil,
+                "days": trends.daysLastWeek > 0 ? "\(trends.daysLastWeek)" : nil,
+                "time_of_day": trends.usualTime?.rawValue,
+            ]
+            if values.values.contains(where: { $0 != nil }) {
+                let text = prompts.render(.memoryHistory, values)
+                if fits([remembered, text].compactMap { $0 }.joined(separator: "\n")) { history = text }
             }
         }
-        return lines.isEmpty ? nil : lines.joined(separator: "\n")
+        let parts = [remembered, history].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: "\n\n")
     }
 
     static func budget(for window: ContextWindow) -> Int {

@@ -206,8 +206,8 @@ func checkWordyWritingReplies() {
             == WordyRefusal.nothingToDo.explanation)
 
     check("all six tools are described to a model", WordyToolbox.offered == WordyTools.all.map(\.name) && WordyToolbox.offered.count == 6)
-    check("the instructions name the card", WordyToolbox.actingInstructions.contains("Apply")
-          && WordyToolbox.actingInstructions.contains("add_words") && WordyToolbox.actingInstructions.contains("fill_missing"))
+    check("the instructions name the card", WordyToolbox.actingInstructions().contains("Apply")
+          && WordyToolbox.actingInstructions().contains("add_words") && WordyToolbox.actingInstructions().contains("fill_missing"))
 
     check("none of it changed the library", applyBytes(world.library) == before)
 }

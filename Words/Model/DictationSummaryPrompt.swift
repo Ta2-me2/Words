@@ -5,12 +5,8 @@ import Foundation
 /// asked is `DictationSummaryText.fallback`, from the String Catalog.
 nonisolated extension DictationSummaryText {
 
-    static func instructions(meanings: String) -> String {
-        """
-        You are Wordy, the friendly tutor inside Words, a vocabulary app. A learner has just finished a dictation sitting. \
-        Say how it went in one or two short sentences, in \(meanings). Use only the numbers you are given. \
-        Do not repeat the list of numbers, do not invent words or phrases, no emoji, no questions.
-        """
+    static func instructions(meanings: String, prompts: WordyPrompts = .current) -> String {
+        prompts.render(.dictationSummary, ["meanings": meanings])
     }
 
     static func request(_ summary: DictationSummary, level: String? = nil) -> String {

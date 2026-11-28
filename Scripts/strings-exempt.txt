@@ -14,6 +14,7 @@ Words/Model/CardFillPrompt.swift — prompt for a model; models are always asked
 Words/Model/SentencePrompt.swift — prompt for a model
 Words/Model/DictationPhrases.swift — prompt for a model
 Words/Model/MemoryText.swift — prompt for a model
+Words/Model/WordyPrompts.swift — the standard prompts for models and their placeholders' notes (F41); models are always asked in English
 Words/Model/WordyToolSpecs.swift — tool descriptions for a model
 Words/Model/WordyReads.swift — tool results for a model
 Words/Model/ListPrompt.swift — prompt the learner copies into an outside AI; kept English (DECISIONS 177)

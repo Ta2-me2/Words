@@ -25,6 +25,9 @@ final class BridgeHost {
     let ai: AIHub
     /// The one store of chats: the window's and the browser's go through it.
     let chats = ChatStore()
+    /// The learner's changes to Wordy's prompts (F41): read before the first
+    /// model is asked, with a window or without one.
+    let prompts = PromptStore()
     /// False for a Words the broker started, until the learner asks for the
     /// window: `.defaultLaunchBehavior(.suppressed)` was not enough, the window
     /// still came up (found in the measurements, 22a).
@@ -176,7 +179,8 @@ final class BridgeHost {
     // MARK: - A chat from the browser
 
     private func chatInstructions(_ request: BridgeChat.Request, engine: any AIEngine) -> String {
-        BridgeChat.instructions(
+        prompts.load()
+        return BridgeChat.instructions(
             for: request,
             library: currentLibrary() ?? FileLibraryPersistence().peek(),
             memory: currentMemory() ?? MemoryStore.peek(root: LibraryLocation.folder),

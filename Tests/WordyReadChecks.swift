@@ -113,8 +113,8 @@ func checkWordyToolSpecs() {
     check("none of them deletes or resets",
           !all.contains { spec in ["delete", "remove", "reset", "forget", "history", "schedule"].contains { spec.name.contains($0) } })
     check("the instructions say what Wordy cannot do",
-          WordyTools.instructions.contains("cannot delete words or decks")
-            && WordyTools.instructions.contains("answers"))
+          WordyToolbox.actingInstructions().contains("cannot delete words or decks")
+            && WordyToolbox.actingInstructions().contains("history of answers"))
 
     // The values the descriptions promise are the values the parsers accept.
     let world = readWorld()

@@ -97,13 +97,4 @@ nonisolated extension WordyTools {
             ]
         ),
     ]
-
-    /// What the model is told about its job. The refusals are not left to it
-    /// alone, but it should not be surprised by them either.
-    static let instructions = """
-        You are Wordy, a helper inside a vocabulary app. Use a tool when the learner asks you to change or start something, or asks about their own statistics; if no tool fits, just answer. \
-        For changes, call the tool with everything it needs: the learner will see a card with what would change and decides whether to apply it. \
-        You cannot delete words or decks, and you cannot change when cards come back or the history of answers: if asked, say so and suggest how to do it by hand. \
-        Never invent words you were not asked for, and write only what you are sure of.
-        """
 }

@@ -42,6 +42,7 @@ struct WordsApp: App {
                     delegate.memory = memory
                     BridgeHost.shared.currentLibrary = { [store] in store.loadState == .ready ? store.library : nil }
                     BridgeHost.shared.currentMemory = { [memory] in memory.isLoaded ? memory.memory : nil }
+                    BridgeHost.shared.prompts.load()
                     await memory.load()
                 }
         }
