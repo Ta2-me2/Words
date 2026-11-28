@@ -823,7 +823,13 @@ described by nothing and reported). So is what goes beside a question (group
 answer to keep back (`keepsAnswerHidden`), library facts, the question, the reply
 language, the summary and the Apply / Not now / Undo notes. A line that is there only
 on a condition carries a placeholder whose value is empty, or `nil` to drop it
-(`{when_picture}`). A List's "AI Prompt…" (`ListPrompt.standard`, `LanguageProfile.listPrompt`)
+(`{when_picture}`). The editor is a window of its own, "Wordy’s Prompts"
+(`Features/Wordy/PromptEditor.swift`, opened from Settings › Wordy): a warning until
+the learner ticks "Don’t ask again", the prompts by group, the text of one with its
+placeholders as buttons and `WordyPrompts.report` under it, Restore Standard and
+Restore All. A change is kept 0.4 s after the last key and when the prompt is left.
+The names, uses and placeholder notes people read are in
+`Features/Wordy/PromptTexts.swift`, from the String Catalog. A List's "AI Prompt…" (`ListPrompt.standard`, `LanguageProfile.listPrompt`)
 is for another AI's chat and stays apart.
 
 ### Wordy's actions

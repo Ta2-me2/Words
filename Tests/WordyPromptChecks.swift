@@ -276,6 +276,10 @@ func checkPromptStore() {
     let again = PromptStore(root: root)
     again.load()
     check("a change made from an older standard is marked", again.outdated == [.tutor] && again.prompts.template(.tutor) == "Old tutor.")
+    again.keepMine(.tutor)
+    check("keeping one's own change stops marking it, the text stays",
+          again.outdated.isEmpty && again.prompts.template(.tutor) == "Old tutor."
+            && onDisk()?.prompts["tutor"]?.standard == PromptKey.tutor.standardFingerprint)
     again.restoreAll()
     check("a key of a newer version survives restoring all", onDisk()?.prompts.keys.sorted() == ["someFutureKey"])
 

@@ -124,6 +124,15 @@ final class PromptStore {
         changed()
     }
 
+    /// Keeps a change made from an older standard as it is, and stops
+    /// marking it: the standard it now stands beside is the current one.
+    func keepMine(_ key: PromptKey) {
+        guard isLoaded, var edit = file.prompts[key.rawValue], edit.standard != key.standardFingerprint else { return }
+        edit.standard = key.standardFingerprint
+        file.prompts[key.rawValue] = edit
+        changed()
+    }
+
     func restore(_ key: PromptKey) {
         set(key, to: key.standard)
     }

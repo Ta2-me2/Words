@@ -65,7 +65,16 @@ struct WordsApp: App {
                 .environment(memory)
                 .environment(installer)
                 .environment(ai)
+                .environment(BridgeHost.shared.prompts)
         }
+
+        // Wordy's prompts, to read, change and restore (F41).
+        Window("Wordy’s Prompts", id: PromptEditor.windowID) {
+            PromptEditor()
+                .environment(BridgeHost.shared.prompts)
+        }
+        .defaultSize(width: 900, height: 620)
+        .windowResizability(.contentMinSize)
 
         #if DEBUG
         Window("Wordy Gallery", id: "wordy-gallery") { WordyGallery() }

@@ -77,6 +77,8 @@ struct WordySettings: View {
             } footer: {
                 Text("Your words and chats are not affected.")
             }
+
+            WordyPromptsSection()
         }
         .formStyle(.grouped)
         .frame(height: 560)

@@ -33,15 +33,13 @@ nonisolated enum PromptGroup: String, CaseIterable, Sendable {
     case chat, memory, writing, dictation, tools, question
 }
 
-/// A value the app puts into a template.
+/// A value the app puts into a template. What it stands for is said in the
+/// editor (`PromptKey.about`, from the String Catalog).
 nonisolated struct PromptPlaceholder: Hashable, Sendable {
     var name: String
-    /// What it stands for, in English, for the editor.
-    var about: String
 
-    init(_ name: String, _ about: String) {
+    init(_ name: String) {
         self.name = name
-        self.about = about
     }
 
     var token: String { "{\(name)}" }
@@ -300,55 +298,55 @@ nonisolated extension PromptKey {
     }
 
     var placeholders: [PromptPlaceholder] {
-        let learning = PromptPlaceholder("learning", "The language being learned, in English: German.")
-        let meanings = PromptPlaceholder("meanings", "The language the meanings are written in, in English: Russian.")
+        let learning = PromptPlaceholder("learning")
+        let meanings = PromptPlaceholder("meanings")
         switch self {
         case .tutor:
             return [
-                PromptPlaceholder("helping_with", "“with the flashcard in front of them” beside a card, “with the language they are learning” in a free chat."),
+                PromptPlaceholder("helping_with"),
                 learning, meanings,
-                PromptPlaceholder("word_count", "How many words the library has in this language: 120 words."),
-                PromptPlaceholder("known_well", "How many of them are known well (an interval of three weeks or more)."),
-                PromptPlaceholder("streak_days", "Days studied in a row; the line is left out below two."),
-                PromptPlaceholder("study_mode", "The prompt “Tutor: a review” or “Tutor: practice”."),
-                PromptPlaceholder("focus", "The prompt “Tutor: beside a card” or “Tutor: a free chat”."),
-                PromptPlaceholder("library", "The prompt “Tutor: with library search” or “Tutor: without library search”."),
+                PromptPlaceholder("word_count"),
+                PromptPlaceholder("known_well"),
+                PromptPlaceholder("streak_days"),
+                PromptPlaceholder("study_mode"),
+                PromptPlaceholder("focus"),
+                PromptPlaceholder("library"),
             ]
         case .tutorReview, .tutorPractice:
             return []
         case .tutorCard, .tutorFreeChat:
             return [learning]
         case .tutorSearch:
-            return [PromptPlaceholder("search_tool", "The name of the library search tool.")]
+            return [PromptPlaceholder("search_tool")]
         case .tutorNoSearch:
-            return [PromptPlaceholder("visible", "“this card” beside a card, “what the learner tells you” in a free chat.")]
+            return [PromptPlaceholder("visible")]
         case .acting, .cannotAct:
-            return [PromptPlaceholder("by_hand", "The prompt “How to do it by hand”.")]
+            return [PromptPlaceholder("by_hand")]
         case .byHand, .compaction:
             return []
         case .memoryFacts:
-            return [PromptPlaceholder("facts", "What Wordy remembers, one “- ” line per fact, newest first, as many as fit.")]
+            return [PromptPlaceholder("facts")]
         case .memoryHistory:
             return [
-                PromptPlaceholder("hard_words", "Words forgotten again and again lately; the line is left out when there are none."),
-                PromptPlaceholder("minutes", "Minutes studied in the last week; the line is left out on a week with none."),
-                PromptPlaceholder("days", "Days studied in the last week."),
-                PromptPlaceholder("time_of_day", "morning, afternoon, evening or night; the line is left out until there is a habit."),
+                PromptPlaceholder("hard_words"),
+                PromptPlaceholder("minutes"),
+                PromptPlaceholder("days"),
+                PromptPlaceholder("time_of_day"),
             ]
         case .memoryExtraction:
             return [learning]
         case .wordList:
             return [
                 learning, meanings,
-                PromptPlaceholder("format", "The order of the fields, with a gender column for a language that has genders."),
-                PromptPlaceholder("word_field", "How to write the word: without the article in a language that has articles."),
-                PromptPlaceholder("gender_field", "The genders of the language and how to mark them; the line is left out for a language without."),
-                PromptPlaceholder("empty_fields_rule", "How to keep the semicolons of empty fields, with an example for this format."),
+                PromptPlaceholder("format"),
+                PromptPlaceholder("word_field"),
+                PromptPlaceholder("gender_field"),
+                PromptPlaceholder("empty_fields_rule"),
             ]
         case .sentence:
-            return [learning, meanings, PromptPlaceholder("length_rule", "How long the sentence is: in words, or in characters for a language written without spaces.")]
+            return [learning, meanings, PromptPlaceholder("length_rule")]
         case .cardFill:
-            return [learning, PromptPlaceholder("answer_lines", "The labelled lines asked for: only the parts of the card that are still empty.")]
+            return [learning, PromptPlaceholder("answer_lines")]
         case .dictationPhrases, .dictationExplain:
             return [learning, meanings]
         case .dictationMeaning, .dictationSummary:
@@ -356,56 +354,56 @@ nonisolated extension PromptKey {
         case .toolAddWords:
             return [
                 learning, meanings,
-                PromptPlaceholder("min_count", "The fewest words of a deck on a topic."),
-                PromptPlaceholder("max_count", "The most words of a deck on a topic."),
-                PromptPlaceholder("default_count", "How many words a deck on a topic has when no number is given."),
+                PromptPlaceholder("min_count"),
+                PromptPlaceholder("max_count"),
+                PromptPlaceholder("default_count"),
             ]
         case .toolEditWord, .toolChangeStudySettings, .toolFillMissing, .toolStartSession, .toolGetStatistics, .toolFindWords:
             return []
         case .cardOnScreen:
             return [
-                PromptPlaceholder("word", "The word as the learner reads it, with its article, and its gender in words where the language shows none."),
-                PromptPlaceholder("meaning", "The meaning on the card."),
-                PromptPlaceholder("example", "The example sentence; the line is left out when there is none."),
-                PromptPlaceholder("example_translation", "The example's translation; the line is left out when there is none."),
-                PromptPlaceholder("note", "The note; the line is left out when there is none."),
-                PromptPlaceholder("deck", "The card's deck; the line is left out when it has none."),
-                PromptPlaceholder("progress", "Where the word stands: new, being learned, in review, how often forgotten."),
-                PromptPlaceholder("when_meaning_shown", "Empty; the line is left out unless the card shows the meaning and asks for the word."),
-                PromptPlaceholder("when_picture", "Empty; the line is left out unless the model is sent the card's picture."),
-                PromptPlaceholder("reveal_state", "The prompt “Card turned over” or “Card face down”."),
+                PromptPlaceholder("word"),
+                PromptPlaceholder("meaning"),
+                PromptPlaceholder("example"),
+                PromptPlaceholder("example_translation"),
+                PromptPlaceholder("note"),
+                PromptPlaceholder("deck"),
+                PromptPlaceholder("progress"),
+                PromptPlaceholder("when_meaning_shown"),
+                PromptPlaceholder("when_picture"),
+                PromptPlaceholder("reveal_state"),
             ]
         case .dictationOnScreen:
             return [
-                PromptPlaceholder("phrase", "The phrase read aloud."),
-                PromptPlaceholder("translation", "Its translation; the line is left out when there is none."),
-                PromptPlaceholder("reveal_state", "The prompt “Phrase marked” or “Phrase still being typed”."),
+                PromptPlaceholder("phrase"),
+                PromptPlaceholder("translation"),
+                PromptPlaceholder("reveal_state"),
             ]
         case .cardRevealed, .cardHidden:
-            return [PromptPlaceholder("answer_kind", "word or meaning: what the card asks for.")]
+            return [PromptPlaceholder("answer_kind")]
         case .dictationRevealed, .dictationHidden, .appliedNote, .dismissedNote, .undoneNote:
             return []
         case .withheldCard:
             return [
-                PromptPlaceholder("answer_kind", "word or meaning: what the card asks for."),
-                PromptPlaceholder("answer", "The answer itself, which the reply must not give away."),
+                PromptPlaceholder("answer_kind"),
+                PromptPlaceholder("answer"),
             ]
         case .withheldDictation:
-            return [PromptPlaceholder("phrase", "The phrase, which the reply must not give away.")]
+            return [PromptPlaceholder("phrase")]
         case .libraryFact:
             return [
-                PromptPlaceholder("word", "A word of the learner's library named in the question, with its article."),
-                PromptPlaceholder("meaning", "Its meaning."),
-                PromptPlaceholder("status", "not started, being learned, in review or known well."),
+                PromptPlaceholder("word"),
+                PromptPlaceholder("meaning"),
+                PromptPlaceholder("status"),
             ]
         case .question:
-            return [PromptPlaceholder("question", "What the learner typed.")]
+            return [PromptPlaceholder("question")]
         case .replyLanguage:
-            return [PromptPlaceholder("language", "The language the question is written in, in English.")]
+            return [PromptPlaceholder("language")]
         case .earlierSummary:
-            return [PromptPlaceholder("summary", "The summary of the earlier part of a long chat.")]
+            return [PromptPlaceholder("summary")]
         case .leftOut:
-            return [PromptPlaceholder("count", "How many earlier messages are not sent.")]
+            return [PromptPlaceholder("count")]
         }
     }
 
