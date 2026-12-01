@@ -41,9 +41,11 @@ struct GameCover<DeckMenu: View>: View {
                             .font(.callout)
                             .foregroundStyle(Palette.secondaryText)
                     } else {
+                        // Never `fixedSize`: a menu is as wide as its longest
+                        // deck name, and one long name would push the row out
+                        // of the card. It gives way; Play does not.
                         picker
                             .labelsHidden()
-                            .fixedSize()
                             .help("Which words the game is played with")
                     }
 
@@ -52,6 +54,7 @@ struct GameCover<DeckMenu: View>: View {
                     Button("Play", action: play)
                         .buttonStyle(.borderedProminent)
                         .controlSize(.large)
+                        .fixedSize()
                         .disabled(!canPlay)
                 }
 

@@ -220,8 +220,8 @@ struct DictationScreen: View {
                                 Text(store.library.path(of: deck)).tag(Optional(deck.id))
                             }
                         }
+                        // As wide as its longest deck name, but no wider than the row.
                         .labelsHidden()
-                        .fixedSize()
                     }
                 }
 
@@ -266,6 +266,7 @@ struct DictationScreen: View {
     private func setting(_ title: LocalizedStringResource, help: String, @ViewBuilder control: () -> some View) -> some View {
         HStack(spacing: 12) {
             Text(title)
+                .fixedSize()
             Spacer(minLength: 12)
             control()
         }

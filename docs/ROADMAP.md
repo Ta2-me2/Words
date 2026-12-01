@@ -1417,6 +1417,8 @@
 
 - 29.11.2026 (после закрытия, по просьбе пользователя) — «See All» у Hard to Remember открывает Library только с этими словами, фильтр сбрасывается при переходе (DECISIONS п. 192; `Router`, `LibraryView`, `LibraryTable`, `WordRow`, `Insights`); проверки — `checkHardWordsFilter` и `checkLibraryTable` в `Tests/LibraryChecks.swift`. Ждёт проверки пользователем.
 
+- 01.12.2026 (после закрытия, по просьбе пользователя) — обложка Games не разъезжается от длинного имени колоды: меню колод сжимается (`GameCover`, `fixedSize` снят с меню и поставлен на Play), то же у «Deck» в `DictationScreen`. Проверено пользователем 01.12.2026.
+
 **Закрыт 28.11.2026** пользователем: все правки проверены вручную. `Tests/run.sh`, `xcodebuild` и `strings-check` — зелёные.
 
 ### Этап 25f. Свои промпты Wordy
