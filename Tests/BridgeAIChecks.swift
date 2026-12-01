@@ -301,7 +301,8 @@ func checkBridgeAI() async {
     }
 
     section("Bridge: failures")
-    let reasons = AIFailure.examples.map(\.bridgeReason)
+    // The contract has no word for the day's limit: to the browser it is rate-limited.
+    let reasons = AIFailure.examples.filter { $0 != .dailyLimit }.map(\.bridgeReason)
     check("every kind of failure has its own reason", Set(reasons).count == reasons.count)
     check("the reasons are kebab-case words", reasons.allSatisfy { $0.range(of: "^[a-z]+(-[a-z]+)*$", options: .regularExpression) != nil })
     do {
@@ -479,7 +480,7 @@ func checkBridgeAI() async {
         let folder = FileManager.default.temporaryDirectory.appending(path: "bridge-key-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
-        let handler = BridgeHandler(folder: folder, wordsVersion: "9.9.9")
+        let handler = BridgeHandler(folder: folder, wordsVersion: "9.9.9", readSetting: { _ in nil })
         for op in ["hello", "snapshot"] {
             everything += String(decoding: handler.respond(to: Data(#"{"v":1,"id":"x","op":"\#(op)"}"#.utf8)), as: UTF8.self)
         }
@@ -733,7 +734,7 @@ func checkBridgeRelay() async {
         let wake = BridgeWake(
             connect: { BridgeSocket.connect(to: $0) }, launch: {},
             pause: { Thread.sleep(forTimeInterval: $0) }, now: { Date() }, budget: 2, interval: 0.01)
-        let handler = BridgeHandler(folder: folder, wordsVersion: "9.9.9")
+        let handler = BridgeHandler(folder: folder, wordsVersion: "9.9.9", readSetting: { _ in nil })
         let relay = BridgeRelay(socketPath: path, wake: wake, handle: { handler.respond(to: $0) }, output: { log.add($0) })
         func send(_ json: String) { relay.receive(Data(json.utf8)) }
 

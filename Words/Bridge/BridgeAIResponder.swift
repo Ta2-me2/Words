@@ -6,7 +6,7 @@ extension AIFailure {
         switch self {
         case .noNetwork: "no-network"
         case .badKey: "bad-key"
-        case .rateLimited: "rate-limited"
+        case .rateLimited, .dailyLimit: "rate-limited"
         case .modelMissing: "model-missing"
         case .contextFull: "context-full"
         case .unsupportedLanguage: "unsupported-language"
@@ -36,8 +36,9 @@ extension AIReadiness {
 
 /// Answers the requests that reach Words over the bridge socket: `ai.ask`
 /// (streamed), `ai.cancel` and `ai.status`. Asks run one at a time, in the
-/// order they came. Nothing here writes the library, the chats or the memory,
-/// and nothing here ever puts an API key into an answer.
+/// order they came. Nothing here writes the library, the chats or the memory.
+/// `keys.put` and `keys.get` are handed on as they are; no other answer ever
+/// has an API key in it.
 @MainActor
 final class BridgeAIResponder {
 
@@ -78,6 +79,10 @@ final class BridgeAIResponder {
     /// answer and who gave it. Runs inside the queue, so two turns of one chat
     /// are kept in the order they were asked.
     var onChatAnswer: (BridgeChat.Request, _ question: String, _ answer: String, _ engine: any AIEngine) async -> Void = { _, _, _, _ in }
+
+    /// `keys.put` and `keys.get`: the value of the answer. Until somebody takes
+    /// them, Words does not know these operations.
+    var onKeys: ((_ op: String, _ request: [String: Any]) -> Result<[String: Any], BridgeKeys.Problem>)?
 
     /// Requests waiting or being answered.
     private(set) var busy = 0
@@ -129,6 +134,15 @@ final class BridgeAIResponder {
                 "modelLoaded": modelLoaded(),
                 "engine": ["name": current.name, "isCloud": current.isCloud],
             ] as [String: Any]]))
+        case "keys.put", "keys.get":
+            guard let onKeys else { fallthrough }
+            onStart()
+            switch onKeys(op, object) {
+            case .success(let value):
+                reply.send(Self.frame(["v": 1, "id": id, "ok": true, "value": value] as [String: Any]))
+            case .failure(let problem):
+                reply.send(Self.failure(id: id, code: problem.code, problem.message))
+            }
         default:
             reply.send(Self.failure(id: id, code: "bad-request", "Unknown operation: \(op)"))
         }

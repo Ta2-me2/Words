@@ -51,6 +51,25 @@ nonisolated struct KeychainKeyStore: APIKeyStore {
         let status = SecItemDelete(query(account) as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else { throw KeychainError(status: status) }
     }
+
+    func accounts() -> [String: Date] {
+        let request: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: Self.service,
+            kSecReturnAttributes as String: true,
+            kSecMatchLimit as String: kSecMatchLimitAll,
+        ]
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(request as CFDictionary, &result) == errSecSuccess,
+              let items = result as? [[String: Any]]
+        else { return [:] }
+        var out: [String: Date] = [:]
+        for item in items {
+            guard let account = item[kSecAttrAccount as String] as? String else { continue }
+            out[account] = item[kSecAttrModificationDate as String] as? Date ?? .distantPast
+        }
+        return out
+    }
 }
 
 extension APIConnectionStore {

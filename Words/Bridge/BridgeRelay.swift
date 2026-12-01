@@ -4,8 +4,8 @@ import Foundation
 /// What `words-bridge` does with the requests of the browser.
 ///
 /// The commands of version 1 are answered on the spot by `BridgeHandler`. The
-/// `ai.*` ones go to Words over its socket, and Words is started without a
-/// window for `ai.ask` when nobody listens. Reading from the browser and
+/// `ai.*` and `keys.*` ones go to Words over its socket, and Words is started
+/// without a window for `ai.ask` and `keys.*` when nobody listens. Reading from the browser and
 /// reading from Words are separate: a stream coming back never stops the next
 /// request from the browser (an `ai.cancel`, say) from being read and passed on.
 ///
@@ -16,7 +16,8 @@ nonisolated final class BridgeRelay: @unchecked Sendable {
     /// One connection to Words and the requests still waiting for a final frame.
     private final class Link: @unchecked Sendable {
         let fd: Int32
-        var pending: Set<String> = []
+        /// By id, the operation: a lost answer is named by what was asked.
+        var pending: [String: String] = [:]
         /// Answers cut short because a frame was too big: the rest of them is not passed on.
         var dropped: Set<String> = []
         init(fd: Int32) { self.fd = fd }
@@ -56,7 +57,7 @@ nonisolated final class BridgeRelay: @unchecked Sendable {
     /// happens on the relay's own queue.
     func receive(_ body: Data) {
         let object = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any]
-        guard let op = object?["op"] as? String, op.hasPrefix("ai."), let id = object?["id"] as? String else {
+        guard let op = object?["op"] as? String, Self.goesToWords(op), let id = object?["id"] as? String else {
             emit(handle(body))
             return
         }
@@ -72,24 +73,27 @@ nonisolated final class BridgeRelay: @unchecked Sendable {
         if let link { shutdown(link.fd, SHUT_RDWR) }
     }
 
+    private static func goesToWords(_ op: String) -> Bool { op.hasPrefix("ai.") || isKeys(op) }
+    private static func isKeys(_ op: String) -> Bool { op.hasPrefix("keys.") }
+
     // MARK: - To Words
 
     private func forward(_ body: Data, id: String, op: String) {
         for _ in 0 ..< 2 {
-            switch reach(wakes: op == "ai.ask") {
+            switch reach(wakes: op == "ai.ask" || Self.isKeys(op)) {
             case .failed(let message):
                 return emit(Self.failure(id: id, code: "no-words", message))
             case .absent:
                 return emit(Self.absentAnswer(id: id, op: op))
             case .link(let link):
                 lock.lock()
-                link.pending.insert(id)
+                link.pending[id] = op
                 lock.unlock()
                 if BridgeSocket.write(BridgeFrame.encode(body), to: link.fd) { return }
                 // Words went away since the last request: forget this link
                 // (its reader closes it) and try once more from the top.
                 lock.lock()
-                link.pending.remove(id)
+                link.pending[id] = nil
                 if current === link { current = nil }
                 lock.unlock()
                 shutdown(link.fd, SHUT_RDWR)
@@ -137,12 +141,13 @@ nonisolated final class BridgeRelay: @unchecked Sendable {
         }
         lock.lock()
         let lost = link.pending
-        link.pending = []
+        link.pending = [:]
         if current === link { current = nil }
         lock.unlock()
         Darwin.close(link.fd)
-        for id in lost.sorted() {
-            emit(Self.failure(id: id, code: "ai-failed", reason: "interrupted", "Words stopped answering"))
+        for (id, op) in lost.sorted(by: { $0.key < $1.key }) {
+            emit(Self.isKeys(op) ? Self.failure(id: id, code: "io", "Words stopped answering") :
+                Self.failure(id: id, code: "ai-failed", reason: "interrupted", "Words stopped answering"))
         }
     }
 
@@ -158,10 +163,10 @@ nonisolated final class BridgeRelay: @unchecked Sendable {
         lock.lock()
         let skip = link.dropped.contains(id)
         if isFinal {
-            link.pending.remove(id)
+            link.pending[id] = nil
             link.dropped.remove(id)
         } else if oversized, !skip {
-            link.pending.remove(id)
+            link.pending[id] = nil
             link.dropped.insert(id)
         }
         lock.unlock()

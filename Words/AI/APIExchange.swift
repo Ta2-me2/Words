@@ -6,8 +6,8 @@ enum APIExchange {
     /// Sends `request` and reads the stream until the service says it is done.
     /// `onText` hears the round's text each time it grows.
     ///
-    /// Throws `AIFailure` or `CancellationError`, nothing else.
-    static func run(
+    /// Throws `APIRefusal`, `AIFailure` or `CancellationError`, nothing else.
+    private static func run(
         _ request: URLRequest,
         provider: APIProvider,
         model: String,
@@ -24,7 +24,8 @@ enum APIExchange {
                     body.append(chunk)
                     if body.count >= 65_536 { break }
                 }
-                throw APIFormat.failure(status: response.status, body: body, model: model)
+                throw APIRefusal(failure: APIFormat.failure(status: response.status, body: body, model: model),
+                                 retryAfter: APIFormat.retryAfter(body: body))
             }
 
             var parser = SSEParser()
@@ -55,10 +56,15 @@ enum APIExchange {
 
     /// Builds the request from `parts` and runs it. A service that refuses the
     /// temperature (newer models do) gets the same request without it, once;
-    /// `parts` remembers, so the next request does not ask twice.
+    /// `parts` remembers, so the next request does not ask twice. On a free
+    /// tier the request waits for its turn, and once more when the service
+    /// asks for a short wait.
+    ///
+    /// Throws `AIFailure` or `CancellationError`, nothing else.
     static func run(
         _ parts: inout APIRequestParts,
         transport: any APITransport,
+        pace: APIPace = .shared,
         onText: (String) -> Void
     ) async throws -> APIStreamState {
         let connection = parts.connection
@@ -66,8 +72,26 @@ enum APIExchange {
             guard let request = APIFormat.request(parts) else {
                 throw AIFailure.other(AIText.problem(.needsSetup(connection.provider.title)) ?? "")
             }
-            return try await run(request, provider: connection.provider, model: connection.model,
-                                 transport: transport, onText: onText)
+            func send() async throws -> APIStreamState {
+                do {
+                    try await pace.waitForTurn(connection)
+                    return try await run(request, provider: connection.provider, model: connection.model,
+                                         transport: transport, onText: onText)
+                } catch {
+                    throw error is APIRefusal ? error : translate(error)
+                }
+            }
+            do {
+                do {
+                    return try await send()
+                } catch let refusal as APIRefusal {
+                    // Nothing has been read yet: the refusal came instead of an answer.
+                    guard try await pace.waitToRetry(refusal, connection) else { throw refusal }
+                    return try await send()
+                }
+            } catch let refusal as APIRefusal {
+                throw refusal.failure
+            }
         }
         do {
             return try await attempt(parts)
@@ -79,7 +103,7 @@ enum APIExchange {
 
     private static func translate(_ error: any Error) -> any Error {
         if error is CancellationError || Task.isCancelled { return CancellationError() }
-        if let failure = error as? AIFailure { return failure }
+        if error is AIFailure || error is APIRefusal { return error }
         if let urlError = error as? URLError {
             return urlError.code == .cancelled ? CancellationError() : AIFailure(urlError: urlError)
         }

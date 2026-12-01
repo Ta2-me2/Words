@@ -1062,7 +1062,10 @@ both are a Foundation Models `LanguageModel`.
   `APIExchange` reads one request to its end through an `APITransport` (an
   ephemeral `URLSession`; the checks use a recorded one); `APISession` keeps
   the history, runs tool calls for up to five rounds and takes a failed
-  question back out. The key is in the Keychain (`KeychainKeyStore`, account
+  question back out. A Gemini connection is of the free tier until the learner says
+  otherwise (`APIConnection.usesFreeTier`): `APIPace` then keeps its requests under the
+  limit of a minute, one count for the whole app and each model, and waits out one short
+  refusal; a day's limit is `AIFailure.dailyLimit`. The key is in the Keychain (`KeychainKeyStore`, account
   `<provider>@<host>`); the address and model are plain settings
   (`APIConnectionStore`) and never hold the key. A model not on the list in
   `APIModels` is text only until `APIProbe` finds it can do more.
@@ -1796,13 +1799,24 @@ them to `BridgeRelay` (`Words/Bridge`, Foundation and Darwin only), which keeps 
 connection to Words on the Unix socket `bridge.sock` in the data folder (mode 0600, at
 most 103 bytes of path) and passes frames on as they come. Reading the browser and
 reading Words are separate, so a stream coming back never holds up an `ai.cancel` going
-out. Only `ai.ask` may start Words: `BridgeWake` launches `Words.app --bridge-host`
+out. Only `ai.ask` and `keys.*` may start Words: `BridgeWake` launches `Words.app --bridge-host`
 through `NSWorkspace` and waits up to 20 seconds for the socket (`no-words`
 otherwise); `ai.status` and `ai.cancel` answer for themselves when nobody listens. A
 connection that ends with requests unanswered turns each into `ai-failed` /
 `interrupted`; a frame over `BridgeFrame.maxReply` (900 000 bytes, under Chrome's
 1 MiB) becomes `ai-failed` / `other`. The commands of version 1 are still
-`BridgeHandler`'s, and `hello` now also says `bridge: "2.0"` and `features: ["ai", "settings", "memory", "stages"]`.
+`BridgeHandler`'s, and `hello` now also says `bridge: "2.0"` and `features: ["ai", "settings", "memory", "stages", "keys"]`.
+
+`keys.put` and `keys.get` take the same road and may start Words too: they keep the API keys
+of Words and Words EX the same, the last change winning. `BridgeKeys` reads the requests,
+`APIKeySync` (`AI`) decides. When each key was typed, replaced or removed is in
+`APIKeyLedger` (plain settings, never a key); keys older than the ledger enter it with the
+Keychain's date, read without reading the key. A key from the browser goes to the Keychain and
+changes neither the chosen AI nor the connection; an engine already using that service is made
+again (`AIHub.refresh`). Keys go out only while "Share API keys with Words EX" is on (off by
+default), only what is newer than the browser's, and only for the places it has: Claude, Gemini
+and one OpenAI-compatible service. Then `hello` adds `"keys-get"` and `keysChangedAt`, so the
+browser asks only when something changed. A request lost on the way is `io`, not `ai-failed`.
 
 The broker also answers `settings.get` and `memory.read` itself, without waking Words, and
 `snapshot` carries a `stage` per word and comes in pages. `BridgeStage` (Foundation only)
@@ -1812,7 +1826,7 @@ else `learning`. A page of `snapshot` is cut at 880 000 bytes; `cursor` and `nex
 decimal indices of the first entry, and `profiles` and `decks` repeat on every page.
 `BridgeSettings` reads the chosen AI from the app's own settings through `CFPreferences`
 (domain `com.words.app`, keys `companion` and `apiConnection`), never the Keychain, so no
-key can reach an answer; `memory.read` reads `Wordy/Memory.json` and gives the general
+key can reach an answer of the broker's own; `memory.read` reads `Wordy/Memory.json` and gives the general
 facts and those of the English profiles, nothing else of a fact. The broker still writes
 nothing but `Inbox/`.
 

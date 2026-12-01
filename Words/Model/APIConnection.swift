@@ -37,6 +37,9 @@ nonisolated struct APIConnection: Codable, Equatable, Sendable {
     /// `AICapabilities.rawValue` found by the last successful check; `nil`
     /// when the connection was never checked.
     var checkedCapabilities: Int?
+    /// The learner's word that the key is of Google's free tier: a key does
+    /// not say so itself. `nil` is yes, as in Words EX; only Gemini has one.
+    var isFreeTier: Bool?
 
     init(provider: APIProvider, address: String, model: String, checkedCapabilities: Int? = nil) {
         self.provider = provider
@@ -45,7 +48,8 @@ nonisolated struct APIConnection: Codable, Equatable, Sendable {
         self.checkedCapabilities = checkedCapabilities
     }
 
-    private var trimmedAddress: String {
+    /// As typed, without spaces around it or a slash at the end.
+    var trimmedAddress: String {
         var text = address.trimmingCharacters(in: .whitespacesAndNewlines)
         while text.hasSuffix("/") { text.removeLast() }
         return text
@@ -78,6 +82,8 @@ nonisolated struct APIConnection: Codable, Equatable, Sendable {
 
     /// A server on this Mac may take no key at all.
     var needsKey: Bool { !isOnThisMac }
+
+    var usesFreeTier: Bool { provider == .gemini && isFreeTier ?? true }
 
     /// The Keychain account: one key per provider and host, so Groq's does not
     /// replace OpenAI's.

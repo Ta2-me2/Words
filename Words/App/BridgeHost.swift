@@ -36,6 +36,8 @@ final class BridgeHost {
     /// The local model that has answered since it was last let go.
     private(set) var loadedChoice: AIEngineChoice?
     private(set) var log: [String] = []
+    /// Grows when the browser changes an API key: an open form reads it again.
+    private(set) var keysRevision = 0
 
     /// The library and the memory as the open app holds them; `nil` while the
     /// app has not read them (no window yet), and then the files are read.
@@ -109,6 +111,16 @@ final class BridgeHost {
                 engine: ChatModel(choice: engine.choice.stored, name: engine.name),
                 library: currentLibrary() ?? FileLibraryPersistence().peek(), now: Date())
         }
+        responder.onKeys = { [weak self] op, request in
+            let store = APIConnectionStore.live
+            let current = store.load()
+            return store.sync.answer(op, request, current: current) { accounts in
+                guard let self else { return }
+                self.keysRevision += 1
+                // The engine read its key when it was made.
+                if self.ai.choice == .api, let current, accounts.contains(current.keyAccount) { self.ai.refresh() }
+            }
+        }
         self.responder = responder
 
         let server = BridgeSocketServer(path: BridgeSocket.path(in: LibraryLocation.folder)) { body, reply in
@@ -128,6 +140,10 @@ final class BridgeHost {
         } catch {
             note("socket failed: \(error)") // not UI: log line
         }
+
+        // Keys from before the ledger: the broker tells the browser by it
+        // whether there is anything new.
+        APIConnectionStore.live.sync.adoptOldKeys(current: APIConnectionStore.live.load())
 
         lastActivity = Date()
         timer = Task { [weak self] in

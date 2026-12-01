@@ -9,6 +9,9 @@ struct APISettings: View {
     @State private var draft = APIConnection(
         provider: .openAICompatible, address: APIProvider.openAICompatible.defaultAddress, model: "")
     @State private var key = ""
+    /// The key as it is stored for this service: what is in the field and
+    /// equal to it was not typed here, and is not written down again.
+    @State private var storedKey = ""
     @State private var isOpen = false
     @State private var isChecking = false
     @State private var result: Outcome?
@@ -73,12 +76,15 @@ struct APISettings: View {
                 Text(problem).foregroundStyle(.red)
             } else if !draft.isOnThisMac {
                 Text("Questions go to \(draft.serviceName) under its terms. The key is kept in Keychain.")
+                if draft.usesFreeTier { Text(AIText.freeTierNote) }
             } else {
                 Text("This server runs on your Mac. Nothing you ask it leaves it.")
             }
         }
         .onAppear(perform: load)
         .onDisappear(perform: commit)
+        // Words EX changed a key while this window was open.
+        .onChange(of: BridgeHost.shared.keysRevision) { reloadKey() }
         .alert(
             "Send your words to \(warning?.serviceName ?? "")?",
             isPresented: .init(get: { warning != nil }, set: { if !$0 { warning = nil } }),
@@ -90,7 +96,7 @@ struct APISettings: View {
             }
             Button("Cancel", role: .cancel) { }
         } message: { connection in
-            Text(AIText.cloudWarning(service: connection.serviceName))
+            Text(AIText.cloudWarning(service: connection.serviceName, freeTier: connection.usesFreeTier))
         }
     }
 
@@ -109,8 +115,20 @@ struct APISettings: View {
         TextField("Address", text: addressBinding)
             .onSubmit(commit)
 
-        TextField("Model", text: modelBinding, prompt: Text(modelHint))
-            .onSubmit(commit)
+        if draft.provider == .gemini {
+            Picker("Model", selection: geminiBinding) {
+                ForEach(GeminiModel.all) { model in
+                    Text(model.name).tag(Optional(model.id))
+                }
+                Divider()
+                Text("Other").tag(String?.none)
+            }
+        }
+
+        if draft.provider != .gemini || geminiBinding.wrappedValue == nil {
+            TextField(draft.provider == .gemini ? "Model Name" : "Model", text: modelBinding, prompt: Text(modelHint))
+                .onSubmit(commit)
+        }
 
         if draft.needsKey {
             SecureField("Key", text: $key)
@@ -120,6 +138,11 @@ struct APISettings: View {
                 Text("Not needed on this Mac")
                     .foregroundStyle(Palette.secondaryText)
             }
+        }
+
+        if draft.provider == .gemini {
+            Toggle("Free tier", isOn: freeTierBinding)
+                .help("On for a key made in Google AI Studio without billing. Words then keeps to the free tier’s limit of requests a minute.")
         }
 
         HStack(spacing: 10) {
@@ -170,6 +193,34 @@ struct APISettings: View {
         result = nil
     }
 
+    /// `nil` is a model of another name, typed in its own field.
+    private var geminiBinding: Binding<String?> {
+        Binding(
+            get: { GeminiModel.all.first { $0.id == draft.model }?.id },
+            set: {
+                draft.model = $0 ?? ""
+                changed()
+            }
+        )
+    }
+
+    /// It changes how requests are sent, not what the model can do: an earlier
+    /// check still stands.
+    private var freeTierBinding: Binding<Bool> {
+        Binding(
+            get: { draft.usesFreeTier },
+            set: {
+                draft.isFreeTier = $0
+                commit()
+            }
+        )
+    }
+
+    /// Gemini starts on the model Words EX starts on.
+    private func offerModel() {
+        if draft.provider == .gemini, draft.model.isEmpty { draft.model = GeminiModel.standard }
+    }
+
     private var presetBinding: Binding<String?> {
         Binding(
             get: {
@@ -184,10 +235,12 @@ struct APISettings: View {
                 }
                 draft.provider = preset.provider
                 draft.address = preset.address
-                draft.model = ""
+                // The model this service was last used with, here or in Words EX.
+                draft.model = store.sync.modelHint(for: draft) ?? ""
+                offerModel()
                 changed()
                 // Another service has its own key; the old one is not carried over.
-                key = store.key(for: draft) ?? ""
+                readKey()
             }
         )
     }
@@ -196,9 +249,16 @@ struct APISettings: View {
         Binding(
             get: { draft.address },
             set: {
+                let account = draft.keyAccount
                 draft.address = $0
                 changed()
-                if let stored = store.key(for: draft) { key = stored }
+                guard draft.keyAccount != account else { return }
+                // Another host has its own key. One read from the Keychain
+                // belongs to the old host; one just typed is kept.
+                let typed = trimmedKey != storedKey
+                let stored = store.key(for: draft) ?? ""
+                if !stored.isEmpty || !typed { key = stored }
+                storedKey = stored
             }
         )
     }
@@ -220,8 +280,21 @@ struct APISettings: View {
         isLoaded = true
         if let saved = store.load() {
             draft = saved
-            key = store.key(for: saved) ?? ""
+            offerModel()
+            readKey()
         }
+    }
+
+    private func readKey() {
+        key = store.key(for: draft) ?? ""
+        storedKey = key
+    }
+
+    /// What is being typed stays; what was only shown is shown anew.
+    private func reloadKey() {
+        guard isLoaded, trimmedKey == storedKey else { return }
+        readKey()
+        result = nil
     }
 
     /// Writes the connection and the key down, and lets the engine read them
@@ -229,7 +302,8 @@ struct APISettings: View {
     private func commit() {
         guard isLoaded, !draft.host.isEmpty else { return }
         do {
-            try store.save(draft, key: trimmedKey)
+            try store.save(draft, key: trimmedKey == storedKey ? nil : trimmedKey)
+            storedKey = trimmedKey
             problem = nil
         } catch {
             problem = String(localized: "The key could not be saved to the Keychain.")
@@ -261,7 +335,12 @@ struct APISettings: View {
 
     private func removeKey() {
         key = ""
-        try? store.keys.removeKey(for: draft.keyAccount)
+        do {
+            try store.removeKey(for: draft)
+            storedKey = ""
+        } catch {
+            problem = String(localized: "The key could not be removed from the Keychain.")
+        }
         result = nil
         if ai.choice == .api { ai.refresh() }
     }

@@ -8,6 +8,7 @@ Words/Bridge/BridgeSocket.swift — words-bridge helper: socket plumbing
 Words/Bridge/BridgeRelay.swift — words-bridge helper: errors sent to the browser extension
 Words/Bridge/BridgeStage.swift — words-bridge helper: protocol values
 Words/Bridge/BridgeSettings.swift — words-bridge helper: settings sent to the browser extension
+Words/Bridge/BridgeKeys.swift — answers Words EX over the bridge: protocol errors
 Words/Model/Greetings.swift — greetings in each language: data the intro matches and answers with, not interface text
 Words/Model/FirstCardText.swift — the first card's content in each language, not interface text
 Words/Model/CardFillPrompt.swift — prompt for a model; models are always asked in English (DECISIONS 177)

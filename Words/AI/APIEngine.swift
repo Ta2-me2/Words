@@ -8,12 +8,14 @@ final class APIEngine: AIEngine {
     let connection: APIConnection?
     private let key: String?
     private let transport: any APITransport
+    private let pace: APIPace
 
-    init(connection: APIConnection?, keys: any APIKeyStore, transport: any APITransport) {
+    init(connection: APIConnection?, keys: any APIKeyStore, transport: any APITransport, pace: APIPace = .shared) {
         self.connection = connection
         // Read once: the learner changing a key in Settings makes a new engine.
         self.key = connection.flatMap { keys.key(for: $0.keyAccount) }
         self.transport = transport
+        self.pace = pace
     }
 
     /// The model's name as the learner typed it.
@@ -46,7 +48,7 @@ final class APIEngine: AIEngine {
     func makeSession(instructions: String, tools: [AITool], history: [AIHistoryEntry]) -> any AISession {
         APISession(
             connection: connection, key: key, capabilities: capabilities,
-            instructions: instructions, tools: tools, transport: transport, history: history
+            instructions: instructions, tools: tools, transport: transport, pace: pace, history: history
         )
     }
 
@@ -67,13 +69,14 @@ final class APISession: AISession {
     private let instructions: String
     private let tools: [AITool]
     private let transport: any APITransport
+    private let pace: APIPace
     private(set) var history: [APIMessage] = []
     /// Cleared when the service says it refuses a temperature.
     private var sendsTemperature = true
 
     init(
         connection: APIConnection?, key: String?, capabilities: AICapabilities,
-        instructions: String, tools: [AITool], transport: any APITransport,
+        instructions: String, tools: [AITool], transport: any APITransport, pace: APIPace = .shared,
         history: [AIHistoryEntry] = []
     ) {
         self.history = history.map {
@@ -85,6 +88,7 @@ final class APISession: AISession {
         self.instructions = instructions
         self.tools = tools
         self.transport = transport
+        self.pace = pace
     }
 
     /// Nothing to load.
@@ -128,7 +132,7 @@ final class APISession: AISession {
                 tools: tools.map(APIToolSpec.init), options: options, sendsTemperature: sendsTemperature)
 
             let kept = answered
-            let state = try await APIExchange.run(&parts, transport: transport) { yield(Self.join(kept, $0)) }
+            let state = try await APIExchange.run(&parts, transport: transport, pace: pace) { yield(Self.join(kept, $0)) }
             sendsTemperature = parts.sendsTemperature
             answered = Self.join(answered, state.text)
 

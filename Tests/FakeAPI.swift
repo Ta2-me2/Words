@@ -83,12 +83,19 @@ nonisolated final class RecordedTransport: APITransport, @unchecked Sendable {
 nonisolated final class MemoryKeyStore: APIKeyStore, @unchecked Sendable {
     private let lock = NSLock()
     private var stored: [String: String] = [:]
+    private var dates: [String: Date] = [:]
+    /// Every key read, by account.
+    private(set) var reads: [String] = []
 
-    init(_ keys: [String: String] = [:]) { stored = keys }
+    init(_ keys: [String: String] = [:], at date: Date = Date(timeIntervalSince1970: 1)) {
+        stored = keys
+        dates = keys.mapValues { _ in date }
+    }
 
-    func key(for account: String) -> String? { lock.withLock { stored[account] } }
-    func setKey(_ key: String, for account: String) throws { lock.withLock { stored[account] = key } }
-    func removeKey(for account: String) throws { lock.withLock { stored[account] = nil } }
+    func key(for account: String) -> String? { lock.withLock { reads.append(account); return stored[account] } }
+    func setKey(_ key: String, for account: String) throws { lock.withLock { stored[account] = key; dates[account] = Date() } }
+    func removeKey(for account: String) throws { lock.withLock { stored[account] = nil; dates[account] = nil } }
+    func accounts() -> [String: Date] { lock.withLock { dates } }
 }
 
 /// The JSON body of a request.

@@ -35,7 +35,7 @@ func checkBridge() {
     defer { try? FileManager.default.removeItem(at: folder) }
     let fixed = UUID(uuidString: "00000000-0000-0000-0000-0000000000AA")!
     let written = Date(timeIntervalSince1970: 1_793_793_600.1239)
-    let handler = BridgeHandler(folder: folder, wordsVersion: "9.9.9", newID: { fixed }, now: { written })
+    let handler = BridgeHandler(folder: folder, wordsVersion: "9.9.9", newID: { fixed }, now: { written }, readSetting: { _ in nil })
 
     func ask(_ json: String, _ handler: BridgeHandler = handler) -> [String: Any] {
         let reply = handler.respond(to: Data(json.utf8))
@@ -82,7 +82,7 @@ func checkBridge() {
     let value = hello["value"] as? [String: Any] ?? [:]
     check("hello answers under the same id", hello["id"] as? String == "h1" && hello["ok"] as? Bool == true)
     check("hello names the bridge, the app and the library",
-          value["bridge"] as? String == "2.0" && value["features"] as? [String] == ["ai", "settings", "memory", "stages"] && value["words"] as? String == "9.9.9"
+          value["bridge"] as? String == "2.0" && value["features"] as? [String] == ["ai", "settings", "memory", "stages", "keys"] && value["keysChangedAt"] == nil && value["words"] as? String == "9.9.9"
               && value["libraryID"] as? String == library.libraryID.uuidString)
     check("changedAt is the time the file changed, to the second, in UTC",
           (value["changedAt"] as? String)?.range(of: #"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$"#, options: .regularExpression) != nil)

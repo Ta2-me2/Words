@@ -41,6 +41,9 @@ nonisolated enum GeminiFormat {
         let lower = model.lowercased()
         if lower.hasPrefix("gemini-2.5-flash") {
             generation["thinkingConfig"] = ["thinkingBudget": 0]
+        } else if lower.hasPrefix("gemini-3.5-flash-lite") {
+            // It cannot be turned off there; this is the least.
+            generation["thinkingConfig"] = ["thinkingLevel": "minimal"]
         } else if lower.hasPrefix("gemini-3") {
             generation["thinkingConfig"] = ["thinkingLevel": "low"]
         }

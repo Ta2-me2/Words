@@ -1600,6 +1600,9 @@
     "A game needs at least %lld words, and there are fewer." : {
 
     },
+    "A key changed or removed in one changes in the other. Words EX keeps its keys in the browser, outside Keychain." : {
+
+    },
     "A language being studied cannot be deleted. Delete the language profile first." : {
 
     },
@@ -2979,6 +2982,9 @@
     "Free %@" : {
 
     },
+    "Free tier" : {
+
+    },
     "Freeze Today" : {
 
     },
@@ -3794,6 +3800,9 @@
     "Model" : {
 
     },
+    "Model Name" : {
+
+    },
     "Model: %@ · %@" : {
       "localizations" : {
         "en" : {
@@ -4254,7 +4263,13 @@
     "Oldest words first. Each gets a sentence as its example." : {
 
     },
+    "On for a key made in Google AI Studio without billing. Words then keeps to the free tier’s limit of requests a minute." : {
+
+    },
     "On target." : {
+
+    },
+    "On the free tier Google uses what you send to improve its products." : {
 
     },
     "on this Mac" : {
@@ -4340,6 +4355,9 @@
 
     },
     "Or type one" : {
+
+    },
+    "Other" : {
 
     },
     "Other (OpenAI-compatible)" : {
@@ -4800,6 +4818,9 @@
     "Settings (⌘,)" : {
 
     },
+    "Share API keys with Words EX" : {
+
+    },
     "Share of words you should still remember at review." : {
 
     },
@@ -5201,6 +5222,9 @@
     "The genders of the language and how to mark them; the line is left out for a language without." : {
 
     },
+    "The key could not be removed from the Keychain." : {
+
+    },
     "The key could not be saved to the Keychain." : {
 
     },
@@ -5553,6 +5577,12 @@
 
     },
     "Today's Cards Again" : {
+
+    },
+    "Today’s free requests are used up. They come back tomorrow." : {
+
+    },
+    "Today’s free requests to %@ are used up. They come back tomorrow." : {
 
     },
     "Tomorrow" : {

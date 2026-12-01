@@ -20,6 +20,7 @@
 		WRDS00000000000000000E06 /* BridgeStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = WRDS00000000000000000E05 /* BridgeStage.swift */; };
 		WRDS00000000000000000E08 /* BridgeSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = WRDS00000000000000000E07 /* BridgeSettings.swift */; };
 		WRDS00000000000000000E0A /* APIConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = WRDS00000000000000000E09 /* APIConnection.swift */; };
+		WRDS00000000000000000E0C /* APIKeyLedger.swift in Sources */ = {isa = PBXBuildFile; fileRef = WRDS00000000000000000E0B /* APIKeyLedger.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -34,6 +35,7 @@
 		WRDS00000000000000000E05 /* BridgeStage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BridgeStage.swift; path = Words/Bridge/BridgeStage.swift; sourceTree = SOURCE_ROOT; };
 		WRDS00000000000000000E07 /* BridgeSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BridgeSettings.swift; path = Words/Bridge/BridgeSettings.swift; sourceTree = SOURCE_ROOT; };
 		WRDS00000000000000000E09 /* APIConnection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = APIConnection.swift; path = Words/Model/APIConnection.swift; sourceTree = SOURCE_ROOT; };
+		WRDS00000000000000000E0B /* APIKeyLedger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = APIKeyLedger.swift; path = Words/Model/APIKeyLedger.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXContainerItemProxy section */
@@ -98,6 +100,7 @@
 				WRDS00000000000000000E05 /* BridgeStage.swift */,
 				WRDS00000000000000000E07 /* BridgeSettings.swift */,
 				WRDS00000000000000000E09 /* APIConnection.swift */,
+				WRDS00000000000000000E0B /* APIKeyLedger.swift */,
 				WRDS00000000000000000025 /* ZipArchive.swift */,
 				WRDS00000000000000000026 /* LibraryLocation.swift */,
 				WRDS00000000000000000003 /* Products */,
@@ -234,6 +237,7 @@
 				WRDS00000000000000000E06 /* BridgeStage.swift in Sources */,
 				WRDS00000000000000000E08 /* BridgeSettings.swift in Sources */,
 				WRDS00000000000000000E0A /* APIConnection.swift in Sources */,
+				WRDS00000000000000000E0C /* APIKeyLedger.swift in Sources */,
 				WRDS00000000000000000029 /* ZipArchive.swift in Sources */,
 				WRDS0000000000000000002A /* LibraryLocation.swift in Sources */,
 			);

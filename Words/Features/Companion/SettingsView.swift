@@ -58,6 +58,7 @@ private struct BrowserSettings: View {
     /// Where each browser's app is, found by its bundle id.
     @State private var apps: [String: URL] = [:]
     @State private var problem: String?
+    @AppStorage(APIKeyLedger.sharingKey) private var sharesKeys = false
 
     private var bridge: URL { BrowserConnection.bridgeURL() }
     private var support: URL { BrowserConnection.applicationSupport }
@@ -80,6 +81,12 @@ private struct BrowserSettings: View {
             extensionRow
         } footer: {
             Text("Words EX sees your words and adds new ones from series. Words doesn’t need to be open.")
+        }
+
+        Section {
+            Toggle("Share API keys with Words EX", isOn: $sharesKeys)
+        } footer: {
+            Text("A key changed or removed in one changes in the other. Words EX keeps its keys in the browser, outside Keychain.")
         }
 
         Section {

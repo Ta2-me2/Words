@@ -80,6 +80,9 @@ nonisolated enum APIFormat {
         classify(status: status, fields: ErrorFields(body: body), model: model)
     }
 
+    /// How long the service asks to wait before asking again.
+    static func retryAfter(body: Data) -> TimeInterval? { ErrorFields(body: body).retryAfter }
+
     /// An error inside the stream (OpenRouter, Anthropic's `error` event).
     static func failure(streamError object: [String: Any], model: String) -> AIFailure {
         let fields = ErrorFields(object: object)
@@ -93,6 +96,9 @@ nonisolated enum APIFormat {
         var statusText = ""
         var reason = ""
         var numericCode: Int?
+        /// Google's names of the limits that ran out.
+        var quotas: [String] = []
+        var retryAfter: TimeInterval?
 
         init(body: Data) {
             self.init(object: (try? JSONSerialization.jsonObject(with: body) as? [String: Any]) ?? [:])
@@ -119,6 +125,11 @@ nonisolated enum APIFormat {
             }
             if let details = error["details"] as? [[String: Any]] {
                 reason = details.lazy.compactMap { $0["reason"] as? String }.first ?? ""
+                quotas = details.flatMap { $0["violations"] as? [[String: Any]] ?? [] }
+                    .compactMap { $0["quotaId"] as? String }
+                // "34s" or "34.07s".
+                retryAfter = details.lazy.compactMap { $0["retryDelay"] as? String }.first
+                    .flatMap { $0.hasSuffix("s") ? TimeInterval($0.dropLast()) : nil }
             }
         }
     }
@@ -128,6 +139,7 @@ nonisolated enum APIFormat {
 
         if status == 401 || status == 403 { return .badKey }
         if fields.reason == "API_KEY_INVALID" || (status == 400 && message.contains("api key")) { return .badKey } // not UI: matched against a service's own error message
+        if status == 429, fields.quotas.contains(where: { $0.contains("PerDay") }) { return .dailyLimit }
         if status == 429 || fields.type == "rate_limit_error" || fields.code == "rate_limit_exceeded"
             || fields.statusText == "RESOURCE_EXHAUSTED" { return .rateLimited }
         if status == 404 || fields.type == "not_found_error" || fields.statusText == "NOT_FOUND" {

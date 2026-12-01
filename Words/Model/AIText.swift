@@ -100,8 +100,13 @@ nonisolated enum AIText {
     // MARK: - API
 
     /// Said once, when an API is first chosen: what leaves this Mac.
-    static func cloudWarning(service: String) -> String {
-        String(localized: "Cards, card pictures, chats and Wordy’s memory will be sent to \(service).")
+    static func cloudWarning(service: String, freeTier: Bool = false) -> String {
+        let warning = String(localized: "Cards, card pictures, chats and Wordy’s memory will be sent to \(service).")
+        return freeTier ? warning + " " + freeTierNote : warning
+    }
+
+    static var freeTierNote: String {
+        String(localized: "On the free tier Google uses what you send to improve its products.")
     }
 
     /// The result of "Check connection" when it worked.
@@ -119,6 +124,8 @@ nonisolated enum AIText {
             String(localized: "Can’t reach \(service). Check the address and the connection.")
         case .badKey:
             String(localized: "\(service) didn’t accept the key. Check it and try again.")
+        case .dailyLimit:
+            String(localized: "Today’s free requests to \(service) are used up. They come back tomorrow.")
         case .rateLimited:
             String(localized: "\(service) says there are too many requests or the quota is used up. Try again later.")
         case .modelMissing(let name):
@@ -151,6 +158,8 @@ nonisolated enum AIText {
             String(localized: "\(engineName) can’t help with that one. Try asking about the card another way.")
         case .rateLimited:
             String(localized: "Too many requests. Try again later.")
+        case .dailyLimit:
+            String(localized: "Today’s free requests are used up. They come back tomorrow.")
         case .timeout:
             String(localized: "The answer took too long. Try again.")
         case .serverError:
@@ -179,6 +188,8 @@ nonisolated enum AIText {
             String(localized: "Wordy couldn’t write a sentence for “\(word)”.")
         case .rateLimited:
             String(localized: "Too many requests. Try again later.")
+        case .dailyLimit:
+            String(localized: "Today’s free requests are used up. They come back tomorrow.")
         case .timeout:
             String(localized: "It took too long. Try again.")
         case .serverError:

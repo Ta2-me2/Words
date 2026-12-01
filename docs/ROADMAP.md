@@ -1419,6 +1419,18 @@
 
 - 01.12.2026 (после закрытия, по просьбе пользователя) — обложка Games не разъезжается от длинного имени колоды: меню колод сжимается (`GameCover`, `fixedSize` снят с меню и поставлен на Play), то же у «Deck» в `DictationScreen`. Проверено пользователем 01.12.2026.
 
+- 01.12.2026 (после закрытия, по просьбе пользователя) — общие ключи API, сторона Words (F42, DECISIONS п. 193; `APIKeyLedger`, `APIKeySync`, `BridgeKeys`, `BridgeRelay`, `BridgeHandler`, `BridgeHost`, `APISettings`, «Share API keys with Words EX» в `SettingsView`); проверки — `Tests/KeySyncChecks.swift`. Пара — этап М9 Words EX. Проверено пользователем 01.12.2026:
+  1. Settings → General → «Share API keys with Words EX» включить.
+  2. Ключ Claude ввести в Words EX → Words, Settings → AI → API → «Anthropic»: ключ на месте, выбранный ИИ не сменился.
+  3. Сменить ключ в Words, закрыть настройки → вернуться на вкладку видео: в Words EX новый ключ.
+  4. «Remove Key» в Words → в Words EX ключа нет; и наоборот.
+  5. Выключить выключатель, сменить ключ в Words → в Words EX прежний.
+
+- 01.12.2026 (после закрытия, по просьбе пользователя) — бесплатный тариф Gemini (DECISIONS п. 194; `GeminiTier`, `APIPace`, `APIExchange`, `APISettings`); проверки — `Tests/GeminiTierChecks.swift`. Проверки моста больше не читают настоящие настройки. Проверено пользователем 01.12.2026:
+  1. Settings → AI → API → «Google Gemini»: модель Gemini 3.5 Flash-Lite, «Free tier» включён, «Check Connection» — «Works · …».
+  2. Выбрать API: в предупреждении строка про бесплатный тариф; Wordy у карточки отвечает.
+  3. «Other» в моделях — поле имени; выключенный «Free tier» после перезапуска остаётся выключенным.
+
 **Закрыт 28.11.2026** пользователем: все правки проверены вручную. `Tests/run.sh`, `xcodebuild` и `strings-check` — зелёные.
 
 ### Этап 25f. Свои промпты Wordy

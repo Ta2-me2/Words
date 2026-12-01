@@ -23,6 +23,13 @@ nonisolated enum BridgeSettings {
         return CFPreferencesCopyAppValue(key as CFString, appDomain as CFString)
     }
 
+    /// When a key was last changed in Words, or `nil` while keys are not shared
+    /// with the browser. Never a key: they are in the Keychain.
+    static func keysChangedAt(read: (String) -> Any?) -> Int64? {
+        guard read(APIKeyLedger.sharingKey) as? Bool == true else { return nil }
+        return APIKeyLedger.read(read(APIKeyLedger.defaultsKey) as? Data).latestChange
+    }
+
     /// The `engine` of `settings.get`.
     static func engine(read: (String) -> Any?) -> [String: Any] {
         let stored = read(choiceKey) as? String ?? "apple"

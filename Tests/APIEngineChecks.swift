@@ -12,10 +12,17 @@ private struct Service {
     var key: String { "sk-\(name)" }
 }
 
+/// Not of the free tier: the checks ask more than its minute allows.
+private let paidGemini = {
+    var connection = APIConnection(provider: .gemini, address: "https://generativelanguage.googleapis.com/v1beta", model: "gemini-2.5-flash")
+    connection.isFreeTier = false
+    return connection
+}()
+
 private let services = [
     Service(name: "openai", connection: APIConnection(provider: .openAICompatible, address: "https://api.openai.com/v1", model: "gpt-4o")),
     Service(name: "anthropic", connection: APIConnection(provider: .anthropic, address: "https://api.anthropic.com", model: "claude-sonnet-4-5")),
-    Service(name: "gemini", connection: APIConnection(provider: .gemini, address: "https://generativelanguage.googleapis.com/v1beta", model: "gemini-2.5-flash")),
+    Service(name: "gemini", connection: paidGemini),
 ]
 
 private func session(

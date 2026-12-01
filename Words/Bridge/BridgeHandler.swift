@@ -10,7 +10,9 @@ nonisolated struct BridgeHandler {
 
     static let bridgeVersion = "2.0"
     /// What this Words can do beyond version 1 (BRIDGE.md, "Мост 2.0").
-    static let features = ["ai", "settings", "memory", "stages"]
+    static let features = ["ai", "settings", "memory", "stages", "keys"]
+    /// Added while the learner lets Words EX have the API keys.
+    static let keysGetFeature = "keys-get"
     static let maxPack = 60 * 1024 * 1024
 
     /// The folder the library lives in: `LibraryLocation.folder`, passed in so
@@ -73,13 +75,18 @@ nonisolated struct BridgeHandler {
         switch readLibrary() {
         case .failure(let failure): return failure.reply(id: id)
         case .success(let read):
-            return Self.success(id: id, [
+            var value: [String: Any] = [
                 "bridge": Self.bridgeVersion,
                 "words": wordsVersion,
                 "libraryID": read.library.libraryID,
                 "changedAt": read.changedAt,
                 "features": Self.features,
-            ])
+            ]
+            if let keysChangedAt = BridgeSettings.keysChangedAt(read: readSetting) {
+                value["features"] = Self.features + [Self.keysGetFeature]
+                value["keysChangedAt"] = keysChangedAt
+            }
+            return Self.success(id: id, value)
         }
     }
 

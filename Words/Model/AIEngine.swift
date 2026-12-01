@@ -58,6 +58,8 @@ nonisolated enum AIFailure: Error, Equatable, Sendable {
     case noNetwork
     case badKey
     case rateLimited
+    /// The free tier's requests for today are used up: waiting a minute will not help.
+    case dailyLimit
     /// The model is gone; its name.
     case modelMissing(String)
     case contextFull
@@ -74,7 +76,7 @@ nonisolated enum AIFailure: Error, Equatable, Sendable {
 
     /// One of every kind, for checks that must cover all of them.
     static let examples: [AIFailure] = [
-        .noNetwork, .badKey, .rateLimited, .modelMissing("Gemma 3 4B"),
+        .noNetwork, .badKey, .rateLimited, .dailyLimit, .modelMissing("Gemma 3 4B"),
         .contextFull, .unsupportedLanguage, .refused, .timeout, .serverError, .interrupted,
         .other("Something broke."), // not UI: a sample failure for the checks
     ]
