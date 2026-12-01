@@ -23,12 +23,15 @@ final class Router {
             // A deck belongs to one language; carrying its selection across
             // would show an empty list under another language's name.
             lastDeckID = nil
+            showsHardWords = false
             if case .deck = sidebar { sidebar = .section(.library) }
         }
     }
 
     var sidebar: SidebarItem = .section(.home) {
         didSet {
+            // Compared, because a list may write back the selection it has.
+            if oldValue != sidebar { showsHardWords = false }
             switch sidebar {
             case .section(let section):
                 UserDefaults.standard.set(section.rawValue, forKey: Self.sectionKey)
@@ -37,6 +40,11 @@ final class Router {
             }
         }
     }
+
+    /// Whether the Library lists only the words on Home's Hard to Remember. It
+    /// lasts until something else is selected: coming back to the Library
+    /// shows every word, and it is not kept between launches.
+    private(set) var showsHardWords = false
 
     /// The deck last looked at, which is the one new words are filed into.
     ///
@@ -100,6 +108,17 @@ final class Router {
 
     func show(_ section: AppSection) {
         sidebar = .section(section)
+    }
+
+    /// The whole of Home's Hard to Remember, in the Library.
+    func showHardWords() {
+        show(.library)
+        searchText = ""
+        showsHardWords = true
+    }
+
+    func showAllWords() {
+        showsHardWords = false
     }
 
     func show(deck: UUID) {

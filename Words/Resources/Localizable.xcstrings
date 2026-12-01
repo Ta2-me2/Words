@@ -3003,9 +3003,6 @@
     "frozen" : {
 
     },
-    "Frozen today — the streak is kept." : {
-
-    },
     "Games" : {
 
     },
@@ -3513,6 +3510,16 @@
     },
     "It was written by a newer version of the bridge." : {
 
+    },
+    "It wasn’t deleted: it’s in the Words folder as “%@”%@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "It wasn’t deleted: it’s in the Words folder as “%1$@”%2$@."
+          }
+        }
+      }
     },
     "It wasn’t deleted: it’s in the Words folder as “%@”%@. This is a new, empty library." : {
       "localizations" : {
@@ -4160,6 +4167,9 @@
     "Nothing found" : {
 
     },
+    "Nothing Hard to Remember" : {
+
+    },
     "Nothing has been reviewed today yet." : {
 
     },
@@ -4254,12 +4264,6 @@
 
     },
     "On weekends" : {
-
-    },
-    "One card today makes it %lld." : {
-
-    },
-    "One card today starts a streak." : {
 
     },
     "One sentence a line. A translation after a semicolon is optional, and is shown once the answer is in." : {
@@ -4803,6 +4807,9 @@
 
     },
     "Show all %lld" : {
+
+    },
+    "Show All Words" : {
 
     },
     "Show in Finder" : {
@@ -5837,6 +5844,12 @@
 
     },
     "Words you already knew" : {
+
+    },
+    "Words you forget in a review are listed here." : {
+
+    },
+    "Words you have forgotten at least once" : {
 
     },
     "Wordy" : {

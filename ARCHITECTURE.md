@@ -549,6 +549,10 @@ on a row changes none of those, so it costs nothing. The streak, the calendar an
 the statistics read `ReviewTally`, the history counted by day in one pass, rather
 than walking every answer for each figure.
 
+Home's "See All" opens the Library with only the hard words
+(`Router.showHardWords`, `Insights.isDifficult`). The filter is the router's and
+lasts until something else is selected; it is not kept between launches.
+
 What is waiting depends on the day, not the minute: a card is due today when its
 date falls before today ends, and the new-word allowance, the review limit,
 today's extra and today's stopped sitting are all counted by day. So
@@ -697,7 +701,10 @@ marks them, and they are removed after the library without them has been written
 library still points at. `.wordsremove` goes through the same path. When a
 library file was moved aside (`Library (unreadable …).json`, `Library (newer
 version …).json`) the store lists it (`setAside`) and the window says where it
-is (`SetAsideNotice`) on the introduction and in the app, until dismissed.
+is (`SetAsideNotice`) on the introduction and in the app, until dismissed. A
+file with the open library's own `libraryID` was put back since and is not
+listed. The notices sit above the detail column rather than the split view,
+which does not pass an outer inset on to its columns.
 Quitting (`AppDelegate.applicationShouldTerminate`) waits for the library
 (`saveForQuit`), WordFall (`WortfallHost.flushAll`) and every open
 `DictationStore` (`DictationStore.flushAll`); if any write failed it asks —

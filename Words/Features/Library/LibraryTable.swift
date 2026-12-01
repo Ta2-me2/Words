@@ -25,6 +25,7 @@ final class LibraryTable {
     struct FoundKey: Equatable {
         var rows: RowsKey
         var search: String
+        var hardOnly: Bool
     }
 
     struct ExamplesKey: Equatable {
@@ -56,15 +57,16 @@ final class LibraryTable {
         deckID: UUID?,
         search: String,
         sort: WordSort,
-        hasVoice: Bool
+        hasVoice: Bool,
+        hardOnly: Bool = false
     ) -> [WordRow] {
         let key = RowsKey(revision: revision, profileID: profile.id, deckID: deckID, sort: sort, hasVoice: hasVoice)
         let all = rowsMemo.value(for: key) {
             Self.rows(in: library, profile: profile, deckID: deckID, search: "", sort: sort, hasVoice: hasVoice)
         }
-        guard !search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return all }
-        return foundMemo.value(for: FoundKey(rows: key, search: search)) {
-            all.filter { $0.matches(search) }
+        guard hardOnly || !search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return all }
+        return foundMemo.value(for: FoundKey(rows: key, search: search, hardOnly: hardOnly)) {
+            all.filter { (!hardOnly || $0.isDifficult) && $0.matches(search) }
         }
     }
 

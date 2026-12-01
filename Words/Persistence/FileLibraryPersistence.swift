@@ -82,7 +82,20 @@ actor FileLibraryPersistence: LibraryPersistence {
         return names
             .filter { $0.hasPrefix("Library (") && $0.hasSuffix(").json") }
             .sorted()
-            .map { SetAsideLibrary(url: folderURL.appending(path: $0), isFromNewerVersion: $0.contains("newer version")) } // not UI: part of a file name, matched when the folder is read
+            .map { name in
+                let url = folderURL.appending(path: name)
+                // Only the id, so a format this version cannot read still gives it.
+                let head = (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode(LibraryIdentity.self, from: $0) }
+                return SetAsideLibrary(
+                    url: url,
+                    isFromNewerVersion: name.contains("newer version"), // not UI: part of a file name, matched when the folder is read
+                    libraryID: head?.libraryID
+                )
+            }
+    }
+
+    private nonisolated struct LibraryIdentity: Decodable {
+        var libraryID: UUID
     }
 
     func save(_ library: Library) async throws {

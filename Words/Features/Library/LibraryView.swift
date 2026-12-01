@@ -65,7 +65,7 @@ struct LibraryView: View {
 
                 ToolbarItem(id: "library.examples") {
                     Button("Write Examples", systemImage: "sparkles") {
-                        writingFor = SentenceScope(only: nil)
+                        writingFor = SentenceScope(only: hardWithoutExamples)
                     }
                     .help(examplesHelp)
                     .disabled(missingExamples == 0 || companionProblem != nil)
@@ -83,6 +83,7 @@ struct LibraryView: View {
             }
             .onChange(of: profile.id) { reset() }
             .onChange(of: deck?.id) { reset() }
+            .onChange(of: router.showsHardWords) { selection = [] }
             .sheet(item: $writingFor) { scope in
                 MakeSentencesView(profile: profile, deckID: deck?.id, only: scope.only)
             }
@@ -94,7 +95,16 @@ struct LibraryView: View {
     /// How many words in view have no example sentence yet — the count the
     /// companion would be asked to fill in.
     private var missingExamples: Int {
-        summary.missingExamples
+        hardWithoutExamples?.count ?? summary.missingExamples
+    }
+
+    /// The hard words without an example while only those are shown, so that a
+    /// run over "everything in view" stays within it; `nil` otherwise.
+    private var hardWithoutExamples: Set<UUID>? {
+        guard router.showsHardWords else { return nil }
+        return Set(store.library.entriesWithoutExamples(in: profile.id, deckID: deck?.id)
+            .filter(Insights.isDifficult)
+            .map(\.id))
     }
 
     private var companionProblem: String? {
@@ -142,6 +152,8 @@ struct LibraryView: View {
     /// The line under the title carries the two facts a word list owes its
     /// owner: how much there is, and how much of it is waiting.
     private var subtitle: String {
+        // Only the hard words are listed, so only they are counted.
+        if router.showsHardWords { return String(localized: "\(rows.count) words") }
         let counts = counts
         var parts = [String(localized: "\(counts.words) words")]
         if counts.total > 0 { parts.append(String(localized: "\(counts.total) ready")) }
@@ -169,25 +181,63 @@ struct LibraryView: View {
             sort: sort,
             // Asked once for the whole table: whether the language has a voice
             // is a fact about the language, not about the word.
-            hasVoice: hasVoice
+            hasVoice: hasVoice,
+            hardOnly: router.showsHardWords
         )
     }
 
-    @ViewBuilder
     private var content: some View {
+        VStack(spacing: 0) {
+            if router.showsHardWords { hardWordsBar }
+            list
+        }
+    }
+
+    /// Says that this is not the whole Library, and is the way back to it.
+    private var hardWordsBar: some View {
+        HStack(spacing: 8) {
+            Text("Hard to Remember")
+                .font(.callout.weight(.semibold))
+            Text("Words you have forgotten at least once")
+                .font(.caption)
+                .foregroundStyle(Palette.secondaryText)
+                .lineLimit(1)
+            Spacer(minLength: 8)
+            Button("Show All Words") { router.showAllWords() }
+                .controlSize(.small)
+        }
+        .padding(.horizontal, Metrics.gutter)
+        .padding(.vertical, 8)
+        .overlay(alignment: .bottom) { Divider() }
+    }
+
+    @ViewBuilder
+    private var list: some View {
         let rows = rows
 
         if rows.isEmpty {
             if router.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                LibraryEmptyState(
-                    title: deck == nil ? "No Words Yet" : "Nothing in This Deck",
-                    message: deck == nil
-                        ? "Add a word in \(LanguageCatalog.name(for: profile.learningCode)) and what it means in \(LanguageCatalog.name(for: profile.nativeCode))."
-                        : "Add words here, or move some in from the rest of the language.",
-                    symbol: deck == nil ? "text.append" : "rectangle.stack",
-                    actionTitle: "Add Words"
-                ) {
-                    router.newWord()
+                if router.showsHardWords {
+                    // The last of them was deleted or started again.
+                    LibraryEmptyState(
+                        title: "Nothing Hard to Remember",
+                        message: "Words you forget in a review are listed here.",
+                        symbol: "checkmark.circle",
+                        actionTitle: "Show All Words"
+                    ) {
+                        router.showAllWords()
+                    }
+                } else {
+                    LibraryEmptyState(
+                        title: deck == nil ? "No Words Yet" : "Nothing in This Deck",
+                        message: deck == nil
+                            ? "Add a word in \(LanguageCatalog.name(for: profile.learningCode)) and what it means in \(LanguageCatalog.name(for: profile.nativeCode))."
+                            : "Add words here, or move some in from the rest of the language.",
+                        symbol: deck == nil ? "text.append" : "rectangle.stack",
+                        actionTitle: "Add Words"
+                    ) {
+                        router.newWord()
+                    }
                 }
             } else {
                 // It does not stretch on its own, and without this whatever

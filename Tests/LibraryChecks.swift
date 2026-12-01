@@ -499,6 +499,18 @@ func checkLibraryTable() async {
     _ = rows(search: "haus", sort: WordSort(column: .word, ascending: false))
     check("an edit to the library builds them again", table.rowComputations == 3)
 
+    func hard(_ search: String = "") -> [WordRow] {
+        LibraryTable().rows(in: store.library, revision: store.revision, profile: profile, deckID: nil, search: search, sort: WordSort(), hasVoice: true, hardOnly: true)
+    }
+    let difficultIDs = Set(Insights.difficult(entries: store.library.entries, profileID: profile.id, limit: .max).map(\.id))
+    check("only the hard words: the whole of Home's list", Set(hard().map(\.id)) == difficultIDs)
+    var lapsed = store.library.entries.first { $0.profileID == profile.id && !difficultIDs.contains($0.id) }!
+    lapsed.cards[0].scheduling.lapses = 1
+    store.update { $0.upsert(lapsed) }
+    check("a word forgotten once joins them", Set(hard().map(\.id)) == difficultIDs.union([lapsed.id]))
+    check("and a search looks only among them",
+          hard(lapsed.term).contains { $0.id == lapsed.id } && hard("no such word").isEmpty)
+
     func summary() -> LibraryTable.Summary {
         table.summary(
             in: store.library, revision: store.revision, profileID: profile.id, deckID: germany.id,
@@ -610,4 +622,33 @@ func checkScheduleMigration() {
           old?.dueDate == due && old?.stage == .review && old?.intervalDays == 12)
     let current = read(version: Library.currentFormatVersion)?.entry(id: replayed.id)?.cards[0].scheduling
     check("a current library is not replayed", current?.stability == 99 && current?.difficulty == 9)
+}
+
+func checkHardWordsFilter() {
+    section("The Library with only the hard words")
+
+    let router = Router()
+    router.show(.home)
+    router.searchText = "haus"
+    router.showHardWords()
+    check("See All opens the Library on them", router.section == .library && router.deckID == nil && router.showsHardWords)
+    check("with no search left over", router.searchText.isEmpty)
+    router.sidebar = .section(.library)
+    check("a selection written back as it was keeps them", router.showsHardWords)
+
+    router.show(.statistics)
+    router.show(.library)
+    check("going elsewhere and back shows every word", !router.showsHardWords)
+
+    router.showHardWords()
+    router.show(deck: UUID())
+    check("so does choosing a deck", !router.showsHardWords)
+
+    router.showHardWords()
+    router.profileID = UUID()
+    check("and another language", !router.showsHardWords)
+
+    router.showHardWords()
+    router.showAllWords()
+    check("Show All Words stays in the Library", router.section == .library && !router.showsHardWords)
 }

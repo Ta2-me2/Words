@@ -28,37 +28,23 @@ struct RootView: View {
                 // without a language in it, so an empty one is always either
                 // a beginning or a fresh start.
                 IntroView(onFinished: begin)
+                    .safeAreaInset(edge: .top, spacing: 0) { notices }
                     .transition(.opacity)
 
             case .app:
                 NavigationSplitView {
                     Sidebar()
                 } detail: {
+                    // On the column, not the window: an inset around the split
+                    // view is not passed on to it, and the bar covered the
+                    // sidebar and the top of the screen.
                     detail
+                        .safeAreaInset(edge: .top, spacing: 0) { notices }
                 }
                 .transition(.opacity)
             }
         }
         .animation(.easeInOut(duration: 0.8), value: opening)
-        .safeAreaInset(edge: .top, spacing: 0) {
-            VStack(spacing: 0) {
-                if case .failed(let message) = store.saveState {
-                    SaveFailureBanner(message: message) {
-                        Task { await store.saveNow() }
-                    }
-                }
-                if let message = store.mediaFailure {
-                    MediaFailureNotice(message: message) {
-                        store.dismissMediaFailure()
-                    }
-                }
-                if let file = store.setAside.last {
-                    SetAsideNotice(file: file, count: store.setAside.count) {
-                        store.dismissSetAside()
-                    }
-                }
-            }
-        }
         .task {
             await store.load()
             router.restoreSelection(in: store.library)
@@ -77,6 +63,33 @@ struct RootView: View {
         .sheet(item: $router.sheet) { route in
             sheet(for: route)
         }
+    }
+
+    /// What has gone wrong with the files, above whatever is on screen. Opaque,
+    /// so that nothing scrolled under it shows through.
+    private var notices: some View {
+        VStack(spacing: 0) {
+            if case .failed(let message) = store.saveState {
+                SaveFailureBanner(message: message) {
+                    Task { await store.saveNow() }
+                }
+            }
+            if let message = store.mediaFailure {
+                MediaFailureNotice(message: message) {
+                    store.dismissMediaFailure()
+                }
+            }
+            if let file = store.setAside.last {
+                SetAsideNotice(file: file, count: store.setAside.count, isLibraryEmpty: isLibraryEmpty) {
+                    store.dismissSetAside()
+                }
+            }
+        }
+        .background(Color(nsColor: .windowBackgroundColor))
+    }
+
+    private var isLibraryEmpty: Bool {
+        store.loadState == .ready && store.library.isEmpty
     }
 
     /// What the window is showing.

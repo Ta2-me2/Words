@@ -42,6 +42,8 @@ nonisolated struct SetAsideLibrary: Equatable, Sendable {
     var url: URL
     /// Written by a newer Words, rather than damaged.
     var isFromNewerVersion: Bool
+    /// Which library it is, when the file still says so; nil when damaged.
+    var libraryID: UUID?
 }
 
 extension LibraryPersistence {

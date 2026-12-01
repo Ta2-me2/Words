@@ -10,6 +10,8 @@ struct SetAsideNotice: View {
     let file: SetAsideLibrary
     /// How many such files there are; the newest is the one named.
     let count: Int
+    /// The library now open has no language in it. Only then is it called new.
+    let isLibraryEmpty: Bool
     var dismiss: () -> Void
 
     var body: some View {
@@ -20,7 +22,7 @@ struct SetAsideNotice: View {
                      ? "Your earlier library was saved by a newer version of Words"
                      : "Your earlier library couldn’t be opened")
                     .font(.callout.weight(.semibold))
-                Text("It wasn’t deleted: it’s in the Words folder as “\(file.url.lastPathComponent)”\(count > 1 ? " (and \(count - 1) more)" : ""). This is a new, empty library.")
+                explanation
                     .font(.caption)
                     .lineLimit(3)
                     .textSelection(.enabled)
@@ -42,5 +44,12 @@ struct SetAsideNotice: View {
         .frame(maxWidth: .infinity)
         .background(Palette.warning.opacity(0.18))
         .overlay(alignment: .bottom) { Divider() }
+    }
+
+    private var explanation: Text {
+        let more = count > 1 ? " (and \(count - 1) more)" : ""
+        return isLibraryEmpty
+            ? Text("It wasn’t deleted: it’s in the Words folder as “\(file.url.lastPathComponent)”\(more). This is a new, empty library.")
+            : Text("It wasn’t deleted: it’s in the Words folder as “\(file.url.lastPathComponent)”\(more).")
     }
 }

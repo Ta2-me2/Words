@@ -66,6 +66,9 @@ nonisolated struct WordRow: Identifiable, Hashable {
     /// half minute (stage 25c).
     let dueDate: Date?
 
+    /// Whether it is one of the words Home calls hard to remember.
+    let isDifficult: Bool
+
     /// What a search looks through (`Entry.searchableText`), so a letter typed
     /// filters the rows already built instead of building them again.
     let searchText: String
@@ -119,6 +122,7 @@ nonisolated struct WordRow: Identifiable, Hashable {
             dueSort = state.dueDate ?? .distantPast
             dueDate = state.dueDate
         }
+        isDifficult = Insights.isDifficult(entry)
         searchText = entry.searchableText
     }
 

@@ -228,16 +228,9 @@ struct HomeView: View {
                             .overlay { FrostBurst(progress: frost) }
                             .accessibilityHidden(true)
 
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text("\(status.length) days")
-                                .font(.title2.weight(.semibold))
-                                .monospacedDigit()
-                            if let sentence = streakSentence(status) {
-                                Text(sentence)
-                                    .font(.caption)
-                                    .foregroundStyle(Palette.secondaryText)
-                            }
-                        }
+                        Text("\(status.length) days")
+                            .font(.title2.weight(.semibold))
+                            .monospacedDigit()
 
                         Spacer(minLength: 12)
 
@@ -285,18 +278,6 @@ struct HomeView: View {
         return status.studiedToday ? Palette.streak : Palette.tertiaryText
     }
 
-    /// Nothing once today counts: the number says it.
-    private func streakSentence(_ status: StreakStatus) -> LocalizedStringResource? {
-        if status.studiedToday { return nil }
-        if status.frozenToday {
-            return "Frozen today — the streak is kept."
-        }
-        if status.length > 0 {
-            return "One card today makes it \(status.length + 1)."
-        }
-        return "One card today starts a streak."
-    }
-
     private func freezeSentence(_ status: StreakStatus) -> LocalizedStringResource {
         status.freezesLeft == 0
             ? "No freezes left this week"
@@ -331,7 +312,7 @@ struct HomeView: View {
     private var difficultWords: some View {
         VStack(alignment: .leading, spacing: Metrics.headerSpacing) {
             SectionHeader(title: "Hard to Remember") {
-                Button("See All") { router.show(.library) }
+                Button("See All") { router.showHardWords() }
                     .buttonStyle(.link)
                     .font(.caption)
             }

@@ -190,6 +190,12 @@ nonisolated enum Insights {
 
     // MARK: - Difficult words
 
+    /// Whether a word has ever been forgotten, on any of its cards: the one
+    /// rule for Home's list and for the Library showing all of it.
+    static func isDifficult(_ entry: Entry) -> Bool {
+        entry.cards.contains { $0.scheduling.lapses > 0 }
+    }
+
     /// The words that keep going. Sorted by how often they have been forgotten,
     /// then by how hard the scheduler now thinks they are.
     static func difficult(
@@ -198,12 +204,12 @@ nonisolated enum Insights {
         limit: Int = 5
     ) -> [DifficultWord] {
         entries
-            .filter { $0.profileID == profileID }
+            .filter { $0.profileID == profileID && isDifficult($0) }
             .compactMap { entry -> DifficultWord? in
                 // A word speaks with its worst card.
                 guard let worst = entry.cards.max(by: {
                     ($0.scheduling.lapses, $0.scheduling.difficulty) < ($1.scheduling.lapses, $1.scheduling.difficulty)
-                }), worst.scheduling.lapses > 0 else { return nil }
+                }) else { return nil }
                 return DifficultWord(
                     entry: entry,
                     lapses: worst.scheduling.lapses,

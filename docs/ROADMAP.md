@@ -1413,6 +1413,10 @@
 - 28.11.2026 — Statistics (DECISIONS п. 187): «Answers» — строки как у ожидания (`StatisticsRow`), пояснения — за ⓘ у каждого блока (`InfoButton`, `StatisticsInfo`), мелкие подписи убраны. Проверено пользователем.
 - 28.11.2026 — «Select» в меню чата и Esc снимает выбор (DECISIONS п. 186; `ChatPicking.isSelecting`, `ChatsView`); проверки — там же. Проверено пользователем.
 
+- 29.11.2026 (после закрытия, по просьбе пользователя) — серия без подписи под числом дней; `SetAsideNotice` не показывается, если отложенный файл — та же библиотека, и не накрывает боковую панель (DECISIONS п. 191; `HomeView`, `RootView`, `SetAsideNotice`, `LibraryStore`, `FileLibraryPersistence`); проверки — `checkSetAsideLibrary` в `Tests/StoreChecks.swift`. Ждёт проверки пользователем.
+
+- 29.11.2026 (после закрытия, по просьбе пользователя) — «See All» у Hard to Remember открывает Library только с этими словами, фильтр сбрасывается при переходе (DECISIONS п. 192; `Router`, `LibraryView`, `LibraryTable`, `WordRow`, `Insights`); проверки — `checkHardWordsFilter` и `checkLibraryTable` в `Tests/LibraryChecks.swift`. Ждёт проверки пользователем.
+
 **Закрыт 28.11.2026** пользователем: все правки проверены вручную. `Tests/run.sh`, `xcodebuild` и `strings-check` — зелёные.
 
 ### Этап 25f. Свои промпты Wordy

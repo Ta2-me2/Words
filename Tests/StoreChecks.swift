@@ -259,4 +259,24 @@ func checkSetAsideLibrary() async {
     check("dismissing hides the notice", store.setAside.isEmpty)
     await store.load()
     check("for this run", store.setAside.isEmpty)
+
+    // A newer library opened by an older version, then put back by hand.
+    let names = (try? fileManager.contentsOfDirectory(atPath: root.path(percentEncoded: false))) ?? []
+    for name in names where name.hasPrefix("Library") {
+        try? fileManager.removeItem(at: root.appending(path: name))
+    }
+    let id = UUID()
+    let aside = root.appending(path: "Library (newer version test).json")
+    try! Data("{\"formatVersion\": \(Library.currentFormatVersion + 1), \"libraryID\": \"\(id.uuidString)\"}".utf8).write(to: aside)
+    let other = LibraryStore(persistence: FileLibraryPersistence(fileURL: fileURL))
+    await other.load()
+    check("another library in its place: the notice stays", other.loadState == .ready && other.setAside.count == 1)
+
+    var restored = Library()
+    restored.libraryID = id
+    try! await FileLibraryPersistence(fileURL: fileURL).save(restored)
+    let back = LibraryStore(persistence: FileLibraryPersistence(fileURL: fileURL))
+    await back.load()
+    check("the same library put back: no notice", back.loadState == .ready && back.setAside.isEmpty)
+    check("and the file stays where it was", fileManager.fileExists(atPath: aside.path(percentEncoded: false)))
 }

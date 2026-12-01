@@ -181,7 +181,12 @@ final class LibraryStore {
         // an empty app next to the learner's old words says nothing, and
         // starting again on top of it is how they get lost for good.
         if !setAsideDismissed {
-            setAside = await persistence.setAsideLibraries()
+            let found = await persistence.setAsideLibraries()
+            // A file with the open library's own id was put back since: the
+            // words are here, and there is nothing to warn about.
+            setAside = loadState == .ready
+                ? found.filter { $0.libraryID != library.libraryID }
+                : found
         }
     }
 
