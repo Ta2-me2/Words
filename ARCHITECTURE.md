@@ -513,6 +513,14 @@ are compared the same way.
   Both count by the screens' own rules (`StudyTally`, `StudyTime`,
   `TrueRetention`), so neither can disagree with Statistics.
 
+`Speaker` plays recordings through `LevelledPlayer`, which brings each to the
+voice's loudness: `Loudness` (`Model`) measures a clip once — short blocks,
+silence and the loudest tenth left out — and the gain goes into the PreGain of
+Apple's peak limiter, which keeps a boosted spike under full scale. Film lines
+from Words EX come in 15–20 dB under the voice; without this the example after
+a word was barely heard. The Library plays a word's example from a second
+button in its Audio column (`Speaker.speakingExample` tells the two apart).
+
 `Speaker` decides how a word is said — its own file or the language's voice, the
 article included, and the example sentence after it if the language is set to
 read it — so no screen has to know which. `Recorder` writes the learner's own voice to a

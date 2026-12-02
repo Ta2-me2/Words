@@ -336,6 +336,20 @@ func checkWordTableOrder() {
           })
     check("and moves with the clock without the row being built again",
           rows.first { $0.term == "Zug" }?.dueText(now: now.addingTimeInterval(2 * 86_400)) == DueText.describe(soon.cards[0].scheduling.dueDate, now: now.addingTimeInterval(2 * 86_400)))
+
+    section("The example in the table")
+    let withExample = Entry(profileID: profile.id, term: "Hafen", meaning: "harbour", example: "  Die Boote liegen im Hafen.\n")
+    var recorded = Entry(profileID: profile.id, term: "Wiese", meaning: "meadow")
+    recorded.exampleAudio = AudioClip(file: "Media/wiese-example.m4a", source: .imported)
+    let voiced = WordRow(entry: withExample, profile: profile, hasVoice: true)
+    check("an example is heard by the voice, its text trimmed for the tooltip",
+          voiced.exampleAudible && !voiced.exampleHasClip && voiced.example == "Die Boote liegen im Hafen.")
+    check("not without a voice", !WordRow(entry: withExample, profile: profile, hasVoice: false).exampleAudible)
+    check("a recording of the example is heard without one",
+          WordRow(entry: recorded, profile: profile, hasVoice: false).exampleAudible
+              && WordRow(entry: recorded, profile: profile).exampleHasClip)
+    check("a word with no example has nothing to hear",
+          !WordRow(entry: fresh, profile: profile, hasVoice: true).exampleAudible)
 }
 
 /// Words filed under a language the file no longer lists are brought back

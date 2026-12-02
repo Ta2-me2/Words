@@ -257,7 +257,9 @@ struct LibraryView: View {
             sort: $sort,
             now: clock.now,
             speakingID: speaker.speakingEntryID,
+            speakingExample: speaker.speakingExample,
             play: { speak($0) },
+            playExample: { speakExample($0) },
             // Double click, as in a list of files.
             open: { router.editWord($0) },
             delete: { delete($0) },
@@ -299,6 +301,9 @@ struct LibraryView: View {
                     items.append(NSMenuItem.running("Remove Recording") { store.removeAudio(from: id) })
                 } else if hasVoice {
                     items.append(NSMenuItem.running("Hear It") { speaker.speak(entry, in: profile, store: store) })
+                }
+                if entry.exampleAudio != nil || (hasVoice && !entry.example.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
+                    items.append(NSMenuItem.running("Hear the Example") { speaker.speakExample(entry, in: profile, store: store) })
                 }
 
                 if entry.picture != nil {
@@ -361,6 +366,11 @@ struct LibraryView: View {
     private func speak(_ id: UUID) {
         guard let entry = store.library.entry(id: id) else { return }
         speaker.speak(entry, in: profile, store: store)
+    }
+
+    private func speakExample(_ id: UUID) {
+        guard let entry = store.library.entry(id: id) else { return }
+        speaker.speakExample(entry, in: profile, store: store)
     }
 
     private func delete(_ ids: Set<UUID>) {

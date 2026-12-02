@@ -35,6 +35,16 @@ nonisolated struct WordRow: Identifiable, Hashable {
     /// How the word can be heard.
     let audio: AudioAvailability
 
+    /// The example sentence, trimmed; empty when there is none.
+    let example: String
+
+    /// Whether the example can be heard: its own recording, or the voice
+    /// reading its text.
+    let exampleAudible: Bool
+
+    /// Whether it is heard from a recording rather than the voice.
+    let exampleHasClip: Bool
+
     /// Nothing, then the system voice, then a recording of its own — so sorting
     /// on the column gathers the words still waiting to be recorded.
     let audioOrder: Int
@@ -97,6 +107,10 @@ nonisolated struct WordRow: Identifiable, Hashable {
         case .voice: audioOrder = 1
         case .clip: audioOrder = 2
         }
+
+        example = entry.example.trimmingCharacters(in: .whitespacesAndNewlines)
+        exampleHasClip = entry.exampleAudio != nil
+        exampleAudible = exampleHasClip || (hasVoice && !example.isEmpty)
 
         hasAssociation = entry.hasAssociation
         hasPicture = entry.picture != nil

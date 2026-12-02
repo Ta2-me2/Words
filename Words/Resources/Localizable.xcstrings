@@ -19,6 +19,12 @@
     "“%@”" : {
 
     },
+    "“%@”\nClick to hear the example." : {
+
+    },
+    "“%@”\nRecording of the example. Click to play." : {
+
+    },
     "“%@” is not a valid value for “%@”." : {
       "localizations" : {
         "en" : {
@@ -3182,6 +3188,9 @@
     "Hear the example" : {
 
     },
+    "Hear the Example" : {
+
+    },
     "Hear the example (⇧P)" : {
 
     },
@@ -4787,6 +4796,9 @@
 
     },
     "Recorded" : {
+
+    },
+    "Recording of the example. Click to play." : {
 
     },
     "Recordings" : {

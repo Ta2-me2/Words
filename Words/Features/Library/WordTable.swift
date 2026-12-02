@@ -22,8 +22,11 @@ struct WordTable: NSViewRepresentable {
 
     /// The word being spoken, whose speaker is drawn filled.
     let speakingID: UUID?
+    /// Whether it is that word's example being heard.
+    let speakingExample: Bool
 
     let play: (UUID) -> Void
+    let playExample: (UUID) -> Void
     let open: (UUID) -> Void
     let delete: (Set<UUID>) -> Void
 
@@ -65,6 +68,7 @@ struct WordTable: NSViewRepresentable {
         coordinator.table = table
         coordinator.rows = rows
         coordinator.speakingID = speakingID
+        coordinator.speakingExample = speakingExample
         coordinator.now = now
         table.dataSource = coordinator
         table.delegate = coordinator
@@ -95,14 +99,16 @@ struct WordTable: NSViewRepresentable {
             let previousCount = coordinator.rows.count
             coordinator.rows = rows
             coordinator.speakingID = speakingID
+            coordinator.speakingExample = speakingExample
             coordinator.now = now
             coordinator.isUpdating = true
             coordinator.reloadShown(previousCount: previousCount)
             coordinator.isUpdating = false
         } else {
-            if coordinator.speakingID != speakingID {
+            if coordinator.speakingID != speakingID || coordinator.speakingExample != speakingExample {
                 let changed = [coordinator.speakingID, speakingID].compactMap { $0 }
                 coordinator.speakingID = speakingID
+                coordinator.speakingExample = speakingExample
                 coordinator.reloadAudio(for: changed)
             }
             if coordinator.now != now {
@@ -140,6 +146,7 @@ struct WordTable: NSViewRepresentable {
         weak var table: WordTableView?
         var rows: [WordRow] = []
         var speakingID: UUID?
+        var speakingExample = false
         var now = Date.now
 
         /// Set while the table is being brought into line with SwiftUI, so that
@@ -161,9 +168,11 @@ struct WordTable: NSViewRepresentable {
             else { return nil }
 
             let cell = tableView.makeView(withIdentifier: identifier, owner: nil) as? WordCell
-                ?? WordCell(column: column, target: self, action: #selector(playClicked(_:)))
+                ?? WordCell(column: column, target: self, action: #selector(playClicked(_:)),
+                            exampleAction: #selector(exampleClicked(_:)))
             cell.identifier = identifier
-            cell.show(rows[row], isSpeaking: rows[row].id == speakingID, now: now)
+            let isSpeaking = rows[row].id == speakingID
+            cell.show(rows[row], isSpeaking: isSpeaking && !speakingExample, isSpeakingExample: isSpeaking && speakingExample, now: now)
             return cell
         }
 
@@ -244,6 +253,13 @@ struct WordTable: NSViewRepresentable {
             parent.play(rows[row].id)
         }
 
+        @objc func exampleClicked(_ sender: NSButton) {
+            guard let table else { return }
+            let row = table.row(for: sender)
+            guard rows.indices.contains(row) else { return }
+            parent.playExample(rows[row].id)
+        }
+
         @objc func doubleClicked(_ sender: Any?) {
             guard let table, rows.indices.contains(table.clickedRow) else { return }
             parent.open(rows[table.clickedRow].id)
@@ -304,11 +320,12 @@ final class WordCell: NSTableCellView {
     private let secondary = NSTextField(labelWithString: "")
     private let icon = NSImageView()
     private let button = NSButton()
+    private let exampleButton = NSButton()
 
     /// What the icon is drawn in when the row is not selected.
     private var iconColor: NSColor = .secondaryLabelColor
 
-    init(column: WordColumn, target: AnyObject, action: Selector) {
+    init(column: WordColumn, target: AnyObject, action: Selector, exampleAction: Selector) {
         self.column = column
         super.init(frame: .zero)
 
@@ -349,18 +366,25 @@ final class WordCell: NSTableCellView {
             textField = primary
 
         case .audio:
-            button.isBordered = false
-            button.bezelStyle = .regularSquare
-            button.imagePosition = .imageOnly
-            button.contentTintColor = .secondaryLabelColor
-            button.target = target
-            button.action = action
-            addSubview(button)
+            // The word, then its example sentence.
+            for (control, selector) in [(button, action), (exampleButton, exampleAction)] {
+                control.translatesAutoresizingMaskIntoConstraints = false
+                control.isBordered = false
+                control.bezelStyle = .regularSquare
+                control.imagePosition = .imageOnly
+                control.contentTintColor = .secondaryLabelColor
+                control.target = target
+                control.action = selector
+                addSubview(control)
+                NSLayoutConstraint.activate([
+                    control.centerYAnchor.constraint(equalTo: centerYAnchor),
+                    control.widthAnchor.constraint(equalToConstant: 22),
+                    control.heightAnchor.constraint(equalToConstant: 18),
+                ])
+            }
             NSLayoutConstraint.activate([
                 button.leadingAnchor.constraint(equalTo: leadingAnchor),
-                button.centerYAnchor.constraint(equalTo: centerYAnchor),
-                button.widthAnchor.constraint(equalToConstant: 22),
-                button.heightAnchor.constraint(equalToConstant: 18),
+                exampleButton.leadingAnchor.constraint(equalTo: button.trailingAnchor, constant: 2),
             ])
             primary.stringValue = "—"
             primary.textColor = .tertiaryLabelColor
@@ -404,7 +428,7 @@ final class WordCell: NSTableCellView {
         ])
     }
 
-    func show(_ row: WordRow, isSpeaking: Bool, now: Date) {
+    func show(_ row: WordRow, isSpeaking: Bool, isSpeakingExample: Bool = false, now: Date) {
         switch column {
         case .word:
             secondary.stringValue = row.mark
@@ -440,7 +464,8 @@ final class WordCell: NSTableCellView {
             let audible: Bool
             if case .none = row.audio { audible = false } else { audible = true }
             button.isHidden = !audible
-            primary.isHidden = audible
+            exampleButton.isHidden = !row.exampleAudible
+            primary.isHidden = audible || row.exampleAudible
             let symbol = isSpeaking ? "speaker.wave.2.fill" : (row.audio.hasClip ? "waveform" : "speaker.wave.2")
             button.image = Self.symbol(symbol, description: row.audio.hasClip ? String(localized: "Play recording") : String(localized: "Listen"))
             toolTip = switch row.audio {
@@ -449,6 +474,17 @@ final class WordCell: NSTableCellView {
             case .voice: String(localized: "No recording. Click to hear the system voice.")
             case .none: nil
             }
+            // The sentence itself on the example's button: what is about to
+            // be heard, readable without opening the word.
+            exampleButton.image = Self.symbol(isSpeakingExample ? "text.bubble.fill" : "text.bubble",
+                                              description: String(localized: "Listen to the example"))
+            exampleButton.toolTip = switch (row.example.isEmpty, row.exampleHasClip) {
+            case (false, true): String(localized: "“\(row.example)”\nRecording of the example. Click to play.")
+            case (false, false): String(localized: "“\(row.example)”\nClick to hear the example.")
+            case (true, _): String(localized: "Recording of the example. Click to play.")
+            }
+            button.toolTip = toolTip
+            toolTip = nil
 
         case .drawing:
             let symbol = row.hasPicture ? "photo" : (row.hasAssociation ? "lightbulb.fill" : "lightbulb")
@@ -478,6 +514,7 @@ final class WordCell: NSTableCellView {
         let selected = backgroundStyle == .emphasized
         icon.contentTintColor = selected ? .alternateSelectedControlTextColor : iconColor
         button.contentTintColor = selected ? .alternateSelectedControlTextColor : .secondaryLabelColor
+        exampleButton.contentTintColor = button.contentTintColor
     }
 
     private static var symbols: [String: NSImage] = [:]

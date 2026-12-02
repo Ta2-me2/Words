@@ -13,7 +13,7 @@ import Observation
 /// quietly gone out of date.
 @Observable
 @MainActor
-final class Speaker: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegate {
+final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
 
     /// The one synthesiser the application speaks with.
     ///
@@ -26,6 +26,10 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegat
     /// The word being spoken, so its button can show it.
     private(set) var speakingEntryID: UUID?
 
+    /// Whether what is heard of that word is its example sentence, so the
+    /// example's button shows it rather than the word's.
+    private(set) var speakingExample = false
+
     /// Replaceable, because it is the part that can get stuck.
     ///
     /// `AVSpeechSynthesizer` is a long-lived object talking to a system daemon,
@@ -33,7 +37,8 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegat
     /// it never speaks. Nothing in an application can prevent that; what it can
     /// do is notice and start again.
     private var synthesizer = AVSpeechSynthesizer()
-    private var player: AVAudioPlayer?
+    /// Recordings, played as loud as the voice reads (`LevelledPlayer`).
+    private let recordings = LevelledPlayer()
 
     /// Whether the utterance just handed over has actually begun.
     private var hasStarted = false
@@ -61,6 +66,7 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegat
 
         var sound: Sound
         var entryID: UUID?
+        var isExample = false
     }
 
     /// Where a word's files are. The library for words in it; the package for a
@@ -84,7 +90,7 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegat
     private static let startupGrace: TimeInterval = 1.5
 
     private var isBusy: Bool {
-        synthesizer.isSpeaking || player?.isPlaying == true
+        synthesizer.isSpeaking || recordings.isPlaying
     }
 
     /// Whether this request would only interrupt itself.
@@ -96,6 +102,7 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegat
     override init() {
         super.init()
         synthesizer.delegate = self
+        recordings.onFinish = { [weak self] in self?.finished() }
     }
 
     // MARK: - The voices a Mac has
@@ -239,11 +246,11 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegat
 
     private func exampleSound(_ entry: Entry, in profile: LanguageProfile, media: MediaLocator) -> Utterance? {
         if let clip = entry.exampleAudio, let url = media(clip.file) {
-            return Utterance(sound: .recording(url), entryID: entry.id)
+            return Utterance(sound: .recording(url), entryID: entry.id, isExample: true)
         }
         let example = entry.example.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !example.isEmpty else { return nil }
-        return Utterance(sound: .voice(example, profile), entryID: entry.id)
+        return Utterance(sound: .voice(example, profile), entryID: entry.id, isExample: true)
     }
 
     /// Reads text with a profile's voice. Used by the preview button beside the
@@ -262,6 +269,7 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegat
     private func startNext(isRetry: Bool = false) {
         guard !queue.isEmpty else {
             speakingEntryID = nil
+            speakingExample = false
             return
         }
 
@@ -273,7 +281,7 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegat
         case .recording(let url):
             // A recording that will not open is skipped rather than allowed to
             // stall whatever was queued behind it.
-            if !play(url, entryID: item.entryID) { startNext() }
+            if !play(url, entryID: item.entryID, isExample: item.isExample) { startNext() }
             return
         case .voice(let words, let owner):
             text = words
@@ -295,6 +303,7 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegat
         utterance.postUtteranceDelay = 0.1
 
         speakingEntryID = item.entryID
+        speakingExample = item.isExample
         hasStarted = false
         synthesizer.speak(utterance)
         watchForStart(item, isRetry: isRetry)
@@ -326,19 +335,17 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegat
     }
 
     @discardableResult
-    func play(_ url: URL, entryID: UUID? = nil) -> Bool {
-        do {
-            let player = try AVAudioPlayer(contentsOf: url)
-            player.delegate = self
-            self.player = player
-            speakingEntryID = entryID
-            return player.play()
-        } catch {
+    func play(_ url: URL, entryID: UUID? = nil, isExample: Bool = false) -> Bool {
+        guard recordings.play(url) else {
             // A recording that will not open is not worth an alert in the
             // middle of a review; the button simply does nothing.
             speakingEntryID = nil
+            speakingExample = false
             return false
         }
+        speakingEntryID = entryID
+        speakingExample = isExample
+        return true
     }
 
     func stop() {
@@ -354,9 +361,9 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegat
         // tear down.
         if synthesizer.isSpeaking { renewSynthesizer() }
 
-        player?.stop()
-        player = nil
+        recordings.stop()
         speakingEntryID = nil
+        speakingExample = false
     }
 
     // MARK: - Finishing
@@ -376,10 +383,6 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegat
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        Task { @MainActor in self.finished() }
-    }
-
-    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
         Task { @MainActor in self.finished() }
     }
 }
