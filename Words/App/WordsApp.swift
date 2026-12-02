@@ -131,6 +131,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 // to be flushed before the process goes.
                 problems += await WortfallHost.shared.flushAll()
                 problems += await DictationStore.flushAll()
+                if await !StudyTimeStore.shared.flush() {
+                    problems.append(StudyTimeStore.shared.writeFailure ?? String(localized: "The time you spent could not be saved."))
+                }
                 if let chats, await !chats.flush() {
                     problems.append(chats.writeFailure ?? String(localized: "A conversation with Wordy could not be saved."))
                 }

@@ -1431,6 +1431,16 @@
   2. Выбрать API: в предупреждении строка про бесплатный тариф; Wordy у карточки отвечает.
   3. «Other» в моделях — поле имени; выключенный «Free tier» после перезапуска остаётся выключенным.
 
+- 02.12.2026 (после закрытия, по просьбе пользователя) — статистика на виду (F43, DECISIONS п. 195; `StudyWeek`, `ChartPage`, `WeekBlock`, `PeriodChart`, `PageArrows`, `HomeData`, `StatisticsData`); проверки — `Tests/StudyWeekChecks.swift`; экраны просмотрены на копии библиотеки. Проверено пользователем 02.12.2026:
+  1. Home: неделя, стрелки к прошлым неделям, ⓘ; «Freeze Today».
+  2. Statistics: Reviews и Coming Up — периоды, стрелки, «All», подсказка у столбика.
+  3. После Диктанта минуты недели выросли.
+
+- 02.12.2026 (после закрытия, по просьбе пользователя) — время обучения (F44, DECISIONS п. 196; `StudyTime`, `StudyTimeLog`, `StudyTimeStore`, `StudyTimeSection`, `WortfallHost`, `time.put` в `BridgeHandler`); проверки — `Tests/StudyTimeChecks.swift`. Пара — этап М10 Words EX. Пункты 1–2 проверены пользователем 02.12.2026; пункт 3 ждёт М10:
+  1. Statistics → Study Time: числа, периоды, строки.
+  2. Партия в WordFall и повтор фраз Диктанта сверх плана — время выросло.
+  3. После М10: Practice на YouTube → время в строке «Practice in Words EX» и на Home.
+
 **Закрыт 28.11.2026** пользователем: все правки проверены вручную. `Tests/run.sh`, `xcodebuild` и `strings-check` — зелёные.
 
 ### Этап 25f. Свои промпты Wordy

@@ -4,6 +4,17 @@ import Foundation
 /// read it, and an example on numbers (DECISIONS п. 187).
 enum StatisticsInfo {
 
+    static let week = InfoNote(
+        title: "The Week",
+        lines: [
+            "The bar over a day is the time it took in this language: reviews, practice, games and Practice in Words EX. A card left open counts for a minute at most. The ring says whether the day counts for the streak, which any language keeps.",
+            "**Words learned** — out of learning for the first time. Words you set aside as already known are not counted.",
+            "**Words reviewed** — how many times a learned word came back. **Remembered** — the share of those you answered anything but Again.",
+            "The arrows compare with the week before. A week still going on is compared with the same days of the last one."
+        ],
+        example: "Example: on Tuesday, 20 min against 16 min last Monday and Tuesday — 25% up, whatever the rest of last week was."
+    )
+
     static let vocabulary = InfoNote(
         title: "Vocabulary",
         lines: [
@@ -55,11 +66,22 @@ enum StatisticsInfo {
         example: "Example: 40 set aside, 30 came back, 27 remembered — 90% kept: you really knew them."
     )
 
+    static let studyTime = InfoNote(
+        title: "Study Time",
+        lines: [
+            "How long you spent on this language: **reviews**, **practice** of cards outside the plan, **Dictation**, **WordFall**, and **Practice in Words EX** on a video.",
+            "On a card, and on a question in WordFall, at most a minute counts: longer means you stepped away. In Words EX the time spent guessing counts, not the video. Watching films is not counted at all.",
+            "The rows below the chart say what the time of the days shown went on."
+        ],
+        example: "Example: 5 h this month, 60% of it reviews and 30% Practice in Words EX."
+    )
+
     static let reviews = InfoNote(
         title: "Reviews",
         lines: [
-            "Answers in scheduled reviews each day over the last 30 days. Practice is not counted.",
-            "Point at a bar to see the day and its number."
+            "Answers in scheduled reviews each day. Practice is not counted.",
+            "The arrows go back through the days; **All** shows everything since your first answer — by week, month or year once there are too many days to draw.",
+            "Point at a bar to see the days it stands for and their number."
         ],
         example: "Example: a gap of empty days, then a tall bar — the cards waited and came due all at once."
     )
@@ -67,7 +89,8 @@ enum StatisticsInfo {
     static let comingUp = InfoNote(
         title: "Coming Up",
         lines: [
-            "How many cards come due each day over the next 14 days. Cards already late are counted today.",
+            "How many cards come due each day. Cards already late are counted today.",
+            "The arrows go on to the days after; **All** shows everything scheduled so far. The further ahead, the more it will change: each answer moves its card.",
             "New words are not counted: how many you take each day is set in the language settings."
         ],
         example: "Example: 23 today and 12 tomorrow, then 1 or 2 a day — after two busy days it gets quiet."

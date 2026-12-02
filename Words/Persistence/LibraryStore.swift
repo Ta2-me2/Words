@@ -145,6 +145,10 @@ final class LibraryStore {
     /// dismissed.
     var inboxFailure: InboxFailure?
 
+    /// Takes the time a browser's Practice took, and says whether it is on
+    /// disk. The library has no place for it (`StudyTimeStore`).
+    @ObservationIgnored var takeStudyTime: ((BrowserStudyTime) async -> Bool)?
+
     /// The folder being emptied, once `watchInbox` has been called.
     private var inboxFolder: URL?
     private var inboxWatcher: FolderWatcher?
@@ -678,6 +682,17 @@ final class LibraryStore {
     private func takeIn(_ file: URL, from folder: URL) async -> Bool {
         if file.pathExtension == PackageInbox.removalExtension {
             return await carryOut(file, from: folder)
+        }
+        if file.pathExtension == PackageInbox.timeExtension {
+            do {
+                let time = try BrowserStudyTime(parsing: Data(contentsOf: file))
+                // Left where it is when it could not be kept: the next pass
+                // tries again, and the words behind it do not wait for it.
+                if await takeStudyTime?(time) == true { try? FileManager.default.removeItem(at: file) }
+            } catch {
+                setAside(file, in: folder, because: error.localizedDescription)
+            }
+            return true
         }
         let package: WordsPackage
         do {

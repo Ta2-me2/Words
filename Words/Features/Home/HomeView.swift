@@ -1,8 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// The screen the app opens on: what today asks for, the days in a row, how
-/// the last months went, and which words are not sticking.
+/// The screen the app opens on: what today asks for, how the week is going,
+/// how the last months went, and which words are not sticking.
 ///
 /// A handful of blocks and no more. A home screen that has to be read is not a home
 /// screen; this one is meant to be understood in the two seconds before the
@@ -26,9 +26,8 @@ struct HomeView: View {
     /// spot, so the block is already in the first frame and comes in with the
     /// rest of the page instead of after it.
     @State private var keptStart: StartBlockView.Reading?
-    /// 0…1 while the frost flies out of the flame after Freeze Today.
-    @State private var frost: CGFloat = 1
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Years back on the activity calendar.
+    @State private var activityPage = 0
 
     private var start: Binding<StartBlockView.Reading> {
         Binding(
@@ -54,7 +53,11 @@ struct HomeView: View {
                 if let failure = store.inboxFailure { inboxFailure(failure) }
                 StartBlockView(reading: start)
                 today
-                streak
+                WeekBlock(
+                    profile: profile, status: snapshot.streak,
+                    study: data.study(in: store.library, revision: store.revision, profileID: profile.id),
+                    tally: snapshot.tally
+                )
                 activity
                 if !snapshot.difficult.isEmpty { difficultWords }
                 if !snapshot.totals.isEmpty { languages }
@@ -64,6 +67,7 @@ struct HomeView: View {
             .pageInsets()
         }
         .task(id: store.library.libraryID) { readStart() }
+        .onChange(of: profile.id) { activityPage = 0 }
         // The introduction is answered in a sheet.
         .onChange(of: router.sheet) { readStart() }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in readStart() }
@@ -208,94 +212,33 @@ struct HomeView: View {
         return parts.joined(separator: " · ")
     }
 
-    // MARK: - Streak
-
-    private var streak: some View {
-        let status = snapshot.streak
-
-        return VStack(alignment: .leading, spacing: Metrics.headerSpacing) {
-            SectionHeader("Streak")
-
-            GroupedRows {
-                GroupedRow {
-                    HStack(alignment: .center, spacing: 14) {
-                        Image(systemName: status.frozenToday ? "snowflake" : "flame.fill")
-                            .font(.system(size: 28, weight: .semibold))
-                            .foregroundStyle(flameStyle(status))
-                            .contentTransition(.symbolEffect(.replace.downUp.byLayer))
-                            .symbolEffect(.bounce, value: status.frozenToday)
-                            .frame(width: 34)
-                            .overlay { FrostBurst(progress: frost) }
-                            .accessibilityHidden(true)
-
-                        Text("\(status.length) days")
-                            .font(.title2.weight(.semibold))
-                            .monospacedDigit()
-
-                        Spacer(minLength: 12)
-
-                        StreakWeek(days: status.week)
-                    }
-                    .padding(.vertical, 2)
-                }
-
-                GroupedRow(showsDivider: false) {
-                    HStack(spacing: 8) {
-                        Label { Text(freezeSentence(status)) } icon: { Image(systemName: "snowflake") }
-                            .foregroundStyle(Palette.secondaryText)
-                            .monospacedDigit()
-
-                        Spacer(minLength: 0)
-
-                        if status.frozenToday {
-                            Button("Unfreeze Today") {
-                                withAnimation(.smooth) { store.unfreezeStreak(at: clock.now) }
-                            }
-                        } else if status.length > 0, !status.studiedToday {
-                            Button("Freeze Today", action: freezeToday)
-                                .disabled(!status.canFreezeToday)
-                                .help("Keep the streak through a day without studying. Two a week.")
-                        }
-                    }
-                    .font(.callout)
-                }
-            }
-        }
-    }
-
-    /// The flame turns into a snowflake, a few flakes fly off it, and today's
-    /// circle in the week fills with ice.
-    private func freezeToday() {
-        withAnimation(.smooth) { store.freezeStreak(at: clock.now) }
-        guard !reduceMotion else { return }
-        frost = 0
-        withAnimation(.easeOut(duration: 0.8)) { frost = 1 }
-    }
-
-    /// Lit once today counts, grey while it still could.
-    private func flameStyle(_ status: StreakStatus) -> Color {
-        if status.frozenToday { return Palette.frozen }
-        return status.studiedToday ? Palette.streak : Palette.tertiaryText
-    }
-
-    private func freezeSentence(_ status: StreakStatus) -> LocalizedStringResource {
-        status.freezesLeft == 0
-            ? "No freezes left this week"
-            : "\(status.freezesLeft) freezes left this week"
-    }
-
     // MARK: - Activity
 
     private var activity: some View {
-        let days = snapshot.activity
+        let tally = snapshot.tally
+        func page(_ index: Int) -> [ActivityDay]? {
+            HomeData.activity(page: index, tally: tally, profileID: profile.id, asOf: clock.now)
+        }
+        let earlier = activityPage > 0 ? page(activityPage) : nil
+        let days = earlier ?? snapshot.activity
+        let index = earlier == nil ? 0 : activityPage
+        let hasEarlier = page(index + 1) != nil
         let total = days.reduce(0) { $0 + $1.count }
 
         return VStack(alignment: .leading, spacing: Metrics.headerSpacing) {
             SectionHeader(title: "Activity") {
-                Text(total > 0 ? "\(total) reviews" : "")
-                    .font(.caption)
-                    .monospacedDigit()
-                    .foregroundStyle(Palette.secondaryText)
+                HStack(spacing: 10) {
+                    Text(total > 0 ? "\(total) reviews" : "")
+                        .font(.caption)
+                        .monospacedDigit()
+                        .foregroundStyle(Palette.secondaryText)
+                    // Only once there is a year before this one.
+                    if hasEarlier || index > 0 {
+                        PageArrows(earlier: "Previous Year", later: "Next Year", hasEarlier: hasEarlier, hasLater: index > 0) { step in
+                            activityPage = max(0, index - step)
+                        }
+                    }
+                }
             }
 
             ActivityCalendar(days: days)
@@ -430,72 +373,9 @@ struct HoverRow<Content: View>: View {
     }
 }
 
-/// The seven days of this week, as a row of rings.
-struct StreakWeek: View {
-    let days: [StreakDay]
-
-    var body: some View {
-        HStack(spacing: 6) {
-            ForEach(days) { day in
-                VStack(spacing: 3) {
-                    Text(day.date.formatted(.dateTime.weekday(.narrow)))
-                        .font(.caption2)
-                        .foregroundStyle(day.state == .today ? Palette.primaryText : Palette.tertiaryText)
-
-                    mark(for: day.state)
-                        .frame(width: 20, height: 20)
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(day.date.formatted(.dateTime.weekday(.wide))), \(description(of: day.state))")
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func mark(for state: StreakDay.State) -> some View {
-        switch state {
-        case .studied:
-            Circle()
-                .fill(Palette.streak)
-                .overlay {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(.white)
-                }
-        case .frozen:
-            Circle()
-                .fill(Palette.frozen)
-                .overlay {
-                    Image(systemName: "snowflake")
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(.white)
-                }
-        case .today:
-            Circle()
-                .strokeBorder(Palette.streak, style: StrokeStyle(lineWidth: 1.5, dash: [3, 2]))
-        case .missed:
-            Circle()
-                .strokeBorder(Palette.separator, lineWidth: 1.5)
-        case .ahead:
-            Circle()
-                .strokeBorder(Palette.separator.opacity(0.5), lineWidth: 1)
-        }
-    }
-
-    private func description(of state: StreakDay.State) -> String {
-        switch state {
-        case .studied: String(localized: "studied")
-        case .frozen: String(localized: "frozen")
-        case .today: String(localized: "Today, not studied yet")
-        case .missed: String(localized: "missed")
-        case .ahead: String(localized: "still to come")
-        }
-    }
-}
-
 /// Six small flakes flying out of the streak's icon and melting away, as
 /// `progress` goes from 0 to 1.
-private struct FrostBurst: View, Animatable {
+struct FrostBurst: View, Animatable {
     var progress: CGFloat
 
     var animatableData: CGFloat {

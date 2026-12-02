@@ -1,8 +1,8 @@
 import Charts
 import SwiftUI
 
-/// The long view: how much has been learned, how the answers went, and what the
-/// next fortnight looks like.
+/// The long view: how much has been learned, how the answers went, and what is
+/// coming — all of it, as far back and as far ahead as there is.
 ///
 /// Everything here is counted from the review history, which has been kept
 /// since the first day precisely so that this screen could be honest rather
@@ -16,15 +16,13 @@ struct StatisticsView: View {
     /// What the sections below say, worked out once for the library as it
     /// stands and the time it is, not once per section (A-039).
     @State private var data = StatisticsData()
+    @State private var timeData = StudyTimeData()
+    @State private var dictation: [String: DictationDay] = [:]
+    private let times = StudyTimeStore.shared
 
     private var snapshot: StatisticsData.Snapshot {
         data.snapshot(in: store.library, revision: store.revision, profileID: profile.id, now: clock.now)
     }
-
-    /// What the pointer is over in each chart. A bar is a shape, and a shape
-    /// cannot be read.
-    @State private var reviewsNote: HoverPoint?
-    @State private var forecastNote: HoverPoint?
 
     var body: some View {
         Group {
@@ -38,6 +36,7 @@ struct StatisticsView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: Metrics.sectionSpacing) {
                         vocabulary
+                        StudyTimeSection(time: time).id(profile.id)
                         RememberingSection(profile: profile, remembering: snapshot.remembering)
                         reviewsPerDay
                         forecast
@@ -50,6 +49,16 @@ struct StatisticsView: View {
             }
         }
         .navigationTitle(AppSection.statistics.title)
+        // Each time the screen comes back: Dictation may have been played since.
+        .task(id: profile.id) { dictation = await DictationStore.peekDays(for: profile.id) }
+    }
+
+    private var time: StudyTime {
+        timeData.time(
+            of: profile, in: store.library, revision: store.revision,
+            dictation: dictation, log: times.log, logRevision: times.revision,
+            tally: { StudyTally(reviews: store.library.reviews, profileID: profile.id) }
+        )
     }
 
     private var summary: ProfileSummary {
@@ -95,74 +104,30 @@ struct StatisticsView: View {
         }
     }
 
-    // MARK: - Reviews per day
+    // MARK: - Reviews per day, and what is coming
 
     private var reviewsPerDay: some View {
-        let days = snapshot.reviewsPerDay
-
-        return VStack(alignment: .leading, spacing: Metrics.headerSpacing) {
-            InfoHeader(title: "Reviews", note: StatisticsInfo.reviews)
-
-            Chart(days) { day in
-                BarMark(
-                    x: .value("Day", day.date, unit: .day),
-                    y: .value("Reviews", day.count)
-                )
-                .foregroundStyle(Palette.selection)
-                .cornerRadius(2)
-            }
-            .chartYAxis { AxisMarks(position: .leading) }
-            .chartXAxis {
-                AxisMarks(values: .stride(by: .day, count: 7)) { value in
-                    AxisGridLine()
-                    AxisValueLabel(format: .dateTime.day().month(.abbreviated))
-                }
-            }
-            .chartHover($reviewsNote) { proxy, point in
-                guard let date: Date = proxy.value(atX: point.x),
-                      let day = days.first(where: { Calendar.current.isDate($0.date, inSameDayAs: date) }),
-                      day.count > 0
-                else { return nil }
-                return String(localized: "\(day.count) reviews · \(day.date.formatted(.dateTime.day().month(.abbreviated)))")
-            }
-            .frame(height: 160)
-            .cardSurface()
-        }
+        let counts = snapshot.reviews
+        let now = clock.now
+        return PeriodChart(
+            title: "Reviews", note: StatisticsInfo.reviews, spans: StatisticsData.reviewSpans,
+            fill: Palette.selection, isPast: true,
+            page: { ChartPage.past(counts, span: $0, page: $1, asOf: now) },
+            count: { String(localized: "\($0) reviews") }
+        )
+        .id(profile.id)
     }
 
-    // MARK: - What is coming
-
     private var forecast: some View {
-        let days = snapshot.forecast
-
-        return VStack(alignment: .leading, spacing: Metrics.headerSpacing) {
-            InfoHeader(title: "Coming Up", note: StatisticsInfo.comingUp)
-
-            Chart(days) { day in
-                BarMark(
-                    x: .value("Day", day.date, unit: .day),
-                    y: .value("Cards", day.count)
-                )
-                .foregroundStyle(Palette.selection.opacity(0.7))
-                .cornerRadius(2)
-            }
-            .chartYAxis { AxisMarks(position: .leading) }
-            .chartXAxis {
-                AxisMarks(values: .stride(by: .day, count: 2)) { value in
-                    AxisGridLine()
-                    AxisValueLabel(format: .dateTime.day().month(.abbreviated))
-                }
-            }
-            .chartHover($forecastNote) { proxy, point in
-                guard let date: Date = proxy.value(atX: point.x),
-                      let day = days.first(where: { Calendar.current.isDate($0.date, inSameDayAs: date) }),
-                      day.count > 0
-                else { return nil }
-                return String(localized: "\(day.count) cards · \(day.date.formatted(.dateTime.day().month(.abbreviated)))")
-            }
-            .frame(height: 160)
-            .cardSurface()
-        }
+        let counts = snapshot.due
+        let now = clock.now
+        return PeriodChart(
+            title: "Coming Up", note: StatisticsInfo.comingUp, spans: StatisticsData.forecastSpans,
+            fill: Palette.selection.opacity(0.7), isPast: false,
+            page: { ChartPage.ahead(counts, span: $0, page: $1, asOf: now) },
+            count: { String(localized: "\($0) cards") }
+        )
+        .id(profile.id)
     }
 
     // MARK: - How the answers went
@@ -326,7 +291,7 @@ struct LabelledValue: View {
 }
 
 
-private extension View {
+extension View {
 
     /// Answers the pointer with whatever the chart has under it.
     ///

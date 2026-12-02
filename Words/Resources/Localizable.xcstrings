@@ -78,6 +78,12 @@
     "**Set aside on sight** — how many such words. **Not back yet** — still waiting. **Kept** — of those that came back, the share you still remembered." : {
 
     },
+    "**Words learned** — out of learning for the first time. Words you set aside as already known are not counted." : {
+
+    },
+    "**Words reviewed** — how many times a learned word came back. **Remembered** — the share of those you answered anything but Again." : {
+
+    },
     "**Young** — words that waited under 3 weeks. **Known** — 3 weeks or more. **All** — both together." : {
 
     },
@@ -346,16 +352,6 @@
     "%@ y" : {
 
     },
-    "%@, %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@, %2$@"
-          }
-        }
-      }
-    },
     "%@, %lld words" : {
       "localizations" : {
         "en" : {
@@ -452,31 +448,21 @@
     "%lld answers" : {
 
     },
-    "%lld cards · %@" : {
+    "%lld cards" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%#@count@ · %2$@"
-          },
-          "substitutions" : {
-            "count" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg card"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg cards"
-                    }
-                  }
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld card"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld cards"
                 }
               }
             }
@@ -632,6 +618,9 @@
         }
       }
     },
+    "%lld Days" : {
+
+    },
     "%lld decks" : {
       "localizations" : {
         "en" : {
@@ -760,6 +749,16 @@
     },
     "%lld h" : {
 
+    },
+    "%lld h %lld min" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld h %2$lld min"
+          }
+        }
+      }
     },
     "%lld held back by the daily limit, then words due soon" : {
 
@@ -1109,6 +1108,28 @@
         }
       }
     },
+    "%lld points" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld point"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld points"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld ready" : {
 
     },
@@ -1159,38 +1180,6 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld reviews"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld reviews · %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%#@count@ · %2$@"
-          },
-          "substitutions" : {
-            "count" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg review"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg reviews"
-                    }
-                  }
                 }
               }
             }
@@ -1525,6 +1514,9 @@
 
     },
     "%lld y" : {
+
+    },
+    "%lld%%" : {
 
     },
     "%lld%% used (%lld%% left)" : {
@@ -2045,7 +2037,7 @@
     "Answers given" : {
 
     },
-    "Answers in scheduled reviews each day over the last 30 days. Practice is not counted." : {
+    "Answers in scheduled reviews each day. Practice is not counted." : {
 
     },
     "Appearance" : {
@@ -2408,13 +2400,13 @@
         }
       }
     },
+    "Count" : {
+
+    },
     "Create Deck" : {
 
     },
     "Dark" : {
-
-    },
-    "Day" : {
 
     },
     "Day streak" : {
@@ -2656,7 +2648,13 @@
     "Due" : {
 
     },
+    "Earlier" : {
+
+    },
     "Earlier in the chat" : {
+
+    },
+    "Earlier Week" : {
 
     },
     "Easy" : {
@@ -2815,6 +2813,9 @@
     "Example: 1–3 days at 95%, over 3 months at 70% — long waits are where words slip away." : {
 
     },
+    "Example: 5 h this month, 60% of it reviews and 30% Practice in Words EX." : {
+
+    },
     "Example: 23 today and 12 tomorrow, then 1 or 2 a day — after two busy days it gets quiet." : {
 
     },
@@ -2834,6 +2835,9 @@
 
     },
     "Example: last month 84%, last year 90% — lately it is going worse than usual." : {
+
+    },
+    "Example: on Tuesday, 20 min against 16 min last Monday and Tuesday — 25% up, whatever the rest of last week was." : {
 
     },
     "Examples for words you have" : {
@@ -2986,6 +2990,9 @@
 
     },
     "Freeze Today" : {
+
+    },
+    "From" : {
 
     },
     "From a chat · %@" : {
@@ -3144,7 +3151,10 @@
     "How long the sentence is: in words, or in characters for a language written without spaces." : {
 
     },
-    "How many cards come due each day over the next 14 days. Cards already late are counted today." : {
+    "How long you spent on this language: **reviews**, **practice** of cards outside the plan, **Dictation**, **WordFall**, and **Practice in Words EX** on a video." : {
+
+    },
+    "How many cards come due each day. Cards already late are counted today." : {
 
     },
     "How many earlier messages are not sent." : {
@@ -3505,6 +3515,9 @@
     "It is not a list of words to remove." : {
 
     },
+    "It is not a record of time spent." : {
+
+    },
     "It is not being studied, so nothing goes with it." : {
 
     },
@@ -3671,7 +3684,13 @@
     "Last week" : {
 
     },
+    "Last Week" : {
+
+    },
     "Last year" : {
+
+    },
+    "Later" : {
 
     },
     "Later today" : {
@@ -3783,6 +3802,9 @@
 
     },
     "Mine isn’t here…" : {
+
+    },
+    "Minutes" : {
 
     },
     "Minutes studied in the last week; the line is left out on a week with none." : {
@@ -4011,6 +4033,12 @@
 
     },
     "Next review tomorrow." : {
+
+    },
+    "Next Week" : {
+
+    },
+    "Next Year" : {
 
     },
     "No answer came back. Try asking another way." : {
@@ -4263,6 +4291,9 @@
     "Oldest words first. Each gets a sentence as its example." : {
 
     },
+    "On a card, and on a question in WordFall, at most a minute counts: longer means you stepped away. In Words EX the time spent guessing counts, not the video. Watching films is not counted at all." : {
+
+    },
     "On for a key made in Google AI Studio without billing. Words then keeps to the free tier’s limit of requests a minute." : {
 
     },
@@ -4420,6 +4451,9 @@
     "Pencil" : {
 
     },
+    "Period" : {
+
+    },
     "Photographs" : {
 
     },
@@ -4472,7 +4506,7 @@
     "Play your recording of the example" : {
 
     },
-    "Point at a bar to see the day and its number." : {
+    "Point at a bar to see the days it stands for and their number." : {
 
     },
     "Points" : {
@@ -4490,6 +4524,9 @@
     "Practice Finished" : {
 
     },
+    "Practice in Words EX" : {
+
+    },
     "Practice Today's Cards" : {
 
     },
@@ -4503,6 +4540,12 @@
 
     },
     "Press P to hear it. Better voices are in Settings." : {
+
+    },
+    "Previous Week" : {
+
+    },
+    "Previous Year" : {
 
     },
     "Production" : {
@@ -4643,6 +4686,9 @@
 
     },
     "Relearning" : {
+
+    },
+    "Remembered" : {
 
     },
     "Remembered, %@" : {
@@ -5049,9 +5095,6 @@
     "Stored in" : {
 
     },
-    "Streak" : {
-
-    },
     "studied" : {
 
     },
@@ -5087,6 +5130,12 @@
 
     },
     "Study settings" : {
+
+    },
+    "Study time" : {
+
+    },
+    "Study Time" : {
 
     },
     "Studying “%@” includes its subdecks." : {
@@ -5172,6 +5221,18 @@
 
     },
     "The answer was cut off. Try again." : {
+
+    },
+    "The arrows compare with the week before. A week still going on is compared with the same days of the last one." : {
+
+    },
+    "The arrows go back through the days; **All** shows everything since your first answer — by week, month or year once there are too many days to draw." : {
+
+    },
+    "The arrows go on to the days after; **All** shows everything scheduled so far. The further ahead, the more it will change: each answer moves its card." : {
+
+    },
+    "The bar over a day is the time it took in this language: reviews, practice, games and Practice in Words EX. A card left open counts for a minute at most. The ring says whether the day counts for the streak, which any language keeps." : {
 
     },
     "The card on screen" : {
@@ -5354,6 +5415,12 @@
     "The remark at the end of a Dictation sitting." : {
 
     },
+    "The rows below the chart say what the time of the days shown went on." : {
+
+    },
+    "The same" : {
+
+    },
     "The same share, split by how long each word waited since its last review." : {
 
     },
@@ -5385,6 +5452,12 @@
 
     },
     "the system voice" : {
+
+    },
+    "The time you spent could not be saved." : {
+
+    },
+    "The Week" : {
 
     },
     "The whole language" : {
@@ -5543,6 +5616,12 @@
     "This server runs on your Mac. Nothing you ask it leaves it." : {
 
     },
+    "This week" : {
+
+    },
+    "This Week" : {
+
+    },
     "Tick a language or a deck to export." : {
 
     },
@@ -5553,6 +5632,9 @@
 
     },
     "Time today" : {
+
+    },
+    "To" : {
 
     },
     "To Example" : {
@@ -5855,6 +5937,9 @@
     "Words in no deck" : {
 
     },
+    "Words learned" : {
+
+    },
     "Words Library" : {
 
     },
@@ -5865,6 +5950,9 @@
 
     },
     "Words remembered" : {
+
+    },
+    "Words reviewed" : {
 
     },
     "Words with no example yet" : {

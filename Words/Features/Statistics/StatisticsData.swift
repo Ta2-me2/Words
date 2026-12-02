@@ -18,8 +18,10 @@ final class StatisticsData {
 
     struct Snapshot {
         var summary: ProfileSummary
-        var reviewsPerDay: [ActivityDay]
-        var forecast: [ForecastDay]
+        /// Every day with an answer, and every day with a card due: what the
+        /// two charts take their pages from.
+        var reviews: [Date: Int]
+        var due: [Date: Int]
         var grades: [GradeCount]
         var remembering: Remembering
     }
@@ -33,8 +35,9 @@ final class StatisticsData {
         var headline: RetentionPeriod? { TrueRetention.headline(periods) }
     }
 
-    static let reviewDays = 30
-    static let forecastDays = 14
+    /// The spans offered; the first is the one shown.
+    static let reviewSpans: [ChartPage.Span] = [.days(30), .days(90), .all]
+    static let forecastSpans: [ChartPage.Span] = [.days(14), .days(30), .all]
 
     private let memo = Memo<Key, Snapshot>()
 
@@ -54,8 +57,8 @@ final class StatisticsData {
 
         return Snapshot(
             summary: Insights.summary(entries: library.entries, tally: tally, profileID: profileID, asOf: now, calendar: calendar),
-            reviewsPerDay: Insights.activity(tally: tally, profileID: profileID, days: reviewDays, asOf: now, calendar: calendar),
-            forecast: Insights.forecast(entries: library.entries, profileID: profileID, days: forecastDays, asOf: now, calendar: calendar),
+            reviews: tally.answers(profileID: profileID),
+            due: Insights.due(entries: library.entries, profileID: profileID, asOf: now, calendar: calendar),
             grades: Insights.grades(reviews: library.reviews, profileID: profileID),
             remembering: Remembering(
                 periods: periods,

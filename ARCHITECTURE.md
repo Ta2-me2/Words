@@ -542,7 +542,10 @@ without a window.
 Nothing here is worked out in a view's `body`. `LibraryStore.revision` moves with
 every change to the library; each screen that reads the whole library has a type
 without SwiftUI that works its figures out together (`Library.deckCounts` for the
-sidebar, `LibraryTable` for the vocabulary, `HomeData`, `StatisticsData`,
+sidebar, `LibraryTable` for the vocabulary, `HomeData` (with `StudyTally`, the history of a
+language by day, kept until the library changes: Home adds any week up from seven of its
+days, `StudyWeek`), `StatisticsData` (the charts take their pages from its counts by day,
+`ChartPage`),
 `ExportModel`) and keeps them in a `Memo` under a key made of the revision and
 everything else the answer depends on — the language, the sort, the day. A click
 on a row changes none of those, so it costs nothing. The streak, the calendar and
@@ -1805,7 +1808,14 @@ otherwise); `ai.status` and `ai.cancel` answer for themselves when nobody listen
 connection that ends with requests unanswered turns each into `ai-failed` /
 `interrupted`; a frame over `BridgeFrame.maxReply` (900 000 bytes, under Chrome's
 1 MiB) becomes `ai-failed` / `other`. The commands of version 1 are still
-`BridgeHandler`'s, and `hello` now also says `bridge: "2.0"` and `features: ["ai", "settings", "memory", "stages", "keys"]`.
+`BridgeHandler`'s, and `hello` now also says `bridge: "2.0"` and `features: ["ai", "settings", "memory", "stages", "keys", "time"]`.
+
+`time.put` brings the time Practice took in Words EX. It is written down like `remove`, as a
+`.wordstime` file in `Inbox/`, and wakes nobody: a browser sends each day's whole sum, so one
+sent twice counts once. The app adds it to `StudyTime.json` (`StudyTimeStore`), together with
+WordFall's answers, which the game keeps without days; reviews and practice are in the history
+and Dictation in its own file. `StudyTime` is the one count of them all that Home and
+Statistics show.
 
 `keys.put` and `keys.get` take the same road and may start Words too: they keep the API keys
 of Words and Words EX the same, the last change winning. `BridgeKeys` reads the requests,

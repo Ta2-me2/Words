@@ -21,6 +21,9 @@ final class HomeData {
         var tomorrow: DailyPlan
         var streak: StreakStatus
         var activity: [ActivityDay]
+        /// The history by day, for the pages of the calendar and the days of a
+        /// week that is over.
+        var tally: ReviewTally
         var difficult: [DifficultWord]
         /// Whether the across-languages block is worth showing, and if so what
         /// it says. Empty when it is not.
@@ -35,6 +38,35 @@ final class HomeData {
     static let difficultLimit = 5
 
     private let memo = Memo<Key, Snapshot>()
+
+    /// The weeks stand on the history alone, not on the time it is.
+    private struct StudyKey: Equatable {
+        var revision: Int
+        var profileID: UUID
+        var calendar: Calendar
+    }
+
+    private let studyMemo = Memo<StudyKey, StudyTally>()
+
+    func study(in library: Library, revision: Int, profileID: UUID, calendar: Calendar = .current) -> StudyTally {
+        studyMemo.value(for: StudyKey(revision: revision, profileID: profileID, calendar: calendar)) {
+            StudyTally(reviews: library.reviews, profileID: profileID, calendar: calendar)
+        }
+    }
+
+    /// A page of the activity calendar: 0 ends today, each further one ends
+    /// where the one before it began. `nil` before the first answer.
+    static func activity(page: Int, tally: ReviewTally, profileID: UUID, asOf now: Date) -> [ActivityDay]? {
+        let calendar = tally.calendar
+        let today = calendar.startOfDay(for: now)
+        guard page > 0 else {
+            return Insights.activity(tally: tally, profileID: profileID, days: activityDays, asOf: now, calendar: calendar)
+        }
+        guard let end = calendar.date(byAdding: .day, value: -page * activityDays, to: today),
+              let first = tally.days[profileID]?.keys.min(), first <= end
+        else { return nil }
+        return Insights.activity(tally: tally, profileID: profileID, days: activityDays, asOf: end, calendar: calendar)
+    }
 
     var computations: Int { memo.computations }
 
@@ -57,6 +89,7 @@ final class HomeData {
             tomorrow: Insights.tomorrow(profile: profile, entries: library.entries, asOf: now, calendar: calendar),
             streak: Streak.status(tally: tally, freezes: library.streakFreezes, asOf: now, calendar: calendar),
             activity: Insights.activity(tally: tally, profileID: profile.id, days: activityDays, asOf: now, calendar: calendar),
+            tally: tally,
             difficult: Insights.difficult(entries: library.entries, profileID: profile.id, limit: difficultLimit),
             totals: showsLanguages
                 ? Insights.totals(profiles: library.profiles, entries: library.entries, tally: tally, extras: library.extras, asOf: now, calendar: calendar)

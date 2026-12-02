@@ -90,6 +90,18 @@ final class DictationStore {
         }
     }
 
+    /// The days of a language's progress, read and nothing else: for a screen
+    /// that only counts them. Nothing for a file that cannot be read.
+    nonisolated static func peekDays(for profileID: UUID, root: URL = LibraryLocation.folder) async -> [String: DictationDay] {
+        let url = GameStorage.progressURL(game: gameName, profileID: profileID, root: root)
+        return await Task.detached(priority: .userInitiated) {
+            guard let data = try? Data(contentsOf: url) else { return [:] }
+            let decoder = JSONDecoder()
+            decoder.dateDecodingStrategy = .iso8601
+            return (try? decoder.decode(DictationProgress.self, from: data))?.days ?? [:]
+        }.value
+    }
+
     private func scheduleSave() {
         guard isLoaded, profileID != nil else { return }
         isDirty = true
@@ -231,6 +243,8 @@ final class DictationStore {
             day.wordsRight += result.words.count { !$0.isFaulty }
             day.seconds += seconds
             progress.days[key] = day
+        } else {
+            progress.days[DictationProgress.day(now), default: DictationDay()].practiceSeconds += seconds
         }
 
         scheduleSave()

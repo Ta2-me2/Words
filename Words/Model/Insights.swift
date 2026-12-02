@@ -293,22 +293,31 @@ nonisolated enum Insights {
         let today = calendar.startOfDay(for: date)
         guard days > 0 else { return [] }
 
-        var counts: [Date: Int] = [:]
-        guard let last = calendar.date(byAdding: .day, value: days - 1, to: today) else { return [] }
-
-        for entry in entries where entry.profileID == profileID {
-            for card in entry.cards {
-                guard card.scheduling.stage != .new, let due = card.scheduling.dueDate else { continue }
-                let day = max(calendar.startOfDay(for: due), today)
-                guard day <= last else { continue }
-                counts[day, default: 0] += 1
-            }
-        }
+        let counts = due(entries: entries, profileID: profileID, asOf: date, calendar: calendar)
 
         return (0..<days).compactMap { offset in
             guard let day = calendar.date(byAdding: .day, value: offset, to: today) else { return nil }
             return ForecastDay(date: day, count: counts[day] ?? 0)
         }
+    }
+
+    /// How many cards fall due on each day there is any, however far ahead.
+    /// Anything already overdue is counted today.
+    static func due(
+        entries: [Entry],
+        profileID: UUID,
+        asOf date: Date,
+        calendar: Calendar = .current
+    ) -> [Date: Int] {
+        let today = calendar.startOfDay(for: date)
+        var counts: [Date: Int] = [:]
+        for entry in entries where entry.profileID == profileID {
+            for card in entry.cards {
+                guard card.scheduling.stage != .new, let due = card.scheduling.dueDate else { continue }
+                counts[max(calendar.startOfDay(for: due), today), default: 0] += 1
+            }
+        }
+        return counts
     }
 
     static func grades(

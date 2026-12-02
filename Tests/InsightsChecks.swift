@@ -338,10 +338,12 @@ func checkStatisticsData() {
     let snapshot = StatisticsData.snapshot(in: library, profileID: german.id, now: now)
     check("the summary is the one asked for on its own",
           snapshot.summary == Insights.summary(entries: library.entries, reviews: library.reviews, profileID: german.id, asOf: now))
-    check("the calendar of the month is the one asked for on its own",
-          snapshot.reviewsPerDay == Insights.activity(reviews: library.reviews, profileID: german.id, days: 30, asOf: now))
-    check("the forecast is the one asked for on its own",
-          snapshot.forecast == Insights.forecast(entries: library.entries, profileID: german.id, days: 14, asOf: now))
+    check("the chart of the month is the calendar asked for on its own",
+          ChartPage.past(snapshot.reviews, span: .days(30), page: 0, asOf: now).bars.map(\.count)
+            == Insights.activity(reviews: library.reviews, profileID: german.id, days: 30, asOf: now).map(\.count))
+    check("the chart of what is coming is the forecast asked for on its own",
+          ChartPage.ahead(snapshot.due, span: .days(14), page: 0, asOf: now).bars.map(\.count)
+            == Insights.forecast(entries: library.entries, profileID: german.id, days: 14, asOf: now).map(\.count))
     check("the answers by grade are the ones asked for on their own",
           snapshot.grades == Insights.grades(reviews: library.reviews, profileID: german.id))
     check("remembering is what the retention figures give on their own",

@@ -77,6 +77,9 @@ struct ActivityCalendar: View {
                     .foregroundStyle(Palette.secondaryText)
             }
         }
+        // The grid is as wide as the room it was last given, and must not hold
+        // the page to that when the window is made smaller.
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         // The pointer is tracked on the whole calendar rather than on the
         // drawing inside it: a `Canvas` answers no hit test of its own.
         //

@@ -96,9 +96,31 @@ nonisolated enum Streak {
             }
         }
 
-        let week = days(ofWeekContaining: today, calendar: calendar).map { day -> StreakDay in
+        let week = Self.week(days(ofWeekContaining: today, calendar: calendar), tally: tally, freezes: freezes, asOf: date, calendar: calendar)
+
+        return StreakStatus(
+            length: length,
+            studiedToday: studiedToday,
+            frozenToday: frozen.contains(today) && !studiedToday,
+            freezesLeft: freezesLeft(studied: studied, frozen: frozen, weekOf: today, calendar: calendar),
+            week: week
+        )
+    }
+
+    /// What each of some days was, as the week beside the streak shows it.
+    static func week(
+        _ days: [Date],
+        tally: ReviewTally,
+        freezes: [Date],
+        asOf date: Date,
+        calendar: Calendar? = nil
+    ) -> [StreakDay] {
+        let calendar = calendar ?? tally.calendar
+        let today = calendar.startOfDay(for: date)
+        let frozen = Set(freezes.map { calendar.startOfDay(for: $0) })
+        return days.map { day -> StreakDay in
             let state: StreakDay.State
-            if studied.contains(day) {
+            if tally.studiedDays.contains(day) {
                 state = .studied
             } else if frozen.contains(day) {
                 state = .frozen
@@ -111,14 +133,6 @@ nonisolated enum Streak {
             }
             return StreakDay(date: day, state: state)
         }
-
-        return StreakStatus(
-            length: length,
-            studiedToday: studiedToday,
-            frozenToday: frozen.contains(today) && !studiedToday,
-            freezesLeft: freezesLeft(studied: studied, frozen: frozen, weekOf: today, calendar: calendar),
-            week: week
-        )
     }
 
     /// A freeze on a day that was studied after all was never needed, and is

@@ -174,14 +174,10 @@ func checkStringCatalog() {
           String(localized: "Only \(1) reviews so far; the figure will settle.") == "Only 1 review so far; the figure will settle.")
     check("Only %lld reviews so far; the figure will settle., many",
           String(localized: "Only \(3) reviews so far; the figure will settle.") == "Only 3 reviews so far; the figure will settle.")
-    check("%lld reviews · %@, one",
-          String(localized: "\(1) reviews · \("Spanish")") == "1 review · Spanish")
-    check("%lld reviews · %@, many",
-          String(localized: "\(3) reviews · \("Spanish")") == "3 reviews · Spanish")
-    check("%lld cards · %@, one",
-          String(localized: "\(1) cards · \("Spanish")") == "1 card · Spanish")
-    check("%lld cards · %@, many",
-          String(localized: "\(3) cards · \("Spanish")") == "3 cards · Spanish")
+    check("%lld cards, one", String(localized: "\(1) cards") == "1 card")
+    check("%lld cards, many", String(localized: "\(3) cards") == "3 cards")
+    check("%lld points, one", String(localized: "\(1) points") == "1 point")
+    check("%lld points, many", String(localized: "\(3) points") == "3 points")
     check("%lld words · %@ · %lld%%, one",
           String(localized: "\(1) words · \("Spanish") · \(40)%") == "1 word · Spanish · 40%")
     check("%lld words · %@ · %lld%%, many",

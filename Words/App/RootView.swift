@@ -56,6 +56,8 @@ struct RootView: View {
             }
             clock.start()
             Speaker.warmUp()
+            await StudyTimeStore.shared.load()
+            store.takeStudyTime = { await StudyTimeStore.shared.take($0) }
             // Last, so that packages waiting from the browser never hold up
             // the window; they arrive while it is already up.
             await store.watchInbox()

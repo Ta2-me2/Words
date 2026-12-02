@@ -122,19 +122,23 @@ nonisolated struct DictationDay: Codable, Hashable, Sendable {
     var wordsWanted = 0
     var wordsRight = 0
     var seconds: Double = 0
+    /// Phrases gone over again after the day's plan was done: no part of the
+    /// day's figures, but time all the same.
+    var practiceSeconds: Double = 0
 
     var accuracy: Double {
         wordsWanted == 0 ? 0 : Double(wordsRight) / Double(wordsWanted)
     }
 
     init(newDone: Int = 0, reviewsDone: Int = 0, exercises: Int = 0,
-         wordsWanted: Int = 0, wordsRight: Int = 0, seconds: Double = 0) {
+         wordsWanted: Int = 0, wordsRight: Int = 0, seconds: Double = 0, practiceSeconds: Double = 0) {
         self.newDone = newDone
         self.reviewsDone = reviewsDone
         self.exercises = exercises
         self.wordsWanted = wordsWanted
         self.wordsRight = wordsRight
         self.seconds = seconds
+        self.practiceSeconds = practiceSeconds
     }
 
     init(from decoder: any Decoder) throws {
@@ -145,6 +149,7 @@ nonisolated struct DictationDay: Codable, Hashable, Sendable {
         wordsWanted = try container.decodeIfPresent(Int.self, forKey: .wordsWanted) ?? 0
         wordsRight = try container.decodeIfPresent(Int.self, forKey: .wordsRight) ?? 0
         seconds = try container.decodeIfPresent(Double.self, forKey: .seconds) ?? 0
+        practiceSeconds = try container.decodeIfPresent(Double.self, forKey: .practiceSeconds) ?? 0
     }
 }
 

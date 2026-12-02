@@ -6,7 +6,7 @@ import Foundation
 /// its next save would wipe whatever was written — so it leaves each package
 /// here as `<ms>-<uuid>.wordspack`, written to `….wordspack.tmp` first and
 /// renamed; a request to take a word back is `<ms>-<uuid>.wordsremove`, the
-/// same way. The app takes them out one at a time, in order of name — which is
+/// same way, and the time its Practice took `<ms>-<uuid>.wordstime`. The app takes them out one at a time, in order of name — which is
 /// the order they were asked for, the milliseconds being the time of writing
 /// and not a date the file system keeps: at launch,
 /// and whenever the folder changes while it is open. See `LibraryStore`'s
@@ -15,6 +15,7 @@ nonisolated enum PackageInbox {
 
     static let packageExtension = "wordspack"
     static let removalExtension = BrowserRemoval.fileExtension
+    static let timeExtension = BrowserStudyTime.fileExtension
 
     /// The files waiting, packages and requests to remove words together,
     /// earliest name first.
@@ -24,7 +25,7 @@ nonisolated enum PackageInbox {
     static func pending(in folder: URL) -> [URL] {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false))) ?? []
         return names
-            .filter { [packageExtension, removalExtension].contains(($0 as NSString).pathExtension) && !$0.hasPrefix(".") }
+            .filter { [packageExtension, removalExtension, timeExtension].contains(($0 as NSString).pathExtension) && !$0.hasPrefix(".") }
             .sorted()
             .map { folder.appending(path: $0) }
             .filter { url in

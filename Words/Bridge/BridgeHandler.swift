@@ -10,7 +10,7 @@ nonisolated struct BridgeHandler {
 
     static let bridgeVersion = "2.0"
     /// What this Words can do beyond version 1 (BRIDGE.md, "Мост 2.0").
-    static let features = ["ai", "settings", "memory", "stages", "keys"]
+    static let features = ["ai", "settings", "memory", "stages", "keys", "time"]
     /// Added while the learner lets Words EX have the API keys.
     static let keysGetFeature = "keys-get"
     static let maxPack = 60 * 1024 * 1024
@@ -65,6 +65,7 @@ nonisolated struct BridgeHandler {
         case "memory.read": return memory(id: id)
         case "push": return push(id: id, request: request)
         case "remove": return remove(id: id, request: request)
+        case "time.put": return time(id: id, request: request)
         default: return Self.failure(id: id, code: "bad-request", error: "Неизвестная операция: \(op)")
         }
     }
@@ -297,6 +298,49 @@ nonisolated struct BridgeHandler {
             return Self.failure(id: id, code: "io", error: "Не удалось записать в Inbox: \(error.localizedDescription)")
         }
         return Self.success(id: id, ["queued": name])
+    }
+
+    // MARK: - time.put
+
+    static let maxTimes = 400
+
+    /// The time Practice took, day by day. Written down like a removal: the
+    /// app adds it up, whenever it is open next.
+    private func time(id: String, request: [String: Any]) -> [String: Any] {
+        guard let device = request["device"] as? String, !device.isEmpty, device.utf8.count <= 64 else {
+            return Self.failure(id: id, code: "bad-request", error: "Нужен device — строка до 64 байт")
+        }
+        guard let raw = request["items"] as? [Any], !raw.isEmpty, raw.count <= Self.maxTimes else {
+            return Self.failure(id: id, code: "bad-request", error: "items — непустой список, не больше \(Self.maxTimes) записей")
+        }
+        var items: [[String: Any]] = []
+        for element in raw {
+            guard let fields = element as? [String: Any],
+                  let learning = fields["learningCode"] as? String, !learning.isEmpty,
+                  let native = fields["nativeCode"] as? String, !native.isEmpty,
+                  let day = fields["day"] as? String, Self.isDay(day),
+                  let seconds = fields["seconds"] as? NSNumber, CFGetTypeID(seconds) != CFBooleanGetTypeID(),
+                  (0 ... 86_400).contains(seconds.doubleValue)
+            else {
+                return Self.failure(id: id, code: "bad-request", error: "Нужны learningCode, nativeCode, day (ГГГГ-ММ-ДД) и seconds от 0 до 86400")
+            }
+            items.append(["learningCode": learning, "nativeCode": native, "day": day, "seconds": seconds.doubleValue])
+        }
+        guard let body = try? JSONSerialization.data(
+            withJSONObject: ["v": 1, "device": device, "items": items] as [String: Any], options: [.sortedKeys, .withoutEscapingSlashes]
+        ) else {
+            return Self.failure(id: id, code: "bad-request", error: "Запрос не разобран")
+        }
+        return queue(body, as: "wordstime", id: id)
+    }
+
+    /// A day there is in the calendar, written `yyyy-MM-dd`.
+    private static func isDay(_ text: String) -> Bool {
+        guard text.wholeMatch(of: /\d{4}-\d{2}-\d{2}/) != nil else { return false }
+        let parts = text.split(separator: "-").compactMap { Int($0) }
+        let calendar = Calendar(identifier: .gregorian)
+        guard let date = calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2], hour: 12)) else { return false }
+        return calendar.component(.day, from: date) == parts[2] && calendar.component(.month, from: date) == parts[1]
     }
 
     // MARK: - The library, read
