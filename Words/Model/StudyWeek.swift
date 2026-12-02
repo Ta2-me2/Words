@@ -35,10 +35,13 @@ nonisolated struct StudyTally: Sendable {
 
     let calendar: Calendar
     let days: [Date: StudyFigures]
+    /// Which words `learned` counted, by day, in the order they were learned.
+    let learnedWords: [Date: [UUID]]
 
     init(reviews: [ReviewRecord], profileID: UUID, calendar: Calendar = .current) {
         self.calendar = calendar
         var days: [Date: StudyFigures] = [:]
+        var learnedWords: [Date: [UUID]] = [:]
         // Words that cannot be learned for the first time any more.
         var met: Set<UUID> = []
         var current: DateInterval?
@@ -63,12 +66,14 @@ nonisolated struct StudyTally: Sendable {
                 if record.stageAfter == .review, record.stageBefore == .new || record.stageBefore == .learning,
                    met.insert(record.entryID).inserted, record.stageBefore == .learning {
                     figures.learned += 1
+                    learnedWords[day, default: []].append(record.entryID)
                 }
                 if TrueRetention.counts(record) { figures.recall.add(record) }
             }
             days[day] = figures
         }
         self.days = days
+        self.learnedWords = learnedWords
     }
 
     var first: Date? { days.keys.min() }

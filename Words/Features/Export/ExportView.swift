@@ -48,6 +48,8 @@ struct ExportView: View {
                         }
                     }
                 }
+
+                StatisticsExportSection()
             }
             .formStyle(.grouped)
 

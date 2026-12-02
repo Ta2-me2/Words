@@ -499,6 +499,19 @@ are compared the same way.
   rather than the one being studied: the deck somebody wants to hand over is
   often not the one they are in. Opening a package is a fourth side of Add
   Words, because that is where adding words already lives.
+- **Statistics out.** Export also writes one language's statistics, as of the
+  moment it is saved: a PDF for a teacher and a JSON file for an AI
+  (`StatisticsExport`). `StudyReport` (`Model`) is what the PDF says: the last
+  seven days one by one (ending yesterday while today is still untouched), the
+  last thirty in sum and by calendar week, the vocabulary, the words learned and
+  the words forgotten most. `StudyReportPDF` draws its A4 pages with SwiftUI
+  through `ImageRenderer` into a vector PDF, in fixed light colours. `StudyExport`
+  (`Model`) is the JSON: every day with anything in it, every word with its
+  scheduler state and its answers as letters, totals over four periods, the
+  remembering tables, the forecast, and notes on what each field means, in
+  English for a model; keys sorted, so the same history gives the same bytes.
+  Both count by the screens' own rules (`StudyTally`, `StudyTime`,
+  `TrueRetention`), so neither can disagree with Statistics.
 
 `Speaker` decides how a word is said — its own file or the language's voice, the
 article included, and the example sentence after it if the language is set to

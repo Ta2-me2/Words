@@ -26,3 +26,4 @@ Words/Model/DictationSummaryPrompt.swift — prompt for a model
 Words/Model/DictationHelp.swift — prompts for a model and the tidying of its answer; no interface text
 Words/Anki/AnkiText.swift — reads Anki's HTML: tag and entity names, no interface text
 Words/Bridge/BridgeAIResponder.swift — answers Words EX over the bridge: protocol errors and the JSON instruction for a model
+Words/Model/StudyExport.swift — the statistics file for an AI: field notes and values a model reads, in English (DECISIONS 177)

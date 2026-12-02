@@ -75,10 +75,22 @@
     "**Not started** — added, not studied yet." : {
 
     },
+    "**Remembered**: of the words that came back for review after a break, the share still known. The schedule aims at %lld%%." : {
+
+    },
+    "**Reviews**: flashcard answers, extra practice not included." : {
+
+    },
     "**Set aside on sight** — how many such words. **Not back yet** — still waiting. **Kept** — of those that came back, the share you still remembered." : {
 
     },
+    "**Time**: everything done in the app: flashcards, extra practice and the word games." : {
+
+    },
     "**Words learned** — out of learning for the first time. Words you set aside as already known are not counted." : {
+
+    },
+    "**Words learned**: new words that passed their first steps and went on to regular review." : {
 
     },
     "**Words reviewed** — how many times a learned word came back. **Remembered** — the share of those you answered anything but Again." : {
@@ -155,6 +167,16 @@
         }
       }
     },
+    "%@ · made with Words on %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · made with Words on %2$@"
+          }
+        }
+      }
+    },
     "%@ · P for the word, ⇧P for the example" : {
 
     },
@@ -177,6 +199,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ / %2$@ tokens used"
+          }
+        }
+      }
+    },
+    "%@ %@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@ · %3$@"
           }
         }
       }
@@ -386,6 +418,16 @@
     },
     "%@, chosen" : {
 
+    },
+    "%@: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$lld"
+          }
+        }
+      }
     },
     "%lld" : {
 
@@ -1441,6 +1483,28 @@
         }
       }
     },
+    "%lld words in all" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld word in all"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld words in all"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld words ready" : {
       "localizations" : {
         "en" : {
@@ -1528,6 +1592,9 @@
           }
         }
       }
+    },
+    "×%lld" : {
+
     },
     "<1 m" : {
 
@@ -2019,6 +2086,9 @@
     "and %lld more" : {
 
     },
+    "And %lld more: all the words of the last 30 days are at the end." : {
+
+    },
     "And the meanings?" : {
 
     },
@@ -2409,10 +2479,16 @@
     "Dark" : {
 
     },
+    "Day" : {
+
+    },
     "Day streak" : {
 
     },
     "Day Streak" : {
+
+    },
+    "Days studied" : {
 
     },
     "Days studied in a row; the line is left out below two." : {
@@ -2983,6 +3059,9 @@
     "forgotten %lld×" : {
 
     },
+    "forgotten most often in these 30 days" : {
+
+    },
     "Free %@" : {
 
     },
@@ -3062,6 +3141,9 @@
 
     },
     "Hard to Remember" : {
+
+    },
+    "Hardest Words" : {
 
     },
     "Has a drawing" : {
@@ -3624,6 +3706,9 @@
     "Its translation; the line is left out when there is none." : {
 
     },
+    "JSON: every day, every word and its answers, the totals and the forecast." : {
+
+    },
     "Just for fun" : {
 
     },
@@ -3676,6 +3761,18 @@
 
     },
     "Languages no longer in your library" : {
+
+    },
+    "Last 7 days" : {
+
+    },
+    "Last 7 Days" : {
+
+    },
+    "Last 30 days" : {
+
+    },
+    "Last 30 Days" : {
 
     },
     "Last month" : {
@@ -3756,6 +3853,9 @@
     "macOS has no voice for %@. Record the word or add a transcription." : {
 
     },
+    "Made for one language, as of the moment you save." : {
+
+    },
     "Make a deck in this language" : {
 
     },
@@ -3805,6 +3905,9 @@
 
     },
     "Minutes" : {
+
+    },
+    "Minutes a day" : {
 
     },
     "Minutes studied in the last week; the line is left out on a week with none." : {
@@ -4104,6 +4207,9 @@
     "No session." : {
 
     },
+    "No study" : {
+
+    },
     "No Subdecks" : {
 
     },
@@ -4400,6 +4506,16 @@
     "Over time" : {
 
     },
+    "Page %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Page %1$lld of %2$lld"
+          }
+        }
+      }
+    },
     "Pale rows stand on fewer than 10 answers: too few to judge yet." : {
 
     },
@@ -4445,10 +4561,16 @@
     "Paste it into any AI chat and ask, for example, “100 %@ words for A1”. Paste the answer here." : {
 
     },
+    "PDF: the last 7 days day by day, the last 30 days, the words learned." : {
+
+    },
     "Pen" : {
 
     },
     "Pencil" : {
+
+    },
+    "Per study day" : {
 
     },
     "Period" : {
@@ -4727,6 +4849,9 @@
     "Replaces" : {
 
     },
+    "Report for a Teacher" : {
+
+    },
     "Restore All" : {
 
     },
@@ -4813,7 +4938,16 @@
     "Save %lld to Library" : {
 
     },
+    "Save JSON…" : {
+
+    },
     "Save Now" : {
+
+    },
+    "Save PDF…" : {
+
+    },
+    "Saved %@" : {
 
     },
     "Saved %lld to your library" : {
@@ -5074,6 +5208,9 @@
     "Statistics appear after your first reviews." : {
 
     },
+    "Statistics for AI" : {
+
+    },
     "still to come" : {
 
     },
@@ -5124,6 +5261,22 @@
 
     },
     "Study More Today" : {
+
+    },
+    "Study Report" : {
+
+    },
+    "Study Report – %@ – %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Study Report – %1$@ – %2$@"
+          }
+        }
+      }
+    },
+    "Study Report: %@" : {
 
     },
     "study settings" : {
@@ -5628,6 +5781,9 @@
     "Ticking a deck ticks its subdecks." : {
 
     },
+    "Time" : {
+
+    },
     "Time a day" : {
 
     },
@@ -5769,10 +5925,19 @@
     "Vocabulary" : {
 
     },
+    "Vocabulary Now" : {
+
+    },
     "Voice" : {
 
     },
     "waiting" : {
+
+    },
+    "Week" : {
+
+    },
+    "Week by Week" : {
 
     },
     "What a phrase of Dictation means." : {
@@ -5797,6 +5962,9 @@
 
     },
     "What the learner typed." : {
+
+    },
+    "What the Time Went On" : {
 
     },
     "What there is" : {
@@ -5940,6 +6108,15 @@
     "Words learned" : {
 
     },
+    "Words Learned in the Last 30 Days" : {
+
+    },
+    "Words Learned in the Last 30 Days (continued)" : {
+
+    },
+    "Words Learned This Week" : {
+
+    },
     "Words Library" : {
 
     },
@@ -5954,6 +6131,16 @@
     },
     "Words reviewed" : {
 
+    },
+    "Words Statistics – %@ – %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Words Statistics – %1$@ – %2$@"
+          }
+        }
+      }
     },
     "Words with no example yet" : {
 
