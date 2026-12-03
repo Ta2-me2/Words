@@ -37,8 +37,30 @@ nonisolated enum APIModels {
         name.hasPrefix("gemini-") && !name.hasPrefix("gemini-1.0") && name != "gemini-pro"
     }
 
+    /// Whether the model can be asked to think (F47).
+    static func thinks(_ connection: APIConnection) -> Bool {
+        let model = connection.model
+        switch connection.provider {
+        case .anthropic:
+            return AnthropicFormat.Thinking(model: model) != nil
+        case .gemini:
+            return GeminiFormat.thinks(model)
+        case .openAICompatible:
+            guard isOpenRouter(connection) else { return false }
+            let name = model.lowercased().split(separator: "/").last.map(String.init) ?? ""
+            let reasoners = ["gpt-5", "o3", "o4", "deepseek-r1", "qwen3", "grok-4", "grok-3-mini"]
+            return AnthropicFormat.Thinking(model: model) != nil || GeminiFormat.thinks(model)
+                || reasoners.contains(where: name.hasPrefix)
+        }
+    }
+
+    static func isOpenRouter(_ connection: APIConnection) -> Bool {
+        connection.provider == .openAICompatible && connection.host.lowercased().hasSuffix("openrouter.ai")
+    }
+
     static func capabilities(of connection: APIConnection) -> AICapabilities {
         var result = known(connection.provider, model: connection.model) ?? []
+        if thinks(connection) { result.insert(.thinks) }
         if let checked = connection.checkedCapabilities {
             result.formUnion(AICapabilities(rawValue: checked))
         }

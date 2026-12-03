@@ -3,7 +3,7 @@ import SpikeCore
 
 let usage = """
 usage: model-spike <command> <model>
-  commands: download perf vision actions samples   (actions: --runs N, default 3; --mode acting|cannot; --task t01,t04)
+  commands: download perf vision actions samples think   (actions: --runs N, default 3; --mode acting|cannot; --task t01,t04)
             report                                  (a model's actions results read by eye; --mode as above)
             rejudge                                 (the saved actions results judged again by the scoring as it is now)
             summary                                 (no model: prints the table)
@@ -81,6 +81,7 @@ do {
     case "vision": try await vision(model)
     case "actions": try await actions(model, runs: runs, mode: mode, only: only)
     case "samples": try await samples(model)
+    case "think": try await think(model)
     default: print(usage); exit(2)
     }
 } catch {

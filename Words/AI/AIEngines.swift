@@ -12,7 +12,7 @@ enum AIEngines {
         case .api:
             APIEngine(
                 connection: APIConnectionStore.live.load(),
-                keys: KeychainKeyStore(),
+                keys: KeychainKeyStore.shared,
                 transport: URLSessionTransport()
             )
         case .local(let id): LocalModelEngine(modelID: id, folder: modelsFolder)

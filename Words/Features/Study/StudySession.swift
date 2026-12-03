@@ -46,6 +46,14 @@ final class StudySession {
 
     private(set) var plannedCount = 0
 
+    /// What is done and what is left, by kind (F49), for the bar. Worked out
+    /// as the sitting opens and after each answer, not on every frame.
+    private(set) var mix = StudyMix()
+
+    /// Cards answered in this sitting. One of them still left is coming back:
+    /// in practice its stage does not say so, since practice moves nothing.
+    @ObservationIgnored private var answered: Set<UUID> = []
+
     /// Every answer given, repeats included. The honest measure of the work.
     private(set) var answerCount = 0
 
@@ -106,6 +114,23 @@ final class StudySession {
 
         if mode.isEndless { remaining = draw() }
         shownAt = now
+        refreshMix()
+    }
+
+    /// One pass over the library for the cards that are left, whatever its
+    /// size: looking each one up would be a search of it per card.
+    private func refreshMix() {
+        guard !mode.isEndless else { return }
+        let wanted = Set(remaining.map(\.entryID))
+        var entries: [UUID: Entry] = [:]
+        for entry in store.library.entries where wanted.contains(entry.id) { entries[entry.id] = entry }
+        let kinds = remaining.map { card in
+            StudyMix.kind(
+                of: entries[card.entryID]?.card(id: card.cardID)?.scheduling.stage,
+                answered: answered.contains(card.cardID)
+            )
+        }
+        mix = StudyMix(done: finished.count, left: kinds)
     }
 
     /// The next card of an endless sitting, skipping any that has been deleted
@@ -246,10 +271,12 @@ final class StudySession {
         }
 
         answerCount += 1
+        answered.insert(card.cardID)
 
         // A word deleted in another window must not be asked about. An endless
         // sitting checks this as it draws instead.
         if !mode.isEndless { remaining.removeAll { !exists($0) } }
+        refreshMix()
 
         isRevealed = false
         shownAt = date

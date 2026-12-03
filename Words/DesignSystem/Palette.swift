@@ -27,6 +27,17 @@ enum Palette {
     /// A day the streak was frozen.
     static let frozen = Color.cyan
 
+    // MARK: - What a sitting has left (F49)
+
+    /// Only on the bar over the card, and there dimmed: the accent colour
+    /// filling it is what moves, these only say what it still has to cover.
+    /// Words learned before, due today.
+    static let dueReview = Color.green
+    /// Words never answered.
+    static let newWord = Color.purple
+    /// Words that come back before the sitting ends.
+    static let stillLearning = Color.orange
+
     // MARK: - Surfaces
 
     /// Card and row surface, sitting on the window background.

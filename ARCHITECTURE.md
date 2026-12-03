@@ -34,7 +34,9 @@ other language behind it. The five sections are:
 - **Library** — every word in the language, with the decks under it in the
   sidebar and each deck's subdecks under that. Selecting a deck filters the
   table and narrows the sitting; selecting a deck with subdecks takes them in
-  too.
+  too. What is folded in the sidebar is kept between launches in the app's
+  defaults (`sidebar.decksExpanded`, `sidebar.collapsedDecks`), not in the
+  library.
 - **Statistics** — the long view: vocabulary by stage, reviews a day, the next
   fortnight's forecast, and how the answers went. Each block explains itself
   behind an ⓘ beside its title (`InfoButton`, the texts in `StatisticsInfo`)
@@ -230,6 +232,12 @@ starting over. A snapshot belongs to one day and to one scope; tomorrow it is
 gone, and nothing is lost by that, because a card left unfinished is either
 still due or still new and comes back on its own. An endless sitting is not
 kept: it is a stream rather than a queue, with no place in it to return to.
+
+**The bar shows what is left, not only how much.** Over the card, the share
+that is done is filled in the accent colour, and the rest is tinted, dimmed,
+by kind: reviews, new words, and words that come back before the sitting ends
+(`StudyMix`, in `Model`). The session works the mix out as it opens and after
+each answer, in one pass over the library, never per frame.
 
 **A learning step still falls inside the day it was set on.** A word answered at
 four o'clock is wanted again at ten past, and until then it is unfinished work
@@ -1086,10 +1094,20 @@ both are a Foundation Models `LanguageModel`.
   `APIExchange` reads one request to its end through an `APITransport` (an
   ephemeral `URLSession`; the checks use a recorded one); `APISession` keeps
   the history, runs tool calls for up to five rounds and takes a failed
-  question back out. A Gemini connection is of the free tier until the learner says
+  question back out. `AISession.replies` streams an `AIReply` — the answer
+  and what the model thought, both whole so far; engines that show no
+  thoughts get it from `stream`. With `AIOptions.thinks` an engine whose
+  `capabilities` include `thinks` is asked to think: Claude adaptively with
+  summarised thoughts (a budget before 4.6), Gemini with `includeThoughts`,
+  OpenRouter with `reasoning`; the formats read the thoughts apart from the
+  answer. Claude's answer is kept as the `APIBlock`s it came in and goes back
+  in the tool loop unchanged — the service checks its thinking blocks'
+  signatures and their places. Local models and Apple Intelligence do not
+  think: in a probe (`model-spike think`) Qwen3.5 thought for a minute and a
+  half without answering, and Apple's model refuses. A Gemini connection is of the free tier until the learner says
   otherwise (`APIConnection.usesFreeTier`): `APIPace` then keeps its requests under the
   limit of a minute, one count for the whole app and each model, and waits out one short
-  refusal; a day's limit is `AIFailure.dailyLimit`. The key is in the Keychain (`KeychainKeyStore`, account
+  refusal; a day's limit is `AIFailure.dailyLimit`. The key is in the Keychain, read once a run through `KeychainKeyStore.shared` (a `RememberedKeyStore`: an ad hoc build asks for the password on every read, and chats look for other AIs while they draw) (`KeychainKeyStore`, account
   `<provider>@<host>`); the address and model are plain settings
   (`APIConnectionStore`) and never hold the key. A model not on the list in
   `APIModels` is text only until `APIProbe` finds it can do more.
@@ -1098,6 +1116,16 @@ both are a Foundation Models `LanguageModel`.
   kind and the no-switching rule are checked in `Tests/run.sh`.
 
 ### The card assistant
+
+Every chat — beside a card, in Chats, in Wordy's window — is an
+`AssistantPanel` over a `CardAssistant`. Its answers are typed out as they
+arrive (`TypedText`; the pace is `TypingPace` in `Model`, quick and faster the
+further behind), whole when they were complete before they appeared or under
+Reduce Motion. For a model that can think the composer has a Think button
+(`@AppStorage("chatThinks")`); the thoughts run in a small window while the
+model thinks and fold into "Thought for 12 s" once it answers (`ThoughtView`).
+They are kept in the chat file (`ChatMessage.thought`, `thoughtSeconds`) and
+never sent to a model.
 
 Beside every card in a sitting is a small Wordy (`WordyView`) that opens a
 conversation about that card, through the AI layer.

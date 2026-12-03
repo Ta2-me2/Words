@@ -18,7 +18,7 @@ nonisolated enum GeminiFormat {
                 var items: [[String: Any]] = [["text": text]]
                 if let image { items.append(["inlineData": ["mimeType": image.mediaType, "data": image.base64]]) }
                 contents.append(["role": "user", "parts": items])
-            case .assistant(let text, let calls):
+            case .assistant(let text, let calls, _):
                 var items: [[String: Any]] = []
                 if !text.isEmpty { items.append(["text": text]) }
                 for call in calls {
@@ -37,9 +37,16 @@ nonisolated enum GeminiFormat {
 
         var generation: [String: Any] = ["maxOutputTokens": parts.options.maximumTokens]
         if parts.sendsTemperature { generation["temperature"] = parts.options.temperature }
-        // Thinking spends the output budget, and an example asks for very little.
         let lower = model.lowercased()
-        if lower.hasPrefix("gemini-2.5-flash") {
+        if parts.options.thinks, thinks(lower) {
+            // As long as the model likes, and its thoughts summed up to show.
+            // Gemini 3 thinks its deepest unless told otherwise.
+            var config: [String: Any] = ["includeThoughts": true]
+            if lower.hasPrefix("gemini-2.5") { config["thinkingBudget"] = -1 }
+            generation["thinkingConfig"] = config
+            generation["maxOutputTokens"] = parts.options.maximumTokens + AIOptions.thinkingRoom
+        } else if lower.hasPrefix("gemini-2.5-flash") {
+            // Thinking spends the output budget, and an example asks for very little.
             generation["thinkingConfig"] = ["thinkingBudget": 0]
         } else if lower.hasPrefix("gemini-3.5-flash-lite") {
             // It cannot be turned off there; this is the least.
@@ -66,6 +73,14 @@ nonisolated enum GeminiFormat {
         return request
     }
 
+    /// Gemini 2.5 and later think, and can show it.
+    static func thinks(_ model: String) -> Bool {
+        let name = model.lowercased().split(separator: "/").last.map(String.init) ?? ""
+        guard name.hasPrefix("gemini-") else { return false }
+        let version = name.dropFirst("gemini-".count).prefix { $0.isNumber || $0 == "." }
+        return (Double(version) ?? 0) >= 2.5
+    }
+
     private static let refusals: Set<String> = ["SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION"]
 
     static func take(_ event: SSEEvent, model: String, into state: inout APIStreamState) throws {
@@ -78,7 +93,10 @@ nonisolated enum GeminiFormat {
 
         let content = candidate["content"] as? [String: Any]
         for part in content?["parts"] as? [[String: Any]] ?? [] {
-            if part["thought"] as? Bool == true { continue }
+            if part["thought"] as? Bool == true {
+                state.think(part["text"] as? String ?? "", startsBlock: false)
+                continue
+            }
             if let text = part["text"] as? String { state.text += text }
             if let call = part["functionCall"] as? [String: Any] {
                 let name = call["name"] as? String ?? ""

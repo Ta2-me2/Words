@@ -2700,6 +2700,16 @@
     "Done Today" : {
 
     },
+    "Done: %lld · Reviews: %lld · New: %lld · Learning: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Done: %1$lld · Reviews: %2$lld · New: %3$lld · Learning: %4$lld"
+          }
+        }
+      }
+    },
     "Draw an association" : {
 
     },
@@ -3219,6 +3229,9 @@
 
     },
     "Hide Standard" : {
+
+    },
+    "Hide what the AI thought" : {
 
     },
     "Hide Wordy" : {
@@ -3817,6 +3830,9 @@
     "let me type it again" : {
 
     },
+    "Let the AI think before it answers" : {
+
+    },
     "Let Wordy remember what you tell him" : {
 
     },
@@ -4400,10 +4416,16 @@
     "Of the learned words that came back for review, the share you still remembered — answered anything but Again." : {
 
     },
+    "Off" : {
+
+    },
     "OK" : {
 
     },
     "Oldest words first. Each gets a sentence as its example." : {
+
+    },
+    "On" : {
 
     },
     "On a card, and on a question in WordFall, at most a minute counts: longer means you stepped away. In Words EX the time spent guessing counts, not the video. Watching films is not counted at all." : {
@@ -4680,6 +4702,9 @@
 
     },
     "Production" : {
+
+    },
+    "Progress" : {
 
     },
     "Prompt for an AI" : {
@@ -5052,6 +5077,9 @@
     "Show the meaning, then rate how well you knew it." : {
 
     },
+    "Show what the AI thought" : {
+
+    },
     "Show Word" : {
 
     },
@@ -5374,6 +5402,9 @@
 
     },
     "That was too short to be a word. Nothing was kept." : {
+
+    },
+    "The AI thinks before it answers: answers take longer and cost more. Click to turn off." : {
 
     },
     "The answer from %@ was cut off. Try again." : {
@@ -5708,6 +5739,9 @@
     "Thin" : {
 
     },
+    "Think" : {
+
+    },
     "Thinking…" : {
 
     },
@@ -5785,6 +5819,12 @@
 
     },
     "This Week" : {
+
+    },
+    "Thought for %@" : {
+
+    },
+    "Thoughts" : {
 
     },
     "Tick a language or a deck to export." : {

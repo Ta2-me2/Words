@@ -116,7 +116,9 @@ nonisolated enum ChatContext {
 
     /// What goes to the model: the errors shown in the chat do not.
     static func modelBound(_ messages: [ChatMessage]) -> [ChatMessage] {
-        messages.filter { !$0.isProblem }
+        // An answer stopped while the model was still thinking has thoughts
+        // and no words: there is nothing in it to send.
+        messages.filter { !$0.isProblem && !($0.role == .wordy && $0.text.isEmpty) }
     }
 
     /// The messages after the one a compaction summarised through; all of them

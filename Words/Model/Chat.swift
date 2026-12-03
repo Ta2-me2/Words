@@ -31,18 +31,28 @@ nonisolated struct ChatMessage: Codable, Identifiable, Hashable, Sendable {
     var isProblem: Bool = false
     /// The engine's name; Wordy's messages only.
     var model: String?
+    /// What the model thought before it answered, as far as its service
+    /// showed it (F47). Kept to be read again, never sent to a model.
+    var thought: String?
+    /// How long it thought: from the question to the first word of the answer.
+    var thoughtSeconds: Double?
 
-    init(id: UUID = UUID(), role: Role, text: String, date: Date = .now, isProblem: Bool = false, model: String? = nil) {
+    init(
+        id: UUID = UUID(), role: Role, text: String, date: Date = .now, isProblem: Bool = false, model: String? = nil,
+        thought: String? = nil, thoughtSeconds: Double? = nil
+    ) {
         self.id = id
         self.role = role
         self.text = text
         self.date = date
         self.isProblem = isProblem
         self.model = model
+        self.thought = thought
+        self.thoughtSeconds = thoughtSeconds
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, role, text, date, isProblem, model
+        case id, role, text, date, isProblem, model, thought, thoughtSeconds
     }
 
     init(from decoder: any Decoder) throws {
@@ -56,19 +66,23 @@ nonisolated struct ChatMessage: Codable, Identifiable, Hashable, Sendable {
         date = try container.decode(Date.self, forKey: .date)
         isProblem = try container.decodeIfPresent(Bool.self, forKey: .isProblem) ?? false
         model = try container.decodeIfPresent(String.self, forKey: .model)
+        thought = try container.decodeIfPresent(String.self, forKey: .thought)
+        thoughtSeconds = try container.decodeIfPresent(Double.self, forKey: .thoughtSeconds)
     }
 
     /// A message of the conversation beside a card, as it is kept. An answer
     /// that has not started to arrive is not a message yet.
     init?(_ message: AssistantConversation.Message, model: String?) {
-        if !message.isLearner, message.text.isEmpty, !message.isProblem { return nil }
+        if !message.isLearner, message.text.isEmpty, !message.isProblem, message.thought.isEmpty { return nil }
         self.init(
             id: message.id,
             role: message.isLearner ? .learner : .wordy,
             text: message.text,
             date: message.date,
             isProblem: message.isProblem,
-            model: message.isLearner ? nil : model
+            model: message.isLearner ? nil : model,
+            thought: message.thought.isEmpty ? nil : message.thought,
+            thoughtSeconds: message.thought.isEmpty ? nil : message.thoughtSeconds
         )
     }
 }

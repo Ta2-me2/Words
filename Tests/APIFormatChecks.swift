@@ -287,12 +287,13 @@ func checkAPIConnection() throws {
                                                   checkedCapabilities: checked?.rawValue))
     }
     let both: AICapabilities = [.seesPictures, .toolCalling]
-    check("known models", caps(.anthropic, "claude-sonnet-4-5") == both && caps(.gemini, "gemini-2.5-flash") == both
+    let thinking = both.union(.thinks)
+    check("known models", caps(.anthropic, "claude-sonnet-4-5") == thinking && caps(.gemini, "gemini-2.5-flash") == thinking
           && caps(.openAICompatible, "gpt-4o") == both && caps(.openAICompatible, "anthropic/claude-sonnet-4.5") == both)
     check("a model that only calls tools", caps(.openAICompatible, "deepseek-chat") == [.toolCalling])
     check("an unknown model is text only", caps(.openAICompatible, "llama3.2").isEmpty)
     check("until a check says more", caps(.openAICompatible, "llama3.2", checked: [.seesPictures]) == [.seesPictures])
-    check("a failed check takes nothing from a known model", caps(.anthropic, "claude-sonnet-4-5", checked: []) == both)
+    check("a failed check takes nothing from a known model", caps(.anthropic, "claude-sonnet-4-5", checked: []) == thinking)
 
     let encoded = try JSONEncoder().encode(groq)
     check("the key is not part of a connection", !String(decoding: encoded, as: UTF8.self).lowercased().contains("key"))

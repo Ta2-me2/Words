@@ -300,10 +300,8 @@ struct StudySessionView: View {
                 .keyboardShortcut(keys(session).contains(.stop) ? KeyboardShortcut.cancelAction : nil)
             }
 
-            if let progress = session.progress {
-                ProgressView(value: progress)
-                    .progressViewStyle(.linear)
-                    .animation(.easeInOut(duration: 0.2), value: progress)
+            if session.progress != nil {
+                StudyBar(mix: session.mix)
             }
         }
         .padding(.horizontal, Metrics.cardPadding)

@@ -16,10 +16,15 @@ nonisolated struct AssistantConversation: Equatable, Sendable {
         let date: Date
         /// The AI that answered, for a message read back from a file.
         var model: String?
+        /// What the model thought before answering, as far as it was shown (F47).
+        var thought = ""
+        /// From the question to the first word of the answer; set once the
+        /// answer begins after thoughts, or when it ends with thoughts only.
+        var thoughtSeconds: Double?
 
         init(
             id: UUID = UUID(), isLearner: Bool, text: String, isProblem: Bool = false,
-            date: Date = .now, model: String? = nil
+            date: Date = .now, model: String? = nil, thought: String = "", thoughtSeconds: Double? = nil
         ) {
             self.id = id
             self.isLearner = isLearner
@@ -27,7 +32,12 @@ nonisolated struct AssistantConversation: Equatable, Sendable {
             self.isProblem = isProblem
             self.date = date
             self.model = model
+            self.thought = thought
+            self.thoughtSeconds = thoughtSeconds
         }
+
+        /// Thinking now: thoughts have come and the answer has not begun.
+        var isThinking: Bool { !thought.isEmpty && thoughtSeconds == nil }
     }
 
     init() {}
@@ -36,7 +46,8 @@ nonisolated struct AssistantConversation: Equatable, Sendable {
     init(history: [ChatMessage]) {
         messages = history.map {
             Message(id: $0.id, isLearner: $0.role == .learner, text: $0.text,
-                    isProblem: $0.isProblem, date: $0.date, model: $0.model)
+                    isProblem: $0.isProblem, date: $0.date, model: $0.model,
+                    thought: $0.thought ?? "", thoughtSeconds: $0.thoughtSeconds)
         }
     }
 
@@ -63,20 +74,41 @@ nonisolated struct AssistantConversation: Equatable, Sendable {
         isCurrent(turn) ? (messages.last?.text ?? "") : ""
     }
 
-    mutating func write(_ text: String, isProblem: Bool = false, turn: Int) {
+    mutating func write(_ text: String, isProblem: Bool = false, turn: Int, at now: Date = .now) {
         guard isCurrent(turn), let last = messages.indices.last, !messages[last].isLearner else { return }
         messages[last].text = text
         messages[last].isProblem = isProblem
+        if !text.isEmpty { settleThinking(last, at: now) }
     }
 
-    /// The turn was stopped: an answer that never started goes with it.
-    mutating func cancel(turn: Int) {
+    /// An answer with what the model thought on the way (F47).
+    mutating func write(_ reply: AIReply, turn: Int, at now: Date = .now) {
+        guard isCurrent(turn), let last = messages.indices.last, !messages[last].isLearner else { return }
+        messages[last].thought = reply.thought
+        write(reply.text, turn: turn, at: now)
+    }
+
+    /// The thinking is over: how long it took is kept.
+    private mutating func settleThinking(_ index: Int, at now: Date) {
+        guard messages[index].isThinking else { return }
+        messages[index].thoughtSeconds = max(0, now.timeIntervalSince(messages[index].date))
+    }
+
+    /// The turn was stopped: an answer that never started goes with it, unless
+    /// there were thoughts — those stay, read as far as they got.
+    mutating func cancel(turn: Int, at now: Date = .now) {
+        guard isCurrent(turn), let last = messages.indices.last, !messages[last].isLearner else { return }
+        if messages[last].text.isEmpty, messages[last].thought.isEmpty {
+            messages.removeLast()
+        } else {
+            settleThinking(last, at: now)
+        }
+    }
+
+    mutating func finish(turn: Int, at now: Date = .now) {
         guard isCurrent(turn) else { return }
-        if let last = messages.last, !last.isLearner, last.text.isEmpty { messages.removeLast() }
-    }
-
-    mutating func finish(turn: Int) {
-        if isCurrent(turn) { isResponding = false }
+        if let last = messages.indices.last, !messages[last].isLearner { settleThinking(last, at: now) }
+        isResponding = false
     }
 
     /// Forgets everything. The turn number still moves on, so an answer that

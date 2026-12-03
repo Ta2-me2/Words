@@ -75,7 +75,7 @@ func checkAPISession() async {
     do { _ = try await looping.respond(AIPrompt(text: "?"), options: opts) } catch { loopFailure = error }
     check("a model that never stops asking is stopped after the limit",
           endless.requests.count == APISession.maximumRounds && loopFailure == nil)
-    if case .assistant(_, let calls)? = looping.history.last(where: { if case .assistant = $0 { true } else { false } }) {
+    if case .assistant(_, let calls, _)? = looping.history.last(where: { if case .assistant = $0 { true } else { false } }) {
         check("…and the history does not end in an unanswered call", calls.isEmpty)
     } else {
         check("…and the history does not end in an unanswered call", false)
@@ -388,4 +388,26 @@ func checkAPIHistory() async {
         check("\(service.name): the earlier turn goes in the request, before the new question",
               s.history.count == 4 && sent.contains("Was ist das?") && sent.contains("Ein Haus.") && sent.contains("Und?"))
     }
+}
+
+func checkRememberedKeys() throws {
+    section("Each key read from the Keychain once a run")
+
+    let keychain = MemoryKeyStore(["gemini@generativelanguage.googleapis.com": "AIza"])
+    let keys = RememberedKeyStore(keychain)
+    let account = "gemini@generativelanguage.googleapis.com"
+    let connection = APIConnection(provider: .gemini, address: APIProvider.gemini.defaultAddress, model: "gemini-2.5-flash")
+    // A chat that draws again and again makes an engine each time to see
+    // which other AIs could answer.
+    for _ in 0..<50 { _ = APIEngine(connection: connection, keys: keys, transport: RecordedTransport([.init(Data())])).readiness }
+    check("many engines, one read", keychain.reads == [account] && keys.key(for: account) == "AIza")
+    _ = keys.key(for: "anthropic@api.anthropic.com")
+    _ = keys.key(for: "anthropic@api.anthropic.com")
+    check("a missing key is not asked for again", keychain.reads.filter { $0.hasPrefix("anthropic") }.count == 1)
+    try keys.setKey("sk-ant", for: "anthropic@api.anthropic.com")
+    check("a key written is known without reading", keys.key(for: "anthropic@api.anthropic.com") == "sk-ant"
+          && keychain.reads.filter { $0.hasPrefix("anthropic") }.count == 1)
+    try keys.removeKey(for: account)
+    check("a key removed is gone without reading", keys.key(for: account) == nil && keychain.reads.count(where: { $0 == account }) == 1)
+    check("which accounts have keys still comes from below", keys.accounts().keys.sorted() == ["anthropic@api.anthropic.com"])
 }

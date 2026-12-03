@@ -109,6 +109,8 @@ struct AssistantPanel: View {
     @State private var saved: [UUID: AnswerTarget] = [:]
 
     @State private var draft = ""
+    /// The Think button (F47), shared by every chat.
+    @AppStorage(CardAssistant.thinksKey) private var thinks = false
     /// Where the caret is in the field, so that ⇧Return breaks the line there.
     @State private var draftSelection: TextSelection?
     @FocusState private var isTyping: Bool
@@ -177,10 +179,22 @@ struct AssistantPanel: View {
         .frame(maxWidth: .infinity, maxHeight: fullPage ? .infinity : nil)
         .modifier(PanelSurface(fullPage: fullPage))
         .animation(.smooth(duration: 0.3), value: conversationHeight)
-        .onAppear {
-            assistant.prewarm()
-            isTyping = true
+        .onAppear { assistant.prewarm() }
+        // The field is where the keyboard goes as the panel opens, and again
+        // once a model that was still getting ready is (Chats: a new chat or
+        // another one picked).
+        .task(id: readiness == .ready) {
+            guard readiness == .ready else { return }
+            await takeKeyboard()
         }
+    }
+
+    /// A moment after the field is there, not as the panel appears: the
+    /// click that opened the chat hands the keyboard to the chat list after
+    /// that, and a field only just put in the window cannot take it yet.
+    private func takeKeyboard() async {
+        guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
+        isTyping = true
     }
 
     // MARK: - The conversation
@@ -248,6 +262,9 @@ struct AssistantPanel: View {
                 scrollToEnd(proxy)
             }
             .onChange(of: assistant.isCompacting) { scrollToEnd(proxy) }
+            // The answer is typed out after it arrives: the view follows the
+            // typing, not only the arrival.
+            .onChange(of: conversationHeight) { scrollToEnd(proxy) }
             .task {
                 // A chat opens at its end.
                 try? await Task.sleep(for: .milliseconds(60))
@@ -342,9 +359,27 @@ struct AssistantPanel: View {
                     .padding(.vertical, 7)
                     .background(Palette.selection.opacity(0.18), in: .rect(cornerRadius: 12, style: .continuous))
             }
-        } else if message.text.isEmpty {
-            // Wordy itself, above the glass, is the one that shows it thinking.
-            if !assistant.isCompacting {
+        } else {
+            VStack(alignment: .leading, spacing: 8) {
+                if !message.thought.isEmpty {
+                    ThoughtView(thought: message.thought, seconds: message.thoughtSeconds, isArriving: isArriving(message))
+                }
+                answer(message)
+            }
+        }
+    }
+
+    /// Whether `message` is the answer still coming.
+    private func isArriving(_ message: CardAssistant.Message) -> Bool {
+        assistant.isResponding && message.id == assistant.messages.last?.id
+    }
+
+    @ViewBuilder
+    private func answer(_ message: CardAssistant.Message) -> some View {
+        if message.text.isEmpty {
+            // Wordy itself, above the glass, is the one that shows it thinking;
+            // a model that shows its thoughts shows them instead.
+            if !assistant.isCompacting, message.thought.isEmpty {
                 Text("Thinking…")
                     .font(.callout)
                     .foregroundStyle(Palette.secondaryText)
@@ -356,7 +391,7 @@ struct AssistantPanel: View {
                 .fixedSize(horizontal: false, vertical: true)
         } else {
             VStack(alignment: .leading, spacing: 6) {
-                Text(Self.formatted(message.text))
+                TypedText(text: message.text, isArriving: isArriving(message))
                     .font(.callout)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
@@ -414,13 +449,6 @@ struct AssistantPanel: View {
         if saveAnswer?(message.text, target) == true { saved[message.id] = target }
     }
 
-    /// The model writes Markdown — bold words, italic sentences, lists. The
-    /// inline part is drawn; line breaks are kept as they came.
-    private static func formatted(_ text: String) -> AttributedString {
-        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
-        return (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
-    }
-
     /// Under an error: the AIs that could answer instead, asked about the
     /// same question.
     private var otherAIs: some View {
@@ -454,6 +482,10 @@ struct AssistantPanel: View {
                 }
                 .onSubmit(send)
                 .onExitCommand(perform: returnKeys)
+
+            if assistant.canThink {
+                thinkButton
+            }
 
             if assistant.hasQuestion {
                 ContextRing(
@@ -511,6 +543,29 @@ struct AssistantPanel: View {
         .frame(maxWidth: fullPage ? 784 : .infinity)
         .frame(maxWidth: .infinity)
         .padding(.bottom, fullPage ? 8 : 0)
+    }
+
+    /// Lets the model think before it answers (F47): only for a model that
+    /// can, off until the learner turns it on, then remembered.
+    private var thinkButton: some View {
+        Button {
+            thinks.toggle()
+        } label: {
+            Label("Think", systemImage: "brain")
+                .font(.caption)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(thinks ? Palette.selection.opacity(0.18) : .clear, in: .capsule)
+                .overlay { Capsule().strokeBorder(thinks ? Palette.selection.opacity(0.5) : Palette.separator, lineWidth: 0.75) }
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(thinks ? Palette.selection : Palette.secondaryText)
+        .animation(.easeOut(duration: 0.15), value: thinks)
+        .help(thinks
+              ? "The AI thinks before it answers: answers take longer and cost more. Click to turn off."
+              : "Let the AI think before it answers")
+        .accessibilityValue(thinks ? Text("On") : Text("Off"))
     }
 
     /// ⇧Return: a new line in the question instead of sending it, where the

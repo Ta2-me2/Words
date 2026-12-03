@@ -23,7 +23,7 @@ nonisolated enum OpenAIFormat {
                 } else {
                     messages.append(["role": "user", "content": text])
                 }
-            case .assistant(let text, let calls):
+            case .assistant(let text, let calls, _):
                 var entry: [String: Any] = ["role": "assistant", "content": text.isEmpty ? NSNull() : text as Any]
                 if !calls.isEmpty {
                     entry["tool_calls"] = calls.map { call -> [String: Any] in
@@ -45,6 +45,12 @@ nonisolated enum OpenAIFormat {
         let lower = model.lowercased()
         let reasoning = ["gpt-5", "o1", "o3", "o4"].contains(where: lower.hasPrefix)
         if !(isOpenAI && reasoning), parts.sendsTemperature { body["temperature"] = parts.options.temperature }
+        // Only OpenRouter is asked to think: it passes the request on in each
+        // vendor's words and streams the thoughts back as `reasoning`.
+        if parts.options.thinks, APIModels.isOpenRouter(parts.connection) {
+            body["reasoning"] = ["effort": "medium"]
+            body["max_tokens"] = parts.options.maximumTokens + AIOptions.thinkingRoom
+        }
         if !parts.tools.isEmpty {
             body["tools"] = parts.tools.map { tool -> [String: Any] in
                 ["type": "function",
@@ -76,6 +82,11 @@ nonisolated enum OpenAIFormat {
 
         if let delta = choice["delta"] as? [String: Any] {
             if let text = delta["content"] as? String { state.text += text }
+            // DeepSeek's reasoner, LM Studio: `reasoning_content`; OpenRouter: `reasoning`.
+            // Shown, never sent back.
+            if let piece = (delta["reasoning_content"] as? String) ?? (delta["reasoning"] as? String) {
+                state.think(piece, startsBlock: false)
+            }
             for piece in delta["tool_calls"] as? [[String: Any]] ?? [] {
                 let index = piece["index"] as? Int ?? 0
                 var call = state.pending[index] ?? APIToolCall(id: "call_\(index)", name: "", argumentsJSON: "")

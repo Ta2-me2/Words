@@ -95,6 +95,25 @@ final class APISession: AISession {
     func prewarm() {}
 
     func stream(_ prompt: AIPrompt, options: AIOptions) -> AsyncThrowingStream<String, any Error> {
+        let replies = replies(prompt, options: options)
+        return AsyncThrowingStream { continuation in
+            let task = Task { @MainActor in
+                do {
+                    var told = ""
+                    for try await reply in replies where reply.text != told {
+                        told = reply.text
+                        continuation.yield(told)
+                    }
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    func replies(_ prompt: AIPrompt, options: AIOptions) -> AsyncThrowingStream<AIReply, any Error> {
         AsyncThrowingStream { continuation in
             let task = Task { @MainActor in
                 // A question that fails is not left in the conversation, so
@@ -117,12 +136,15 @@ final class APISession: AISession {
         }
     }
 
-    private func answer(_ prompt: AIPrompt, options: AIOptions, yield: (String) -> Void) async throws {
+    private func answer(_ prompt: AIPrompt, options: AIOptions, yield: (AIReply) -> Void) async throws {
         // An engine that cannot see is never sent a picture.
         let image = capabilities.contains(.seesPictures) ? prompt.image.flatMap(APIImage.init(data:)) : nil
         history.append(.user(text: prompt.text, image: image))
 
-        var answered = ""
+        var answered = AIReply()
+        // Only a model that can think is asked to.
+        var options = options
+        options.thinks = options.thinks && capabilities.contains(.thinks)
         for round in 1...Self.maximumRounds {
             guard let connection else {
                 throw AIFailure.other(AIText.problem(.needsSetup("API")) ?? "")
@@ -132,14 +154,16 @@ final class APISession: AISession {
                 tools: tools.map(APIToolSpec.init), options: options, sendsTemperature: sendsTemperature)
 
             let kept = answered
-            let state = try await APIExchange.run(&parts, transport: transport, pace: pace) { yield(Self.join(kept, $0)) }
+            let state = try await APIExchange.run(&parts, transport: transport, pace: pace) {
+                yield(Self.join(kept, $0))
+            }
             sendsTemperature = parts.sendsTemperature
-            answered = Self.join(answered, state.text)
+            answered = Self.join(answered, AIReply(text: state.text, thought: state.thought))
 
             // On the last round a call would leave the history ending in a
             // question nobody answered, which the service refuses next time.
             let calls = (tools.isEmpty || round == Self.maximumRounds) ? [] : state.calls
-            history.append(.assistant(text: state.text, calls: calls))
+            history.append(.assistant(text: state.text, calls: calls, blocks: state.orderedBlocks(keeping: calls)))
             if calls.isEmpty { break }
 
             var results: [APIToolResult] = []
@@ -167,5 +191,9 @@ final class APISession: AISession {
         if earlier.isEmpty { return latest }
         if latest.isEmpty { return earlier }
         return earlier + "\n\n" + latest
+    }
+
+    static func join(_ earlier: AIReply, _ latest: AIReply) -> AIReply {
+        AIReply(text: join(earlier.text, latest.text), thought: join(earlier.thought, latest.thought))
     }
 }

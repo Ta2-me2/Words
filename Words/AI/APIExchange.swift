@@ -4,7 +4,7 @@ import Foundation
 enum APIExchange {
 
     /// Sends `request` and reads the stream until the service says it is done.
-    /// `onText` hears the round's text each time it grows.
+    /// `onChange` hears the round's text and thoughts each time they grow.
     ///
     /// Throws `APIRefusal`, `AIFailure` or `CancellationError`, nothing else.
     private static func run(
@@ -12,7 +12,7 @@ enum APIExchange {
         provider: APIProvider,
         model: String,
         transport: any APITransport,
-        onText: (String) -> Void
+        onChange: (AIReply) -> Void
     ) async throws -> APIStreamState {
         var state = APIStreamState()
         do {
@@ -34,17 +34,21 @@ enum APIExchange {
                     try APIFormat.take(event, provider: provider, model: model, into: &state)
                 }
             }
-            var told = ""
+            var told = AIReply()
+            func tell() {
+                let now = AIReply(text: state.text, thought: state.thought)
+                if now != told {
+                    told = now
+                    onChange(now)
+                }
+            }
             reading: for try await chunk in response.body {
                 try take(parser.feed(chunk))
-                if state.text != told {
-                    told = state.text
-                    onText(told)
-                }
+                tell()
                 if state.isFinished { break reading }
             }
             try take(parser.finish())
-            if state.text != told { onText(state.text) }
+            tell()
         } catch {
             throw translate(error)
         }
@@ -65,7 +69,7 @@ enum APIExchange {
         _ parts: inout APIRequestParts,
         transport: any APITransport,
         pace: APIPace = .shared,
-        onText: (String) -> Void
+        onChange: (AIReply) -> Void
     ) async throws -> APIStreamState {
         let connection = parts.connection
         func attempt(_ parts: APIRequestParts) async throws -> APIStreamState {
@@ -76,7 +80,7 @@ enum APIExchange {
                 do {
                     try await pace.waitForTurn(connection)
                     return try await run(request, provider: connection.provider, model: connection.model,
-                                         transport: transport, onText: onText)
+                                         transport: transport, onChange: onChange)
                 } catch {
                     throw error is APIRefusal ? error : translate(error)
                 }

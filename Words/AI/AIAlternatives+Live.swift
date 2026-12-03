@@ -8,7 +8,7 @@ extension AIAlternatives {
     static func live(besides engine: any AIEngine, installer: CompanionInstaller) -> [AIAlternative] {
         let connection = APIConnectionStore.live.load()
         let api = connection.flatMap { connection -> String? in
-            let probe = APIEngine(connection: connection, keys: KeychainKeyStore(), transport: URLSessionTransport())
+            let probe = APIEngine(connection: connection, keys: KeychainKeyStore.shared, transport: URLSessionTransport())
             return probe.readiness == .ready && APIAcknowledgement.live.isAcknowledged(connection)
                 ? connection.serviceName : nil
         }

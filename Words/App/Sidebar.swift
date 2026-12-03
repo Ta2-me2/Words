@@ -9,11 +9,13 @@ struct Sidebar: View {
     @Environment(Router.self) private var router
     @Environment(AppClock.self) private var clock
 
-    @State private var decksExpanded = true
+    /// Kept between launches, as the learner left it.
+    @AppStorage("sidebar.decksExpanded") private var decksExpanded = true
 
-    /// Decks whose subdecks are folded away. Folded is the exception, so a
-    /// subdeck made a moment ago is on screen without anybody opening anything.
-    @State private var collapsedDecks: Set<UUID> = []
+    /// Decks whose subdecks are folded away, kept between launches. Folded is
+    /// the exception, so a subdeck made a moment ago is on screen without
+    /// anybody opening anything.
+    @AppStorage("sidebar.collapsedDecks") private var collapsedDecks = FoldedDecks()
 
     @State private var pendingDeckDeletion: Deck?
 
@@ -169,9 +171,9 @@ struct Sidebar: View {
 
     private func expansion(of deck: Deck) -> Binding<Bool> {
         Binding(
-            get: { !collapsedDecks.contains(deck.id) },
+            get: { !collapsedDecks.ids.contains(deck.id) },
             set: { isExpanded in
-                if isExpanded { collapsedDecks.remove(deck.id) } else { collapsedDecks.insert(deck.id) }
+                if isExpanded { collapsedDecks.ids.remove(deck.id) } else { collapsedDecks.ids.insert(deck.id) }
             }
         )
     }
@@ -315,5 +317,21 @@ struct ProfileSwitcher: View {
 
     private var current: LanguageProfile? {
         store.library.profile(id: router.profileID)
+    }
+}
+
+/// The folded decks as one line in the app's defaults: their ids, comma
+/// between. A deck deleted since only leaves an id nothing matches.
+struct FoldedDecks: RawRepresentable {
+    var ids: Set<UUID> = []
+
+    init() {}
+
+    init(rawValue: String) {
+        ids = Set(rawValue.split(separator: ",").compactMap { UUID(uuidString: String($0)) })
+    }
+
+    var rawValue: String {
+        ids.map(\.uuidString).sorted().joined(separator: ",")
     }
 }

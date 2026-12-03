@@ -5,6 +5,11 @@ nonisolated struct AICapabilities: OptionSet, Hashable, Sendable {
     let rawValue: Int
     static let seesPictures = AICapabilities(rawValue: 1 << 0)
     static let toolCalling = AICapabilities(rawValue: 1 << 1)
+    /// Thinks before it answers when asked to, and shows what it thought
+    /// (F47). Only models reached over the network: a local Qwen thought for
+    /// a minute and a half without answering, and Apple Intelligence cannot
+    /// (DECISIONS п. 200).
+    static let thinks = AICapabilities(rawValue: 1 << 2)
 }
 
 /// Which engine the learner chose. Stored as the string it always was:
@@ -127,7 +132,24 @@ nonisolated struct AIPrompt: Equatable, Sendable {
 
 nonisolated struct AIOptions: Equatable, Sendable {
     var temperature: Double
+    /// For the answer. Thinking gets its own room on top (`thinkingRoom`).
     var maximumTokens: Int
+    /// Think before answering (the chat's Think button, F47). An engine
+    /// without `.thinks` ignores it.
+    var thinks = false
+
+    /// Tokens a thinking model may spend on its thoughts besides the answer:
+    /// the services count both against one limit.
+    static let thinkingRoom = 16_000
+}
+
+/// An answer as it arrives: what the model thought, and what it says. Both
+/// are whole so far, not the newest pieces.
+nonisolated struct AIReply: Equatable, Sendable {
+    var text = ""
+    /// What the service shows of the model's thinking: a summary or the
+    /// thoughts themselves. Empty when it shows none.
+    var thought = ""
 }
 
 /// A tool the model may call. Every parameter is a string.
@@ -169,9 +191,28 @@ protocol AISession: AnyObject {
     /// `CancellationError`. Cancelling the task that reads it cancels the
     /// engine's work.
     func stream(_ prompt: AIPrompt, options: AIOptions) -> AsyncThrowingStream<String, any Error>
+
+    /// The same, with what the model thought before it answered (F47). Only
+    /// the chat asks for it; engines that cannot show thoughts give `stream`.
+    func replies(_ prompt: AIPrompt, options: AIOptions) -> AsyncThrowingStream<AIReply, any Error>
 }
 
 extension AISession {
+    func replies(_ prompt: AIPrompt, options: AIOptions) -> AsyncThrowingStream<AIReply, any Error> {
+        let texts = stream(prompt, options: options)
+        return AsyncThrowingStream { continuation in
+            let task = Task { @MainActor in
+                do {
+                    for try await text in texts { continuation.yield(AIReply(text: text)) }
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
     /// The finished answer: the last element of `stream`.
     func respond(_ prompt: AIPrompt, options: AIOptions) async throws -> String {
         var last = ""

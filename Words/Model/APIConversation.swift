@@ -65,6 +65,27 @@ nonisolated struct APIToolCall: Equatable, Sendable {
     }
 }
 
+/// One block of an Anthropic answer. Thinking blocks are sent back exactly as
+/// they came, where they came: the service checks their signatures, and a
+/// block left out or moved before a tool's result is refused or dropped.
+nonisolated enum APIBlock: Equatable, Sendable {
+    case text(String)
+    /// The summary shown (empty when the service keeps it to itself), and the
+    /// signature that vouches for it.
+    case thinking(text: String, signature: String)
+    /// A block the service encrypted: its `data`.
+    case redactedThinking(String)
+    /// Holds the call's id until the call is whole.
+    case toolUse(APIToolCall)
+
+    var isThinking: Bool {
+        switch self {
+        case .thinking, .redactedThinking: true
+        case .text, .toolUse: false
+        }
+    }
+}
+
 nonisolated struct APIToolResult: Equatable, Sendable {
     let callID: String
     let name: String
@@ -74,7 +95,10 @@ nonisolated struct APIToolResult: Equatable, Sendable {
 /// One turn of a conversation, before it is put into any one service's words.
 nonisolated enum APIMessage: Equatable, Sendable {
     case user(text: String, image: APIImage?)
-    case assistant(text: String, calls: [APIToolCall])
+    /// `blocks`: Anthropic's content of this turn in the order it came, so
+    /// its thinking blocks go back unchanged and in place; empty for the
+    /// other services and for turns from a saved chat.
+    case assistant(text: String, calls: [APIToolCall], blocks: [APIBlock] = [])
     case toolResults([APIToolResult])
 }
 
@@ -111,6 +135,10 @@ nonisolated struct APIRequestParts: Sendable {
 nonisolated struct APIStreamState: Sendable {
     /// The text of this round.
     var text = ""
+    /// What the model thought this round, as far as the service shows it.
+    var thought = ""
+    /// Anthropic's blocks of this round, by their index in the stream.
+    var blocks: [Int: APIBlock] = [:]
     /// Calls the model finished asking for, in order.
     var calls: [APIToolCall] = []
     /// The service said the answer is complete.
@@ -121,8 +149,29 @@ nonisolated struct APIStreamState: Sendable {
     /// The answer is complete: calls still in pieces are whole now.
     mutating func settleCalls() {
         for index in pending.keys.sorted() {
-            if let call = pending[index] { calls.append(call) }
+            if let call = pending[index] {
+                calls.append(call)
+                if case .toolUse? = blocks[index] { blocks[index] = .toolUse(call) }
+            }
         }
         pending.removeAll()
+    }
+
+    /// Anthropic's blocks in the order they came; `keeping` is the calls that
+    /// stay in the turn, so a call left out takes its block with it.
+    func orderedBlocks(keeping kept: [APIToolCall]) -> [APIBlock] {
+        let ids = Set(kept.map(\.id))
+        return blocks.keys.sorted().compactMap { index in
+            guard let block = blocks[index] else { return nil }
+            if case .toolUse(let call) = block, !ids.contains(call.id) { return nil }
+            return block
+        }
+    }
+
+    /// A piece of thought; a new block of thoughts starts a new paragraph.
+    mutating func think(_ piece: String, startsBlock: Bool) {
+        guard !piece.isEmpty else { return }
+        if startsBlock, !thought.isEmpty, !thought.hasSuffix("\n\n") { thought += "\n\n" }
+        thought += piece
     }
 }

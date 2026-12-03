@@ -102,18 +102,9 @@ struct WeekBlock: View {
 
     /// The button under the sentence where there is no room beside it.
     private var streak: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .center, spacing: 14) {
-                days
-                freezeButton
-            }
-            .fixedSize()
-
-            VStack(alignment: .leading, spacing: 8) {
-                days
-                freezeButton.padding(.leading, 48)
-            }
-            .fixedSize()
+        BesideOrUnder {
+            days
+            freezeButton
         }
     }
 
@@ -235,6 +226,55 @@ struct WeekBlock: View {
     private static func count(_ value: Int) -> String { value > 0 ? "\(value)" : "—" }
 
     private static func percent(_ share: Double) -> String { "\(Int((share * 100).rounded()))%" }
+}
+
+/// A view with another beside it, or under it where there is no room.
+///
+/// A layout and not a `ViewThatFits`: as Home slides in, the room the block is
+/// given changes, and `ViewThatFits` answered by swapping in its other copy of
+/// the streak, already in its place, while the rest of the page was still
+/// sliding. Here the two views stay the same views and only move.
+private struct BesideOrUnder: Layout {
+    var spacing: CGFloat = 14
+    var lineSpacing: CGFloat = 8
+    /// How far in the second one starts when it is under the first: past the
+    /// flame, level with the sentence.
+    var indent: CGFloat = 48
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        arrangement(proposal, subviews).size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (subview, frame) in zip(subviews, arrangement(proposal, subviews).frames) {
+            subview.place(
+                at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
+                proposal: ProposedViewSize(frame.size)
+            )
+        }
+    }
+
+    /// Each view at its own size, as `fixedSize()` would have it.
+    private func arrangement(_ proposal: ProposedViewSize, _ subviews: Subviews) -> (size: CGSize, frames: [CGRect]) {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        guard let first = sizes.first else { return (.zero, []) }
+        // No button today: the sentence alone.
+        guard sizes.count > 1 else { return (first, [CGRect(origin: .zero, size: first)]) }
+        let second = sizes[1]
+
+        let besideWidth = first.width + spacing + second.width
+        if proposal.width.map({ $0 >= besideWidth }) ?? true {
+            let height = max(first.height, second.height)
+            return (CGSize(width: besideWidth, height: height), [
+                CGRect(origin: CGPoint(x: 0, y: (height - first.height) / 2), size: first),
+                CGRect(origin: CGPoint(x: first.width + spacing, y: (height - second.height) / 2), size: second),
+            ])
+        }
+        return (CGSize(width: max(first.width, indent + second.width), height: first.height + lineSpacing + second.height), [
+            CGRect(origin: .zero, size: first),
+            CGRect(origin: CGPoint(x: indent, y: first.height + lineSpacing), size: second),
+        ])
+    }
 }
 
 /// The seven days of a week: how long each took, as a bar over the ring that

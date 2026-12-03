@@ -27,6 +27,11 @@ final class CardAssistant {
     /// An answer is coming, or the model is summarising the earlier part.
     var isBusy: Bool { isResponding || isCompacting }
     var hasQuestion: Bool { messages.contains(where: \.isLearner) }
+    /// Whether the chat offers the Think button: the engine can think (F47).
+    var canThink: Bool { engine.capabilities.contains(.thinks) }
+    /// The Think button's setting, the same in every chat: off until the
+    /// learner turns it on, then remembered.
+    static let thinksKey = "chatThinks"
 
     /// What the model summarised of the earlier conversation, if it did.
     private(set) var compaction: ChatCompaction?
@@ -493,12 +498,14 @@ final class CardAssistant {
         toldFree = true
 
         // Low, because an explanation of grammar is not the place for variety.
-        let options = AIOptions(temperature: 0.3, maximumTokens: acts ? WordyToolbox.answerTokens : 500)
+        let options = AIOptions(
+            temperature: 0.3, maximumTokens: acts ? WordyToolbox.answerTokens : 500,
+            thinks: canThink && UserDefaults.standard.bool(forKey: Self.thinksKey))
 
         do {
-            for try await text in session.stream(prompt, options: options) {
+            for try await reply in session.replies(prompt, options: options) {
                 try Task.checkCancellation()
-                conversation.write(text, turn: turn)
+                conversation.write(reply, turn: turn)
             }
             // A stream may end quietly when it is cancelled.
             if Task.isCancelled {

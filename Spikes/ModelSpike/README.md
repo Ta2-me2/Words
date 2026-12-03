@@ -36,6 +36,7 @@ $B actions qwen35-4b      # 23 requests x 3 runs in the app's chat with Wordy's 
 $B actions qwen35-2b --mode cannot   # no tools, the paragraph for an AI that cannot act: does it say so honestly?
 $B report qwen35-4b       # each request's share, then every miss with its calls, the card and the reply (--mode as above)
 $B samples qwen35-4b      # three companion answers to read by eye
+$B think qwen35-2b        # thinking on and off: does the thought reach the stream, does it answer (apple too)
 $B summary                # table of everything in results/
 ```
 

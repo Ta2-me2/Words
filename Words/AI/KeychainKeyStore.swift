@@ -14,6 +14,9 @@ nonisolated struct KeychainKeyStore: APIKeyStore {
 
     static let service = "com.words.app.api-keys"
 
+    /// The one the app reads through: each key once a run (`RememberedKeyStore`).
+    static let shared = RememberedKeyStore(KeychainKeyStore())
+
     private func query(_ account: String) -> [String: Any] {
         [
             kSecClass as String: kSecClassGenericPassword,
@@ -75,6 +78,6 @@ nonisolated struct KeychainKeyStore: APIKeyStore {
 extension APIConnectionStore {
     /// The store the app runs with: settings in `UserDefaults`, the key in the Keychain.
     static var live: APIConnectionStore {
-        APIConnectionStore(defaults: .standard, keys: KeychainKeyStore())
+        APIConnectionStore(defaults: .standard, keys: KeychainKeyStore.shared)
     }
 }
