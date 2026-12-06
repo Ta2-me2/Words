@@ -21,7 +21,8 @@ struct SaveFailureBanner: View {
             Spacer(minLength: 8)
             Button("Try Again", action: retry)
         }
-        .foregroundStyle(.white)
+        // Dark on the red: white on system red is 3.4–3.6:1 (DECISIONS п. 214).
+        .foregroundStyle(Palette.onBrightFill)
         .padding(.horizontal, Metrics.gutter)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity)

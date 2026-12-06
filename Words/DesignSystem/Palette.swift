@@ -8,6 +8,11 @@ import SwiftUI
 enum Palette {
 
     // MARK: - Meaning
+    //
+    // A colour of state goes on a symbol, never on the words beside it: system
+    // orange, green and red on white are 2.2–3.6:1, and the text they would
+    // colour is the error, the refusal or the answer — what most needs reading.
+    // The words stay `primaryText`; `StatusLabel` puts the two together.
 
     /// Selection and interactive emphasis. Follows the user's accent colour.
     static let selection = Color.accentColor
@@ -26,6 +31,11 @@ enum Palette {
 
     /// A day the streak was frozen.
     static let frozen = Color.cyan
+
+    /// A symbol or text on a bright fill — a streak day, a frozen day, the
+    /// save-failure bar. Those fills are bright in both themes, so this is dark
+    /// in both: white on them is 1.8–3.6:1, this is 5.2:1 and better.
+    static let onBrightFill = Color.black.opacity(0.85)
 
     // MARK: - What a sitting has left (F49)
 
@@ -55,7 +65,12 @@ enum Palette {
     // MARK: - Text
 
     static let primaryText = Color.primary
+    /// Anything meant to be read that is not the main thing: labels, hints,
+    /// notes, keys. 3.95:1 on white is the system's own grey (DECISIONS п. 207).
     static let secondaryText = Color.secondary
+    /// Only what can go unread: a dash for "nothing yet", a zero, a sample in an
+    /// empty field, something switched off. It is 1.9:1 on white, so a word a
+    /// learner has to read — or a control they have to find — never uses it.
     static let tertiaryText = Color(nsColor: .tertiaryLabelColor)
 }
 

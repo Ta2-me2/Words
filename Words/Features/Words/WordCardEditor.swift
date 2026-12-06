@@ -370,7 +370,7 @@ struct WordCardEditor: View {
                         .contentTransition(.symbolEffect(.replace))
                 }
                 .buttonStyle(.borderless)
-                .foregroundStyle(isWord ? Palette.secondaryText : Palette.tertiaryText)
+                .foregroundStyle(Palette.secondaryText)
                 .disabled(take == nil && isBlank(text))
                 .help(take == nil
                       ? (isWord ? "Hear how the Mac says it" : "Hear the example")
@@ -383,7 +383,7 @@ struct WordCardEditor: View {
             } label: {
                 Image(systemName: isRecording ? "mic.fill" : "mic")
                     .imageScale(isWord ? .large : .small)
-                    .foregroundStyle(isRecording ? Palette.critical : (take == nil ? Palette.tertiaryText : Palette.secondaryText))
+                    .foregroundStyle(isRecording ? Palette.critical : Palette.secondaryText)
             }
             .buttonStyle(.borderless)
             .help(isWord ? "Record the word in your own voice" : "Record the example in your own voice")
@@ -506,7 +506,7 @@ struct WordCardEditor: View {
 
     private var remark: some View {
         slot(.note) {
-            field(.note, $draft.note, prompt: "Note", font: CardStyle.note, color: Palette.tertiaryText)
+            field(.note, $draft.note, prompt: "Note", font: CardStyle.note, color: Palette.secondaryText)
         }
     }
 
@@ -631,7 +631,7 @@ struct WordCardEditor: View {
 
                 Text("or")
                     .font(.caption)
-                    .foregroundStyle(Palette.tertiaryText)
+                    .foregroundStyle(Palette.secondaryText)
 
                 Button("Paste") { paste() }
                     .buttonStyle(.link)
@@ -739,9 +739,8 @@ struct WordCardEditor: View {
     private var beneath: some View {
         VStack(spacing: 10) {
             if let refusal = writer.refusal(for: bareTerm) {
-                Text(refusal)
+                StatusLabel(.warning, refusal)
                     .font(.caption)
-                    .foregroundStyle(Palette.warning)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }

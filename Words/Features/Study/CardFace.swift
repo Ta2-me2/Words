@@ -120,7 +120,7 @@ struct CardFace<BeforeAnswer: View, AfterAnswer: View>: View {
                 if !entry.note.isEmpty {
                     Text(entry.note)
                         .font(CardStyle.note)
-                        .foregroundStyle(Palette.tertiaryText)
+                        .foregroundStyle(Palette.secondaryText)
                         .multilineTextAlignment(.center)
                         .textSelection(.enabled)
                         .layoutValue(key: MayOverflow.self, value: true)
@@ -142,7 +142,7 @@ struct CardFace<BeforeAnswer: View, AfterAnswer: View>: View {
                         }
                     }
                     .font(.caption)
-                    .foregroundStyle(Palette.tertiaryText)
+                    .foregroundStyle(Palette.secondaryText)
                     .multilineTextAlignment(.center)
                     .layoutValue(key: MayOverflow.self, value: true)
                 }
@@ -250,7 +250,7 @@ struct CardFace<BeforeAnswer: View, AfterAnswer: View>: View {
                 .imageScale(.small)
         }
         .buttonStyle(.borderless)
-        .foregroundStyle(Palette.tertiaryText)
+        .foregroundStyle(Palette.secondaryText)
         .keyboardShortcut(listensToKeys ? KeyboardShortcut("p", modifiers: .shift) : nil)
         .help(entry.exampleAudio == nil ? "Hear the example (⇧P)" : "Play the example’s recording (⇧P)")
     }

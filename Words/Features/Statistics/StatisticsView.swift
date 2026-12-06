@@ -207,7 +207,7 @@ struct StatisticsRow<Marker: View>: View {
             Text(count == 0 ? "" : "\(count)")
                 .font(.caption)
                 .monospacedDigit()
-                .foregroundStyle(Palette.tertiaryText)
+                .foregroundStyle(Palette.secondaryText)
                 .frame(width: 40, alignment: .trailing)
         }
     }

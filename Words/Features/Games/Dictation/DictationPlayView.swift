@@ -598,7 +598,7 @@ struct DictationPlayView: View {
 
             Text(hint.drawn(for: word))
                 .font(.caption.monospaced())
-                .foregroundStyle(Palette.tertiaryText)
+                .foregroundStyle(Palette.secondaryText)
                 .tracking(1)
         }
         .frame(width: width(of: word))
@@ -623,9 +623,8 @@ struct DictationPlayView: View {
             .frame(maxWidth: .infinity)
 
             if !result.extra.isEmpty {
-                Text("Nothing was said after that: \(result.extra.joined(separator: " "))")
+                StatusLabel(.critical, text: Text("Nothing was said after that: \(result.extra.joined(separator: " "))"))
                     .font(.callout)
-                    .foregroundStyle(Palette.critical)
             }
 
             if !item.meaning.isEmpty {
@@ -663,16 +662,18 @@ struct DictationPlayView: View {
         }
     }
 
-    /// What was typed stays where it was typed, in the colour it earned; the
-    /// word it should have been appears under it, in green. Nothing moves, so
-    /// the two are compared in place.
+    /// What was typed stays where it was typed, on the colour it earned; the
+    /// word it should have been appears under it, with a green tick. Nothing
+    /// moves, so the two are compared in place. The words themselves are
+    /// `primaryText`: green, orange and red letters on white are 2.2–3.6:1, and
+    /// the mark is told without colour anyway — a correction under the word.
     private func markedBox(_ word: DictationWord) -> some View {
         let widest = word.expected.count >= word.typed.count ? word.expected : word.typed
 
         return VStack(spacing: 4) {
             Text(word.typed.isEmpty ? "—" : word.typed)
                 .font(.title2.weight(.medium))
-                .foregroundStyle(word.typed.isEmpty ? Palette.tertiaryText : colour(of: word.mark))
+                .foregroundStyle(word.typed.isEmpty ? Palette.tertiaryText : Palette.primaryText)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 7)
                 .frame(maxWidth: .infinity)
@@ -689,9 +690,15 @@ struct DictationPlayView: View {
             if word.mark == .right {
                 Text(" ").font(.callout)
             } else {
-                Text(word.expected)
-                    .font(.callout.weight(.medium))
-                    .foregroundStyle(Palette.complete)
+                Label {
+                    Text(word.expected)
+                        .foregroundStyle(Palette.primaryText)
+                } icon: {
+                    Image(systemName: "checkmark")
+                        .foregroundStyle(Palette.complete)
+                }
+                .labelStyle(CorrectionLabelStyle())
+                .font(.callout.weight(.semibold))
             }
         }
         .frame(width: width(of: widest))
@@ -711,11 +718,9 @@ struct DictationPlayView: View {
             Label("Shown to you — it will come round again", systemImage: "eye")
                 .foregroundStyle(Palette.secondaryText)
         } else if result.isPerfect {
-            Label("Every word", systemImage: "checkmark.circle.fill")
-                .foregroundStyle(Palette.complete)
+            StatusLabel(.complete, text: Text("Every word"), systemImage: "checkmark.circle.fill")
         } else if result.isRight {
-            Label("Right — mind the spelling", systemImage: "checkmark.circle")
-                .foregroundStyle(Palette.warning)
+            StatusLabel(.warning, text: Text("Right — mind the spelling"), systemImage: "checkmark.circle")
         } else {
             Label("\(result.mistakes) words to catch next time", systemImage: "arrow.counterclockwise")
             .foregroundStyle(Palette.secondaryText)
@@ -768,7 +773,7 @@ struct DictationPlayView: View {
 
             Text(keyHint)
                 .font(.caption)
-                .foregroundStyle(Palette.tertiaryText)
+                .foregroundStyle(Palette.secondaryText)
         }
         .padding(.horizontal, Metrics.cardPadding)
         .padding(.vertical, 14)
@@ -836,7 +841,7 @@ struct DictationPlayView: View {
 
             Text("Return to finish")
                 .font(.caption)
-                .foregroundStyle(Palette.tertiaryText)
+                .foregroundStyle(Palette.secondaryText)
         }
         .padding(.horizontal, Metrics.cardPadding)
         .padding(.vertical, 14)
@@ -880,5 +885,15 @@ struct DictationPlayView: View {
         line = nil
         meaningHint = nil
         explanation = nil
+    }
+}
+
+/// The tick and the right word side by side, close, centred under the box.
+private struct CorrectionLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 3) {
+            configuration.icon.imageScale(.small)
+            configuration.title
+        }
     }
 }

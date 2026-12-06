@@ -633,7 +633,7 @@ struct StudySessionView: View {
 
             Text(hint(session))
                 .font(.caption)
-                .foregroundStyle(Palette.tertiaryText)
+                .foregroundStyle(Palette.secondaryText)
         }
         .padding(.horizontal, Metrics.cardPadding)
         .padding(.vertical, 14)

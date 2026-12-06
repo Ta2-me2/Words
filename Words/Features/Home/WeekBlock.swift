@@ -184,10 +184,12 @@ struct WeekBlock: View {
                 .font(.caption)
                 .foregroundStyle(Palette.secondaryText)
             // Kept when empty, so the row stays as tall from week to week.
+            // Grey, not green or orange: the arrow says which way, coloured
+            // arrows on white would be 2.2:1, and a fall is not always bad news.
             Text(change.map { Self.text($0, unit: unit) } ?? " ")
                 .font(.caption)
                 .monospacedDigit()
-                .foregroundStyle(Self.style(change))
+                .foregroundStyle(Palette.secondaryText)
         }
         .lineLimit(1)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -205,14 +207,6 @@ struct WeekBlock: View {
             return "\(arrow) \(String(localized: "\(abs(value)) points"))"
         case .same:
             return String(localized: "The same")
-        }
-    }
-
-    private static func style(_ change: StudyChange?) -> Color {
-        switch change?.sign ?? 0 {
-        case 1...: Palette.complete
-        case ..<0: Palette.warning
-        default: Palette.secondaryText
         }
     }
 
@@ -299,8 +293,8 @@ struct WeekDays: View {
                         .frame(width: 20, height: 20)
 
                     Text(day.date.formatted(.dateTime.weekday(.narrow)))
-                        .font(.caption2)
-                        .foregroundStyle(day.state == .today ? Palette.primaryText : Palette.tertiaryText)
+                        .font(.caption2.weight(day.state == .today ? .bold : .regular))
+                        .foregroundStyle(day.state == .today ? Palette.primaryText : Palette.secondaryText)
                 }
                 .contentShape(.rect)
                 .help(Text(verbatim: hint(day)))
@@ -331,23 +325,23 @@ struct StreakMark: View {
                 .fill(Palette.streak)
                 .overlay {
                     Image(systemName: "checkmark")
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(.white)
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(Palette.onBrightFill)
                 }
         case .frozen:
             Circle()
                 .fill(Palette.frozen)
                 .overlay {
                     Image(systemName: "snowflake")
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(.white)
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(Palette.onBrightFill)
                 }
         case .today:
             Circle()
-                .strokeBorder(Palette.streak, style: StrokeStyle(lineWidth: 1.5, dash: [3, 2]))
+                .strokeBorder(Palette.secondaryText, style: StrokeStyle(lineWidth: 1.5, dash: [3, 2]))
         case .missed:
             Circle()
-                .strokeBorder(Palette.separator, lineWidth: 1.5)
+                .strokeBorder(Palette.secondaryText, lineWidth: 1.5)
         case .ahead:
             Circle()
                 .strokeBorder(Palette.separator.opacity(0.5), lineWidth: 1)

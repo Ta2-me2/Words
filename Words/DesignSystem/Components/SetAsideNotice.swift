@@ -17,6 +17,7 @@ struct SetAsideNotice: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: "archivebox")
+                .foregroundStyle(Palette.warning)
             VStack(alignment: .leading, spacing: 2) {
                 Text(file.isFromNewerVersion
                      ? "Your earlier library was saved by a newer version of Words"

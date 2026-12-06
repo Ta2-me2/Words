@@ -199,7 +199,7 @@ struct DeckEditor: View {
     private func previewMore(_ count: Int, depth: Int) -> some View {
         Text("and \(count) more")
             .font(.caption)
-            .foregroundStyle(Palette.tertiaryText)
+            .foregroundStyle(Palette.secondaryText)
             .padding(.leading, CGFloat(depth) * 22 + 6 + 26)
             .padding(.vertical, 2)
     }

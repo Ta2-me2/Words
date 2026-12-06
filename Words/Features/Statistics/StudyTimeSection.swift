@@ -175,7 +175,7 @@ struct StudyTimeSection: View {
             Text(seconds > 0 ? "\(Int((share * 100).rounded()))%" : "")
                 .font(.caption)
                 .monospacedDigit()
-                .foregroundStyle(Palette.tertiaryText)
+                .foregroundStyle(Palette.secondaryText)
                 .frame(width: 40, alignment: .trailing)
 
             Text(WeekBlock.duration(seconds))

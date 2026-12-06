@@ -70,10 +70,9 @@ struct MakeSentencesView: View {
 
             if candidates.isEmpty {
                 Section {
-                    Label(only == nil
-                          ? "Every word here already has an example."
-                          : "Every word you chose already has an example.", systemImage: "checkmark.circle")
-                        .foregroundStyle(Palette.complete)
+                    StatusLabel(.complete, text: only == nil
+                          ? Text("Every word here already has an example.")
+                          : Text("Every word you chose already has an example."), systemImage: "checkmark.circle")
                 }
             }
         }
@@ -109,7 +108,7 @@ struct MakeSentencesView: View {
                 maker.setKept(!line.isKept, for: line.id)
             } label: {
                 Image(systemName: line.isKept ? "checkmark.square.fill" : "square")
-                    .foregroundStyle(line.isKept ? Palette.selection : Palette.tertiaryText)
+                    .foregroundStyle(line.isKept ? Palette.selection : Palette.secondaryText)
             }
             .buttonStyle(.plain)
             .disabled(line.state != .done)
@@ -147,7 +146,7 @@ struct MakeSentencesView: View {
                     HStack(spacing: 8) {
                         Text(why)
                             .font(.caption)
-                            .foregroundStyle(Palette.warning)
+                            .foregroundStyle(Palette.primaryText)
                         Button("Try Again") { maker.retry(line.id, for: profile, engine: ai.engine) }
                             .buttonStyle(.link)
                             .disabled(maker.isRunning)
@@ -156,7 +155,7 @@ struct MakeSentencesView: View {
                 case .waiting, .writing:
                     Text(line.state == .writing ? "writing…" : "waiting")
                         .font(.caption)
-                        .foregroundStyle(Palette.tertiaryText)
+                        .foregroundStyle(Palette.secondaryText)
                 }
             }
         }
@@ -180,9 +179,8 @@ struct MakeSentencesView: View {
     private var footer: some View {
         HStack(spacing: 12) {
             if let failure = maker.failure {
-                Label(failure, systemImage: "exclamationmark.triangle")
+                StatusLabel(.warning, failure, systemImage: "exclamationmark.triangle")
                     .font(.caption)
-                    .foregroundStyle(Palette.warning)
                     .lineLimit(2)
             } else if let saved {
                 Label("Saved \(saved) to your library", systemImage: "checkmark.circle")

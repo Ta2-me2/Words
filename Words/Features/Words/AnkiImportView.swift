@@ -164,7 +164,7 @@ struct AnkiImportView: View {
             SectionHeader(title: "Anki Fields") {
                 Text("Goes to")
                     .font(.caption)
-                    .foregroundStyle(Palette.tertiaryText)
+                    .foregroundStyle(Palette.secondaryText)
             }
 
             ScrollView {
@@ -179,9 +179,8 @@ struct AnkiImportView: View {
             .scrollBounceBehavior(.basedOnSize)
 
             if let problem = model.mapping.problem {
-                Label(problem, systemImage: "exclamationmark.circle")
+                StatusLabel(.warning, problem, systemImage: "exclamationmark.circle")
                     .font(.callout)
-                    .foregroundStyle(Palette.warning)
             }
 
             decks(model)

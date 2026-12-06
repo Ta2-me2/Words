@@ -270,14 +270,13 @@ private struct PromptDetail: View {
         if !report.isClean {
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(report.unknown, id: \.self) { name in
-                    Label("Unknown placeholder {\(name)}: it goes to the model as it is.", systemImage: "exclamationmark.circle")
+                    StatusLabel(.warning, text: Text("Unknown placeholder {\(name)}: it goes to the model as it is."), systemImage: "exclamationmark.circle")
                 }
                 ForEach(report.missingFormat, id: \.self) { part in
-                    Label("Missing, and Words relies on it: \(part.trimmingCharacters(in: .whitespaces))", systemImage: "exclamationmark.triangle")
+                    StatusLabel(.warning, text: Text("Missing, and Words relies on it: \(part.trimmingCharacters(in: .whitespaces))"), systemImage: "exclamationmark.triangle")
                 }
             }
             .font(.callout)
-            .foregroundStyle(Palette.warning)
         }
     }
 

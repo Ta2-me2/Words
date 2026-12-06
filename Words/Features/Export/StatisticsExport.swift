@@ -172,8 +172,7 @@ struct StatisticsExportSection: View {
             Label("Saved \(name)", systemImage: "checkmark.circle")
                 .foregroundStyle(Palette.secondaryText)
         case .failed(let message):
-            Label(message, systemImage: "exclamationmark.triangle")
-                .foregroundStyle(Palette.warning)
+            StatusLabel(.warning, message, systemImage: "exclamationmark.triangle")
         }
     }
 

@@ -23,6 +23,8 @@ struct ActivityCalendar: View {
 
     @State private var hovered: HoverPoint?
 
+    @Environment(\.colorScheme) private var colorScheme
+
     /// Where the grid sits inside the calendar. The pointer is tracked on the
     /// whole calendar, so its position has to be moved into the grid's frame
     /// before it can name a square — past the month names and the gap above.
@@ -69,7 +71,7 @@ struct ActivityCalendar: View {
                     .foregroundStyle(Palette.secondaryText)
                 ForEach(0...4, id: \.self) { level in
                     RoundedRectangle(cornerRadius: 2.5, style: .continuous)
-                        .fill(Self.fill(for: level))
+                        .fill(Self.fill(for: level, in: colorScheme))
                         .frame(width: 10, height: 10)
                 }
                 Text("More")
@@ -117,7 +119,7 @@ struct ActivityCalendar: View {
                     guard let day else { continue }
                     context.fill(
                         Path(roundedRect: layout.rect(column: column, row: row), cornerRadius: 2.5, style: .continuous),
-                        with: .color(Self.fill(for: day.level))
+                        with: .color(Self.fill(for: day.level, in: colorScheme))
                     )
                 }
             }
@@ -127,14 +129,25 @@ struct ActivityCalendar: View {
 
     /// The accent colour at four strengths. A day with nothing on it is a well,
     /// not a colour, so an empty stretch reads as quiet rather than as red.
-    private static func fill(for level: Int) -> Color {
-        switch level {
-        case 1: Palette.selection.opacity(0.28)
-        case 2: Palette.selection.opacity(0.5)
-        case 3: Palette.selection.opacity(0.74)
-        case 4: Palette.selection
-        default: Palette.subtleFill
+    ///
+    /// The quietest day is the accent, a touch towards the colour of text, and
+    /// busier days go further that way — darker in the light theme, lighter in
+    /// the dark. A paler accent for one answer would be 1.3:1 against the empty
+    /// well, and "a little" could not be told from "nothing"; this way it is
+    /// 4.3:1 in the light theme and 4.1:1 in the dark (WCAG 1.4.11, DECISIONS
+    /// п. 214). The plain blue accent would be 3.6:1; the touch leaves room for
+    /// a paler accent chosen in System Settings.
+    private static func fill(for level: Int, in scheme: ColorScheme) -> Color {
+        let ink: Color = scheme == .dark ? .white : .black
+        let toward: Double = switch level {
+        case 1: 0.1
+        case 2: 0.28
+        case 3: 0.44
+        default: 0.6
         }
+        return level == 0
+            ? Palette.subtleFill
+            : Palette.selection.mix(with: ink, by: toward, in: .device)
     }
 
     private static func description(of day: ActivityDay) -> String {

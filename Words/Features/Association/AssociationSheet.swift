@@ -55,7 +55,7 @@ struct AssociationSheet: View {
             Spacer(minLength: 8)
             Text("Draw what it reminds you of")
                 .font(.caption)
-                .foregroundStyle(Palette.tertiaryText)
+                .foregroundStyle(Palette.secondaryText)
         }
         .padding(.horizontal, Metrics.cardPadding)
         .padding(.vertical, 12)

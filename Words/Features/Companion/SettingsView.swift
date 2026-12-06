@@ -111,7 +111,7 @@ private struct BrowserSettings: View {
             Text("Browsers")
         } footer: {
             if let problem {
-                Text(problem).foregroundStyle(.red)
+                StatusLabel(.critical, problem)
             } else {
                 Text("Connect the browser where you use Words EX.")
             }
@@ -499,8 +499,7 @@ struct CompanionSettings: View {
         } badges: {
             EmptyView()
         } detail: {
-            Text(AIText.legacyNote)
-                .foregroundStyle(Palette.warning)
+            StatusLabel(.warning, text: Text(AIText.legacyNote))
         } status: {
             HStack(spacing: 8) {
                 Text(bytes(size))
@@ -624,7 +623,7 @@ private struct ShortageGauge: View {
                 Spacer(minLength: 8)
                 Text(shortage.need)
                     .fontWeight(.medium)
-                    .foregroundStyle(Palette.warning)
+                    .foregroundStyle(Palette.primaryText)
             }
             .font(.caption2)
             .foregroundStyle(Palette.secondaryText)
@@ -654,7 +653,7 @@ struct CompanionRow<Icon: View, Badges: View, Detail: View, Status: View>: View 
             Button(action: choose) {
                 Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
                     .font(.title3)
-                    .foregroundStyle(isSelected ? Palette.selection : Palette.tertiaryText)
+                    .foregroundStyle(isSelected ? Palette.selection : Palette.secondaryText)
             }
             .buttonStyle(.plain)
             .disabled(!isSelectable)

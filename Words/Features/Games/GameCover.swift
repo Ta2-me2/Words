@@ -61,7 +61,7 @@ struct GameCover<DeckMenu: View>: View {
                 if let note {
                     Text(note)
                         .font(.caption)
-                        .foregroundStyle(Palette.tertiaryText)
+                        .foregroundStyle(Palette.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }

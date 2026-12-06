@@ -138,7 +138,7 @@ struct ImportPackageView: View {
                 : LocalizedStringResource("The Languages Inside")) {
                 Text("Goes to")
                     .font(.caption)
-                    .foregroundStyle(Palette.tertiaryText)
+                    .foregroundStyle(Palette.secondaryText)
             }
 
             ScrollView {
@@ -153,15 +153,11 @@ struct ImportPackageView: View {
             .scrollBounceBehavior(.basedOnSize)
 
             if model.plan.isEmpty {
-                Label {
-                    model.plan.duplicates > 0
-                        ? Text("Every word in this package is already in your library, with nothing left to fill in.")
-                        : Text("Every language is being left out — nothing would be added.")
-                } icon: {
-                    Image(systemName: "exclamationmark.circle")
-                }
+                StatusLabel(.warning, text: model.plan.duplicates > 0
+                    ? Text("Every word in this package is already in your library, with nothing left to fill in.")
+                    : Text("Every language is being left out — nothing would be added."),
+                    systemImage: "exclamationmark.circle")
                 .font(.callout)
-                .foregroundStyle(Palette.warning)
                 .fixedSize(horizontal: false, vertical: true)
             }
 
@@ -340,7 +336,7 @@ struct ImportPackageView: View {
 
             Text("Words you already have aren’t replaced; only a missing example or recording is filled in.")
                 .font(.caption)
-                .foregroundStyle(Palette.tertiaryText)
+                .foregroundStyle(Palette.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

@@ -9,7 +9,8 @@ struct MediaFailureNotice: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: "exclamationmark.triangle")
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(Palette.warning)
             VStack(alignment: .leading, spacing: 2) {
                 Text("A file couldn’t be added")
                     .font(.callout.weight(.semibold))

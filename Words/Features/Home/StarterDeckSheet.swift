@@ -128,9 +128,8 @@ struct StarterDeckSheet: View {
                 .foregroundStyle(Palette.secondaryText)
 
             if let problem {
-                Label(problem, systemImage: "exclamationmark.triangle")
+                StatusLabel(.warning, problem, systemImage: "exclamationmark.triangle")
                     .font(.callout)
-                    .foregroundStyle(Palette.warning)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

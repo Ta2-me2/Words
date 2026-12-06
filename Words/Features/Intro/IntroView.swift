@@ -387,7 +387,7 @@ struct IntroView: View {
                             if !canHear {
                                 Text("There’s no \(LanguageCatalog.name(for: code)) voice on this Mac, so this card is silent.")
                                     .font(.caption)
-                                    .foregroundStyle(Palette.tertiaryText)
+                                    .foregroundStyle(Palette.secondaryText)
                                     .multilineTextAlignment(.center)
                             }
                         }
@@ -411,7 +411,7 @@ struct IntroView: View {
                              ? "1 – 4 to answer · P to hear it"
                              : "Space to show the meaning")
                             .font(.caption)
-                            .foregroundStyle(Palette.tertiaryText)
+                            .foregroundStyle(Palette.secondaryText)
                     }
                     .padding(.horizontal, Metrics.cardPadding)
                     .padding(.vertical, 14)

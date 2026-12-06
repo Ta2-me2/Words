@@ -60,7 +60,7 @@ struct DictationPhrasesSheet: View {
         switch stage {
         case .idle:
             Text("Choose the level and ask.")
-                .foregroundStyle(Palette.tertiaryText)
+                .foregroundStyle(Palette.secondaryText)
         case .writing:
             HStack(spacing: 10) {
                 ThinkingDots()

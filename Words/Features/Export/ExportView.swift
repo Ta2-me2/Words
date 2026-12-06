@@ -176,8 +176,7 @@ struct ExportView: View {
                 .lineLimit(2)
 
             case .failed(let message):
-                Label(message, systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(Palette.warning)
+                StatusLabel(.warning, message, systemImage: "exclamationmark.triangle")
                     .lineLimit(2)
 
             case .choosing:
@@ -264,7 +263,7 @@ private struct TickRow: View {
 
             Image(systemName: symbol)
                 .font(.body)
-                .foregroundStyle(tick == .none ? Palette.tertiaryText : Palette.selection)
+                .foregroundStyle(tick == .none ? Palette.secondaryText : Palette.selection)
 
             if let icon {
                 switch icon {

@@ -136,8 +136,7 @@ struct ImportWordsView: View {
             Spacer(minLength: 0)
 
             if let refusal = writer.lastRefusal {
-                Label(refusal, systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(Palette.warning)
+                StatusLabel(.warning, refusal, systemImage: "exclamationmark.triangle")
                     .lineLimit(2)
             }
 

@@ -1511,7 +1511,17 @@ state, and a sheet for the review itself. Colours, fonts, materials and controls
 are the system's; the only values the app owns are the spacings in `Metrics` and
 the meaningful colours in `Palette` — the four the app started with, and the
 streak's orange and a frozen day's cyan. The activity calendar shades days with
-the accent colour at four strengths, relative to the learner's own busiest day.
+the accent colour at four strengths, relative to the learner's own busiest day:
+the quietest day is the full accent and busier days move towards the colour of
+text, so a day with one answer stands 3.6:1 apart from an empty one.
+
+Contrast is kept by rule rather than case by case. `tertiaryText` is only for
+what can go unread — a dash, a zero, a sample in an empty field, something
+switched off; anything to be read is `secondaryText` or `primaryText`. A colour
+of state goes on a symbol and never on words: `StatusLabel` is every inline
+warning, failure or success, an orange, red or green symbol beside words in
+`primaryText`. On the bright fills — a streak day, a frozen day, the red
+save-failure bar — symbols and text are `onBrightFill`, dark in both themes.
 
 The vocabulary is an `NSTableView` behind `WordTable`, not a SwiftUI `Table`.
 A SwiftUI table gives each cell a hosting view of its own and measures each row

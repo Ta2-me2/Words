@@ -73,7 +73,7 @@ struct APISettings: View {
             if isOpen { form }
         } footer: {
             if let problem {
-                Text(problem).foregroundStyle(.red)
+                StatusLabel(.critical, problem)
             } else if !draft.isOnThisMac {
                 Text("Questions go to \(draft.serviceName) under its terms. The key is kept in Keychain.")
                 if draft.usesFreeTier { Text(AIText.freeTierNote) }
@@ -157,10 +157,16 @@ struct APISettings: View {
         }
 
         if let result {
-            Text(result.text)
-                .font(.callout)
-                .foregroundStyle(result.isProblem ? Palette.warning : Palette.secondaryText)
-                .fixedSize(horizontal: false, vertical: true)
+            Group {
+                if result.isProblem {
+                    StatusLabel(.warning, result.text)
+                } else {
+                    Text(result.text)
+                        .foregroundStyle(Palette.secondaryText)
+                }
+            }
+            .font(.callout)
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 

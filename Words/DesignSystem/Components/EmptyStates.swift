@@ -53,14 +53,18 @@ struct LibraryFailureState: View {
 
     var body: some View {
         ContentUnavailableView {
-            Label("Library Unavailable", systemImage: "exclamationmark.triangle")
-                .foregroundStyle(Palette.critical)
+            Label {
+                Text("Library Unavailable")
+            } icon: {
+                Image(systemName: "exclamationmark.triangle")
+                    .foregroundStyle(Palette.critical)
+            }
         } description: {
             VStack(spacing: 8) {
                 Text(message)
                 Text(LibraryLocation.libraryURL.path(percentEncoded: false))
                     .font(.caption.monospaced())
-                    .foregroundStyle(Palette.tertiaryText)
+                    .foregroundStyle(Palette.secondaryText)
                     .textSelection(.enabled)
             }
         } actions: {
