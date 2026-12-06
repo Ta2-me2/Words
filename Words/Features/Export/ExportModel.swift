@@ -19,8 +19,26 @@ final class ExportModel {
         case failed(String)
     }
 
+    /// The two things Export is for, each with the default that suits it
+    /// (Д-006, DECISIONS п. 215): handing decks to somebody — chosen ones,
+    /// without the schedule — and keeping one's own library — all of it, with
+    /// the schedule. One choice at the top instead of a switch further down
+    /// that a move to another Mac could miss.
+    enum Path: String, CaseIterable, Identifiable {
+        case share
+        case backUp
+
+        var id: Self { self }
+
+        /// Remembered between visits: whoever backs up keeps backing up.
+        static let storageKey = "export.path"
+    }
+
     var selection = ExportSelection()
     private(set) var state: State = .choosing
+
+    /// The file the last write went to, for "Show in Finder".
+    private(set) var writtenURL: URL?
 
     @ObservationIgnored private var sizes: [String: Int64] = [:]
 
@@ -43,12 +61,30 @@ final class ExportModel {
     /// The plan for what is ticked, kept until the tick or the library
     /// changes (A-041): the screen asks for it every time it is drawn.
     func plan(for library: Library, revision: Int, mediaURL: (String) -> URL) -> ExportPlan {
+        plan(of: selection, for: library, revision: revision, mediaURL: mediaURL)
+    }
+
+    /// The plan for a path: what is ticked, or the whole library.
+    func plan(_ path: Path, for library: Library, revision: Int, mediaURL: (String) -> URL) -> ExportPlan {
+        switch path {
+        case .share:
+            plan(for: library, revision: revision, mediaURL: mediaURL)
+        case .backUp:
+            plan(of: .everything(in: library), for: library, revision: revision, mediaURL: mediaURL)
+        }
+    }
+
+    private func plan(of selection: ExportSelection, for library: Library, revision: Int, mediaURL: (String) -> URL) -> ExportPlan {
         planMemo.value(for: PlanKey(revision: revision, selection: selection)) {
-            plan(for: library, mediaURL: mediaURL)
+            plan(of: selection, for: library, mediaURL: mediaURL)
         }
     }
 
     func plan(for library: Library, mediaURL: (String) -> URL) -> ExportPlan {
+        plan(of: selection, for: library, mediaURL: mediaURL)
+    }
+
+    private func plan(of selection: ExportSelection, for library: Library, mediaURL: (String) -> URL) -> ExportPlan {
         ExportPlan.make(from: library, selection: selection) { file in
             size(of: file, at: mediaURL(file))
         }
@@ -150,11 +186,19 @@ final class ExportModel {
         return profile.name
     }
 
+    /// A backup is named for the day it was made: the next one should sit
+    /// beside it, not offer to replace it.
+    static func backupName(on day: Date) -> String {
+        let date = day.formatted(Date.ISO8601FormatStyle(timeZone: .current).year().month().day().dateSeparator(.dash))
+        return String(localized: "Words Backup \(date)")
+    }
+
     @MainActor
     func write(_ plan: ExportPlan, to url: URL, using store: LibraryStore, appVersion: String) async {
-        await perform(words: plan.wordCount, name: url.lastPathComponent) {
+        let started = await perform(words: plan.wordCount, name: url.lastPathComponent) {
             try await store.writePackage(plan, to: url, appVersion: appVersion)
         }
+        if started { writtenURL = url }
     }
 
     /// Runs one write and records how it went. A second one asked for while

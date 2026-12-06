@@ -411,7 +411,13 @@ of those is an example; the transcription by the brackets it is written in —
 `[ˈvasɐ]`, `/ˈvasɐ/` — which no example sentence is, so it needs no column of
 its own and no empty one when it is missing. An empty column kept for a field
 the language does not have (a gender, in a language with none) is dropped, so
-that a note written last is read as the note. It forgives what a person's file
+that a note written last is read as the note. So is the transcription column
+the hint itself shows, left empty (`Bahnsteig;platform;m;;Der Zug…;The
+train…`): a translation of an example nobody wrote means nothing, so an empty
+field with text after it is that column, not an empty example — read the other
+way, the sentence would become the translation and the translation the note.
+The preview shows the example, its translation and the note under the word, so
+a field that still lands in the wrong place is seen before the import. It forgives what a person's file
 actually contains — blank lines, Markdown headings and bullets, tabs, a dash
 where a semicolon should be — and reports
 what it could not read instead of guessing. Nothing is added until the plan has
@@ -503,6 +509,15 @@ are compared the same way.
   written is dropped from the word that wanted it. A file missing from the
   library at export time is reported and left out rather than failing the
   export — a lost photograph is not a reason to lose a thousand words.
+- **Two paths.** Export opens on a choice at the top: Share Decks or Back Up
+  Library (`ExportModel.Path`, remembered). Sharing is the tree of ticks with
+  the schedule left behind unless asked for. A backup asks nothing —
+  `ExportSelection.everything(in:)` is every deck, every word in no deck, every
+  kind of file and the progress — because a copy for oneself or for another Mac
+  that quietly lost the schedule would lose the one thing that cannot be typed
+  in again. Both write the same `.wordspack`; the button is in the window's
+  toolbar, not in a bar along the bottom edge, and what was written is said at
+  the top of the page with a way to show the file in the Finder.
 - **Where it is.** Export is its own section, showing every language at once
   rather than the one being studied: the deck somebody wants to hand over is
   often not the one they are in. Opening a package is a fourth side of Add

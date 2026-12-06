@@ -4,7 +4,7 @@
 
 ## Статус
 
-Текущий этап: **25i2. Импорт и экспорт без потерь**; ждёт ручной проверки **25d3. Все места Wordy на каждой модели**.
+Текущий этап: **25i3. Home и первые шаги**; ждёт ручной проверки **25d3. Все места Wordy на каждой модели**.
 
 - [x] Этап 0. Правки импорта для Words EX
 - [x] Блок «Мост» — закрыт 05.11.2026 вместе с М5 Words EX
@@ -98,7 +98,7 @@
     - [x] 25h5. Сведение и согласование (06.12.2026)
   - [ ] 25i. Правки дизайн-ревью — делится на 25i1…25i9 (DECISIONS п. 206; находки — `docs/DESIGN-REVIEW.md`)
     - [x] 25i1. Контраст текста и графики
-    - [ ] 25i2. Импорт и экспорт без потерь
+    - [x] 25i2. Импорт и экспорт без потерь
     - [ ] 25i3. Home и первые шаги
     - [ ] 25i4. Значки-кнопки, движение, клавиши, меню
     - [ ] 25i5. Итог занятия
@@ -1570,6 +1570,15 @@
 **Готово, когда:** набросок принят; ошибка Д-005 видна в предпросмотре до импорта; перенос с настройками по умолчанию не теряет прогресс молча; подпись под Files верна при любых переключателях; Export… не у нижнего края.
 
 **Проверка:** авто + вручную (экспорт по умолчанию → импорт в пустую `WORDS_DATA_FOLDER`: расписание и история на месте).
+
+**Сделано (06.12.2026, авто).** Набросок `build/design-review/25i2-sketch.html` принят с рекомендациями Б1 и А1; решение — DECISIONS п. 215, новая функция F51. Файлы: `Model/WordImport.swift` (пустая колонка транскрипции не сдвигает пример), `Features/Words/ImportWordsView.swift` (под примером перевод и заметка), `Exchange/ExportPlan.swift` (`ExportSelection.everything(in:)`), `Features/Export/ExportModel.swift` (`Path`, план по пути, `backupName`, `writtenURL`), `Features/Export/ExportView.swift` (переключатель Share Decks / Back Up Library и кнопка в панели инструментов, «My progress» под деревом, подпись Files, итог записи вверху с «Show in Finder», вид Back Up), `Localizable.xcstrings`; проверки — `Tests/ImportChecks.swift` (строки со сдвигом и без), `Tests/ExchangeChecks.swift` (резервная копия: всё; записана и прочитана в пустую библиотеку с расписанием и ответами; два пути модели; имя). SPEC F5, F7, F51; ARCHITECTURE.md — Export и `WordImport`; DESIGN-REVIEW.md — отметки у Д-005, Д-006, Д-015, Д-030. Снимки после — `build/design-review/shots-25i2/` (Export: Share Decks, низ, Back Up — в обеих темах, итог записи — в светлой; A List — в обеих), до — `build/design-review/shots/` (25h2, светлая). Back Up из приложения на копии `typical-media` записал пакет: 55 слов, 241 ответ, расписание у 37 карточек. `Tests/run.sh` — all checks passed; `xcodebuild` — `BUILD SUCCEEDED`; `strings-check` — ok, 1509 ключей. `npm run wordspack:probe` в Words EX пишет «повторный импорт что-то меняет; профиль en→ru не найден» — так же и без правок этого этапа (проверено с прежними `WordImport.swift` и `ExportPlan.swift`), не от 25i2.
+
+**Закрыт 06.12.2026** по решению пользователя; ручная проверка ниже им не подтверждена — пройти при случае.
+
+**Ручная проверка:**
+1. Export → Back Up Library → Back Up… → сохранить. Запустить Words на пустой папке: `open -n --env WORDS_DATA_FOLDER=/tmp/words-restore build/Build/Products/Debug/Words.app`, пройти или закрыть интро, Add Words → From Words → открыть файл. На Home и в Statistics те же повторы на сегодня и та же история, что в основной библиотеке.
+2. Export → Share Decks: «My progress» видно без прокрутки под деревом; подпись под Files верна при любых переключателях; Return нажимает Export….
+3. Add Words → A List: вставить `Bahnsteig;platform;m;;Der Zug steht am Bahnsteig.;The train is at the platform.` — в таблице пример и под ним перевод.
 
 #### 25i3. Home и первые шаги
 **Входит:** Д-002 (кнопки «Getting Started» обрезаны), Д-001 («Start Review» серая), Д-017 (Statistics без истории — тупик), П-002 А (This Week и Activity — с первого ответа, п. 212).

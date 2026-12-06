@@ -4,64 +4,219 @@ import UniformTypeIdentifiers
 
 /// Export — handing decks to somebody else, or keeping a copy of one's own.
 ///
-/// The whole library is on screen at once, every language and every deck, each
-/// with a tick. Not the language being studied: a backup that only ever covered
-/// one language would be a backup nobody could rely on, and the one thing a
-/// learner wants to hand over is often the deck they are not currently in.
+/// Two paths, chosen at the top (Д-006, DECISIONS п. 215). Share Decks shows
+/// the whole library at once, every language and every deck, each with a
+/// tick — not only the language being studied, because the one thing a
+/// learner wants to hand over is often the deck they are not currently in —
+/// and leaves the schedule behind unless asked. Back Up Library asks nothing:
+/// all of it, with the schedule and every answer, which is what a move to
+/// another Mac needs.
+///
+/// The path is read by the views below, never by this body: the toolbar is
+/// made from it, and a body that changed with the path would hand AppKit a
+/// new toolbar on every click of the control in it (see `AddWordsView`).
 struct ExportView: View {
-    @Environment(LibraryStore.self) private var store
     @State private var model = ExportModel()
 
     var body: some View {
-        let plan = model.plan(for: store.library, revision: store.revision, mediaURL: { store.mediaURL(for: $0) })
-
-        VStack(spacing: 0) {
-            Form {
-                Section {
-                    ForEach(store.library.profiles) { profile in
-                        language(profile)
-                    }
-                } header: {
-                    Text("What to take")
-                } footer: {
-                    Text("Ticking a deck ticks its subdecks.")
+        ExportContent(model: model)
+            .toolbar {
+                ToolbarItem(id: "export.path", placement: .principal) {
+                    ExportPathPicker()
                 }
-
-                Section {
-                    kind("Photographs", symbol: "photo", isOn: $model.selection.includesPhotos, count: counts(plan).photos)
-                    kind("Recordings", symbol: "waveform", isOn: $model.selection.includesRecordings, count: counts(plan).sounds)
-                    kind("Drawings", symbol: "scribble", isOn: $model.selection.includesDrawings, count: counts(plan).drawings)
-                } header: {
-                    Text("Files")
-                } footer: {
-                    Text("Words are exported without these files.")
+                ToolbarItem(id: "export.save", placement: .primaryAction) {
+                    ExportButton(model: model)
                 }
-
-                Section {
-                    Toggle(isOn: $model.selection.includesProgress) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("My progress")
-                            Text("Schedule and answer history. Leave off to share a deck to start from scratch.")
-                                .font(.caption)
-                                .foregroundStyle(Palette.secondaryText)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                }
-
-                StatisticsExportSection()
             }
-            .formStyle(.grouped)
+    }
+}
 
-            Divider()
-            footer(plan)
+// MARK: - The toolbar
+
+private struct ExportPathPicker: View {
+    @AppStorage(ExportModel.Path.storageKey) private var path = ExportModel.Path.share
+
+    var body: some View {
+        Picker("Export", selection: $path) {
+            Text("Share Decks").tag(ExportModel.Path.share)
+            Text("Back Up Library").tag(ExportModel.Path.backUp)
         }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .frame(width: 280)
+    }
+}
+
+/// The screen's one action, at the top of the window rather than in a bar
+/// along its bottom edge (Д-030).
+private struct ExportButton: View {
+    let model: ExportModel
+
+    @Environment(LibraryStore.self) private var store
+    @Environment(AppClock.self) private var clock
+    @AppStorage(ExportModel.Path.storageKey) private var path = ExportModel.Path.share
+
+    var body: some View {
+        let plan = model.plan(path, for: store.library, revision: store.revision, mediaURL: { store.mediaURL(for: $0) })
+
+        HStack(spacing: 8) {
+            if model.state == .writing {
+                ProgressView().controlSize(.small)
+            }
+            Button(action: { save(plan) }) {
+                Text(path == .backUp ? "Back Up…" : "Export…")
+            }
+            .buttonStyle(.borderedProminent)
+            .keyboardShortcut(.defaultAction)
+            .disabled(plan.isEmpty || model.state == .writing)
+            .help(path == .backUp
+                  ? "Save the whole library, with your progress, to a file"
+                  : "Save the ticked decks to a file")
+        }
+    }
+
+    private func save(_ plan: ExportPlan) {
+        guard !plan.isEmpty else { return }
+
+        let name = path == .backUp
+            ? ExportModel.backupName(on: clock.now)
+            : model.suggestedName(for: plan, in: store.library)
+
+        let panel = NSSavePanel()
+        panel.title = path == .backUp ? String(localized: "Back Up Library") : String(localized: "Export")
+        panel.nameFieldStringValue = "\(name).\(WordsPackage.fileExtension)"
+        panel.canCreateDirectories = true
+        if let type = UTType(filenameExtension: WordsPackage.fileExtension) {
+            panel.allowedContentTypes = [type]
+        }
+        panel.isExtensionHidden = false
+
+        // As a sheet on the window rather than a modal of its own:
+        // `runModal` stops the main thread, which stops the window answering
+        // anything at all while the panel is up.
+        let write: (NSApplication.ModalResponse) -> Void = { [model, store] response in
+            guard response == .OK, let url = panel.url else { return }
+            Task { await model.write(plan, to: url, using: store, appVersion: AppVersion.described) }
+        }
+        if let window = NSApp.keyWindow {
+            panel.beginSheetModal(for: window, completionHandler: write)
+        } else {
+            panel.begin(completionHandler: write)
+        }
+    }
+}
+
+// MARK: - The page
+
+private struct ExportContent: View {
+    @Bindable var model: ExportModel
+
+    @Environment(LibraryStore.self) private var store
+    @AppStorage(ExportModel.Path.storageKey) private var path = ExportModel.Path.share
+
+    var body: some View {
+        let plan = model.plan(path, for: store.library, revision: store.revision, mediaURL: { store.mediaURL(for: $0) })
+
+        Form {
+            outcome
+
+            switch path {
+            case .share:
+                tree
+                progress
+                files(plan)
+            case .backUp:
+                backUp(plan)
+            }
+
+            StatisticsExportSection()
+        }
+        .formStyle(.grouped)
         .navigationTitle(AppSection.export.title)
         .navigationSubtitle(subtitle(plan))
         .onChange(of: model.selection) { model.reset() }
+        .onChange(of: path) { model.reset() }
     }
 
-    // MARK: - One language and its decks
+    // MARK: How the last write went
+
+    /// At the top, where the eye is after clicking the button above it.
+    @ViewBuilder
+    private var outcome: some View {
+        switch model.state {
+        case .choosing, .writing:
+            EmptyView()
+
+        case .written(let name, let words, let missing):
+            Section {
+                HStack(spacing: 12) {
+                    if missing == 0 {
+                        StatusLabel(.complete, text: Text("Wrote \(words) words to \(name)"))
+                    } else {
+                        StatusLabel(.warning, text: Text("Wrote \(name). \(missing) files were missing from the library and left out."))
+                    }
+                    Spacer(minLength: 8)
+                    if let url = model.writtenURL {
+                        Button("Show in Finder") {
+                            NSWorkspace.shared.activateFileViewerSelecting([url])
+                        }
+                        .buttonStyle(.link)
+                    }
+                }
+                .lineLimit(2)
+            }
+
+        case .failed(let message):
+            Section {
+                StatusLabel(.warning, message, systemImage: "exclamationmark.triangle")
+                    .lineLimit(3)
+            }
+        }
+    }
+
+    // MARK: Share Decks
+
+    private var tree: some View {
+        Section {
+            ForEach(store.library.profiles) { profile in
+                language(profile)
+            }
+        } header: {
+            Text("What to take")
+        } footer: {
+            Text("Ticking a deck ticks its subdecks.")
+        }
+    }
+
+    /// Right under the tree, on the first screen: the one switch that decides
+    /// whether the words arrive learned or new.
+    private var progress: some View {
+        Section {
+            Toggle(isOn: $model.selection.includesProgress) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("My progress")
+                    Text("Schedule and answer history. Leave off to share a deck to start from scratch.")
+                        .font(.caption)
+                        .foregroundStyle(Palette.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
+    private func files(_ plan: ExportPlan) -> some View {
+        let counts = counts(plan)
+        return Section {
+            kind("Photographs", symbol: "photo", isOn: $model.selection.includesPhotos, count: counts.photos)
+            kind("Recordings", symbol: "waveform", isOn: $model.selection.includesRecordings, count: counts.sounds)
+            kind("Drawings", symbol: "scribble", isOn: $model.selection.includesDrawings, count: counts.drawings)
+        } header: {
+            Text("Files")
+        } footer: {
+            // True whichever way the switches are set (Д-015).
+            Text("Turn a kind off to leave its files out.")
+        }
+    }
 
     @ViewBuilder
     private func language(_ profile: LanguageProfile) -> some View {
@@ -133,7 +288,38 @@ struct ExportView: View {
         }
     }
 
-    // MARK: - What it comes to
+    // MARK: Back Up Library
+
+    private func backUp(_ plan: ExportPlan) -> some View {
+        Section {
+            HStack(alignment: .firstTextBaseline, spacing: 32) {
+                figure(plan.profiles.count, "Languages")
+                figure(plan.wordCount, "Words")
+                figure(plan.mediaFiles.count, "Files")
+                figure(plan.reviews.count, "Answers")
+                Spacer(minLength: 0)
+            }
+            .padding(.vertical, 4)
+        } header: {
+            Text("Everything in the library")
+        } footer: {
+            Text("Every language and deck, with photographs, recordings and drawings, the schedule and every answer. Open the file in Words on another Mac to carry on where you left off.")
+        }
+    }
+
+    private func figure(_ value: Int, _ label: LocalizedStringResource) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(value, format: .number)
+                .font(.title2.weight(.semibold))
+                .monospacedDigit()
+            Text(label)
+                .font(.caption)
+                .foregroundStyle(Palette.secondaryText)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: What it comes to
 
     private func counts(_ plan: ExportPlan) -> (photos: Int, sounds: Int, drawings: Int) {
         var photos = 0, sounds = 0, drawings = 0
@@ -146,90 +332,18 @@ struct ExportView: View {
         return (photos, sounds, drawings)
     }
 
+    /// Words, files and size beside the title: the button they describe is
+    /// in the same toolbar.
     private func subtitle(_ plan: ExportPlan) -> String {
         guard !plan.isEmpty else { return String(localized: "Nothing chosen") }
         var parts = [String(localized: "\(plan.wordCount) words")]
         if !plan.mediaFiles.isEmpty {
             parts.append(String(localized: "\(plan.mediaFiles.count) files"))
         }
+        if plan.mediaBytes > 0 {
+            parts.append(String(localized: "about \(plan.mediaBytes.formatted(.byteCount(style: .file)))"))
+        }
         return parts.joined(separator: " · ")
-    }
-
-    @ViewBuilder
-    private func footer(_ plan: ExportPlan) -> some View {
-        HStack(spacing: 12) {
-            switch model.state {
-            case .writing:
-                ProgressView().controlSize(.small)
-                Text("Writing…")
-                    .foregroundStyle(Palette.secondaryText)
-
-            case .written(let name, let words, let missing):
-                Label {
-                    missing == 0
-                        ? Text("Wrote \(words) words to \(name)")
-                        : Text("Wrote \(name). \(missing) files were missing from the library and left out.")
-                } icon: {
-                    Image(systemName: missing == 0 ? "checkmark.circle" : "exclamationmark.triangle")
-                }
-                .foregroundStyle(Palette.secondaryText)
-                .lineLimit(2)
-
-            case .failed(let message):
-                StatusLabel(.warning, message, systemImage: "exclamationmark.triangle")
-                    .lineLimit(2)
-
-            case .choosing:
-                (plan.isEmpty
-                    ? Text("Tick a language or a deck to export.")
-                    : Text(verbatim: ([String(localized: "\(plan.wordCount) words")] + size(plan)).joined(separator: " · ")))
-                    .foregroundStyle(Palette.secondaryText)
-            }
-
-            Spacer(minLength: 8)
-
-            Button("Export…", action: save)
-                .keyboardShortcut(.defaultAction)
-                .disabled(plan.isEmpty || model.state == .writing)
-        }
-        .padding(.horizontal, Metrics.gutter)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity)
-        .background(.bar)
-    }
-
-    private func size(_ plan: ExportPlan) -> [String] {
-        guard plan.mediaBytes > 0 else { return [] }
-        return [String(localized: "about \(plan.mediaBytes.formatted(.byteCount(style: .file)))")]
-    }
-
-    // MARK: - Writing it
-
-    private func save() {
-        let plan = model.plan(for: store.library, revision: store.revision, mediaURL: { store.mediaURL(for: $0) })
-        guard !plan.isEmpty else { return }
-
-        let panel = NSSavePanel()
-        panel.title = String(localized: "Export")
-        panel.nameFieldStringValue = "\(model.suggestedName(for: plan, in: store.library)).\(WordsPackage.fileExtension)"
-        panel.canCreateDirectories = true
-        if let type = UTType(filenameExtension: WordsPackage.fileExtension) {
-            panel.allowedContentTypes = [type]
-        }
-        panel.isExtensionHidden = false
-
-        // As a sheet on the window rather than a modal of its own:
-        // `runModal` stops the main thread, which stops the window answering
-        // anything at all while the panel is up.
-        let write: (NSApplication.ModalResponse) -> Void = { response in
-            guard response == .OK, let url = panel.url else { return }
-            Task { await model.write(plan, to: url, using: store, appVersion: AppVersion.described) }
-        }
-        if let window = NSApp.keyWindow {
-            panel.beginSheetModal(for: window, completionHandler: write)
-        } else {
-            panel.begin(completionHandler: write)
-        }
     }
 }
 

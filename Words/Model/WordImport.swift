@@ -133,6 +133,15 @@ nonisolated enum WordImport {
                 rest.removeFirst()
             }
 
+            // A translation of an example nobody wrote is not something a
+            // list means. An empty field with text after it is the
+            // transcription column the hint shows, left empty — `m;;Der Zug…`
+            // — and reading it as the example would push the sentence into
+            // the translation and the translation into the note.
+            if rest.count > 1, rest[0].isEmpty, !rest[1].isEmpty {
+                rest.removeFirst()
+            }
+
             word.example = rest.first ?? ""
             word.exampleTranslation = rest.dropFirst().first ?? ""
             word.note = rest.dropFirst(2).first ?? ""

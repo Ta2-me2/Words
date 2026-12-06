@@ -33,6 +33,20 @@ nonisolated struct ExportSelection: Hashable, Sendable {
 
     var isEmpty: Bool { nodes.isEmpty }
 
+    /// The whole library with everything it owns: every deck, every word in
+    /// no deck, every kind of file, and the progress. What a backup is, and
+    /// what moving to another Mac needs — a copy without the schedule would
+    /// lose the one thing that cannot be typed in again (Д-006).
+    static func everything(in library: Library) -> ExportSelection {
+        var selection = ExportSelection()
+        selection.nodes = Set(library.decks.map { .deck($0.id) })
+        for entry in library.entries where entry.deckID == nil {
+            selection.nodes.insert(.unfiled(entry.profileID))
+        }
+        selection.includesProgress = true
+        return selection
+    }
+
     func contains(_ node: ExportNode) -> Bool { nodes.contains(node) }
 
     mutating func set(_ node: ExportNode, to wanted: Bool) {

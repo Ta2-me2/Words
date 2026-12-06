@@ -211,11 +211,32 @@ struct ImportWordsView: View {
         .frame(height: 210)
     }
 
-    /// What the Example column shows: the example the list carried, the one
-    /// the companion wrote — which can be corrected here, where it is read —
-    /// or the button that asks for one.
-    @ViewBuilder
+    /// What the Example column shows: the example the list carried with its
+    /// translation, the one the companion wrote — which can be corrected here,
+    /// where it is read — or the button that asks for one; and the note under
+    /// either. Everything a line puts into a word is on screen before the
+    /// import, so a field that landed in the wrong column is seen here and not
+    /// in the middle of a review (Д-005).
     private func example(for word: ImportedWord) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            sentence(for: word)
+
+            if !word.note.isEmpty {
+                Label {
+                    Text(word.note)
+                } icon: {
+                    Image(systemName: "note.text")
+                }
+                .labelStyle(.titleAndIcon)
+                .font(.caption)
+                .foregroundStyle(Palette.secondaryText)
+                .help("Note")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func sentence(for word: ImportedWord) -> some View {
         let key = WordImport.key(word.term)
 
         if written[key] != nil {
@@ -228,8 +249,16 @@ struct ImportWordsView: View {
                     .foregroundStyle(Palette.secondaryText)
             }
         } else if !word.example.isEmpty {
-            Text(word.example)
-                .foregroundStyle(Palette.secondaryText)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(word.example)
+                    .foregroundStyle(Palette.secondaryText)
+                    .reads(profile.learningCode)
+                if !word.exampleTranslation.isEmpty {
+                    Text(word.exampleTranslation)
+                        .font(.caption)
+                        .foregroundStyle(Palette.secondaryText)
+                }
+            }
         } else if word.isImportable {
             HStack(spacing: 6) {
                 SentenceButton(

@@ -243,6 +243,31 @@ func checkImport() {
           spoken.words.first?.note == "no articles")
     check("and leaves the example empty", spoken.words.first?.example.isEmpty == true)
 
+    // Д-005: the hint shows a transcription column, so a list without
+    // transcriptions keeps it as ";;".
+    spoken = WordImport.plan(text: "Bahnsteig;platform;m;;Der Zug steht am Bahnsteig.;The train is at the platform.", language: "de")
+    check("an empty transcription column after the gender is not an empty example",
+          spoken.words.first?.example == "Der Zug steht am Bahnsteig.")
+    check("so the translation stays the translation",
+          spoken.words.first?.exampleTranslation == "The train is at the platform.")
+    check("and nothing slides into the note", spoken.words.first?.note.isEmpty == true)
+    check("and the gender is still read", spoken.words.first?.gender == .masculine)
+
+    spoken = WordImport.plan(text: "go;to go;;I go home.;Я иду домой.", language: "en")
+    check("in a language with no genders the empty column is the transcription too",
+          spoken.words.first?.example == "I go home." && spoken.words.first?.exampleTranslation == "Я иду домой.")
+
+    spoken = WordImport.plan(text: "Ankunft;arrival;f;;Die Ankunft ist um acht.;The arrival is at eight.;not Abfahrt", language: "de")
+    check("an empty transcription column with a note after it keeps all three in place",
+          spoken.words.first?.example == "Die Ankunft ist um acht."
+              && spoken.words.first?.exampleTranslation == "The arrival is at eight."
+              && spoken.words.first?.note == "not Abfahrt")
+
+    spoken = WordImport.plan(text: "gehen;идти;;Ich gehe.;;irregular", language: "de")
+    check("an empty translation before a note is still an empty translation",
+          spoken.words.first?.example == "Ich gehe." && spoken.words.first?.exampleTranslation.isEmpty == true
+              && spoken.words.first?.note == "irregular")
+
     spoken = WordImport.plan(text: "Haus;house;[]", language: "de")
     check("empty brackets are not a transcription", spoken.words.first?.transcription.isEmpty == true)
 

@@ -2223,6 +2223,12 @@
     "Back to the games" : {
 
     },
+    "Back Up Library" : {
+
+    },
+    "Back Up…" : {
+
+    },
     "Balanced." : {
 
     },
@@ -2842,6 +2848,9 @@
     "Every chat with Wordy: beside a card, in Chats, in Dictation and from Words EX." : {
 
     },
+    "Every language and deck, with photographs, recordings and drawings, the schedule and every answer. Open the file in Words on another Mac to carry on where you left off." : {
+
+    },
     "Every language is being left out — nothing would be added." : {
 
     },
@@ -2879,6 +2888,9 @@
 
     },
     "Every word. Nicely heard." : {
+
+    },
+    "Everything in the library" : {
 
     },
     "Everything in this language is up to date." : {
@@ -3780,6 +3792,9 @@
 
     },
     "Language of the reply" : {
+
+    },
+    "Languages" : {
 
     },
     "Languages no longer in your library" : {
@@ -4984,6 +4999,12 @@
     "Save PDF…" : {
 
     },
+    "Save the ticked decks to a file" : {
+
+    },
+    "Save the whole library, with your progress, to a file" : {
+
+    },
     "Saved %@" : {
 
     },
@@ -5036,6 +5057,9 @@
 
     },
     "Share API keys with Words EX" : {
+
+    },
+    "Share Decks" : {
 
     },
     "Share of words you should still remember at review." : {
@@ -5827,9 +5851,6 @@
     "Thoughts" : {
 
     },
-    "Tick a language or a deck to export." : {
-
-    },
     "Ticking a deck ticks its subdecks." : {
 
     },
@@ -5897,6 +5918,9 @@
 
     },
     "Try Again" : {
+
+    },
+    "Turn a kind off to leave its files out." : {
 
     },
     "Turn it on in System Settings to ask about your cards." : {
@@ -6127,7 +6151,7 @@
     "Words" : {
 
     },
-    "Words are exported without these files." : {
+    "Words Backup %@" : {
 
     },
     "Words cannot hear the microphone" : {

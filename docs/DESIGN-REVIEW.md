@@ -640,6 +640,8 @@ Example — перевода и заметки нет, ошибку не вид�
 `Words/Model/WordImport.swift:116-139`.
 Подтверждено: снимок + код
 
+**Исправлено, этап 25i2, 06.12.2026.** Правило разбора: пустое поле перед текстом — пустая колонка транскрипции, а не пустой пример (`WordImport.plan`; строка Bahnsteig читается верно, проверки в `Tests/ImportChecks.swift`). Предпросмотр — А1: под примером перевод, ниже заметка со значком `note.text`. Снимки после — `build/design-review/shots-25i2/` (обе темы). DECISIONS п. 215.
+
 ### Д-006 · Э-15 Export → перенос библиотеки без прогресса · серьёзность 3 · усилие M · этап 25i2
 Снимок: Э-15_export-german-chosen_typical-media_light.png, Э-15_export-german-chosen-bottom_typical-media_light.png
 Видно: «My progress» выключен по умолчанию (`includesProgress` = false) и стоит ниже первого экрана
@@ -652,6 +654,8 @@ Mac и резервной копии. Кто переносит библиоте
 прогрессом); или «My progress» — первым блоком и включён, когда выбраны все языки; минимум —
 подпись у Export… «without your progress». `Words/Features/Export/ExportView.swift:40-50`.
 Подтверждено: снимок + код (решения про умолчание в DECISIONS не нашлось)
+
+**Исправлено, этап 25i2, 06.12.2026.** Б1: вверху Export — Share Decks / Back Up Library. Back Up Library — вся библиотека с файлами, расписанием и ответами без выбора; проверено пакетом из приложения на `typical-media` (55 слов, 241 ответ, расписание у 37 карточек) и проверкой «записан и прочитан в пустую библиотеку» в `Tests/ExchangeChecks.swift`. «My progress» в Share Decks — сразу под деревом. Снимки после — `build/design-review/shots-25i2/` (обе темы). DECISIONS п. 215.
 
 ### Д-007 · Э-01 Интро → первый вопрос без кнопки «дальше» · серьёзность 2 · усилие S · этап 25i6
 Снимок: Э-01_intro-question_empty_dark.png, Э-01_intro-question-typed_empty_light.png
@@ -747,6 +751,8 @@ folder» + где папка + Show in Finder; системный текст —
 Правка: «Turned off, words go without these files.» или подпись меняется вместе с переключателями.
 `Words/Features/Export/ExportView.swift:37`.
 Подтверждено: снимок + код
+
+**Исправлено, этап 25i2, 06.12.2026.** «Turn a kind off to leave its files out.» — верна при любых переключателях. DECISIONS п. 215.
 
 ### Д-016 · Э-09 Library → значки панели без подписей · серьёзность 2 · усилие S · этап 25i6
 Снимок: Э-09_library-all-words_typical_light.png, Э-09_library-empty_empty_dark.png
@@ -952,6 +958,8 @@ Check, Next и Done — в такой же полосе (`DictationPlayView.swif
 Правка: Export… — в панель инструментов окна как главное действие, итог «47 words · 62 kB» —
 рядом. В Диктанте — кнопки под полями фразы. Решать вместе с Д-006.
 Подтверждено: код + снимок
+
+**Export исправлен, этап 25i2, 06.12.2026.** Кнопка Export…/Back Up… — в панели инструментов окна, итог — в подзаголовке, полосы внизу нет; итог записи — строкой вверху с «Show in Finder». Диктант — в 25i8. DECISIONS п. 215.
 
 ### Д-031 · Э-21 Меню → не все команды в меню · серьёзность 1 · усилие S · этап 25i4
 Снимок: — (меню текстом, INDEX.md «Меню»)

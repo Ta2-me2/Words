@@ -158,6 +158,37 @@ func checkExchange() {
     check("the package knows what it holds", reopened.mediaFiles == ["Media/haus.jpg", "Media/brot.m4a"])
     check("a file nobody packed is not claimed", reopened.media("Media/nothing.jpg") == nil)
 
+    section("Back Up Library carries everything (Д-006)")
+
+    let everything = ExportSelection.everything(in: library)
+    check("a backup keeps every kind of file and the progress",
+          everything.includesPhotos && everything.includesRecordings && everything.includesDrawings
+              && everything.includesProgress)
+    let backup = ExportPlan.make(from: library, selection: everything)
+    check("it takes every word", backup.entries.count == library.entries.count)
+    check("every deck", backup.decks.count == library.decks.count)
+    check("in every language", Set(backup.profiles.map(\.id)) == Set(library.entries.map(\.profileID)))
+    check("with every answer", backup.reviews.count == library.reviews.count)
+
+    let backupURL = folder.appending(path: "Words Backup.wordspack")
+    _ = try! WordsPackage.write(
+        backup, to: backupURL, appVersion: "Words checks",
+        mediaURL: { folder.appending(path: ($0 as NSString).lastPathComponent) }
+    )
+    let restored = try! WordsPackage(reading: backupURL)
+    let restoring = PackageImport.plan(
+        restored.manifest, into: Library(),
+        destinations: Dictionary(uniqueKeysWithValues: restored.manifest.profiles.map { ($0.id, PackageImport.Destination.newLanguage) }),
+        mediaInPackage: restored.mediaFiles
+    )
+    check("opened in an empty library, every word arrives", restoring.entries.count == library.entries.count)
+    check("with its schedule",
+          restoring.entries.first { $0.term == "Haus" }?.cards.first?.scheduling.intervalDays == 12
+              && restoring.entries.first { $0.term == "Haus" }?.cards.first?.scheduling.stage == .review)
+    check("and every answer behind it", restoring.reviews.count == library.reviews.count)
+    check("each answer pointing at a word that came",
+          restoring.reviews.allSatisfy { review in restoring.entries.contains { $0.id == review.entryID } })
+
     // A photograph the library has lost: the export must not fail over it.
     let gapURL = folder.appending(path: "gap.wordspack")
     let gaps = try! WordsPackage.write(
@@ -910,4 +941,21 @@ func checkExportModel() {
     _ = drawn.plan(for: library, revision: 5, mediaURL: media)
     _ = drawn.overview(of: library, revision: 5)
     check("so does a change to the library", drawn.planComputations == 3 && drawn.overviewComputations == 2)
+
+    section("Export: the two paths (Д-006)")
+
+    let paths = ExportModel()
+    paths.set(.deck(travel.id), to: true, in: library)
+    let shared = paths.plan(.share, for: library, revision: 1, mediaURL: media)
+    let backedUp = paths.plan(.backUp, for: library, revision: 1, mediaURL: media)
+    check("Share Decks takes what is ticked", shared.wordCount == 1)
+    check("and leaves the schedule behind unless asked", !shared.includesProgress)
+    check("Back Up Library takes the whole library whatever is ticked",
+          backedUp.wordCount == library.entries.count)
+    check("with the progress", backedUp.includesProgress)
+    check("and leaves the ticks as they were", paths.selection.contains(.deck(travel.id)) && paths.selection.nodes.count == 1)
+    check("Share Decks is where a first visit starts", ExportModel.Path.allCases.first == .share)
+
+    let named = ExportModel.backupName(on: Date(timeIntervalSince1970: 1_796_558_400)) // 2026-12-06, noon UTC
+    check("a backup is named for its day", named.contains("2026-12-06"))
 }
