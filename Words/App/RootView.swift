@@ -67,7 +67,12 @@ struct RootView: View {
             await store.watchInbox()
         }
         .sheet(item: $router.sheet) { route in
+            // One route replacing another while the sheet is up — Practice
+            // More at the end of a sitting, Start under Wordy's answer — is a
+            // new sheet with state of its own, not the old one handed new
+            // arguments.
             sheet(for: route)
+                .id(route.id)
         }
     }
 

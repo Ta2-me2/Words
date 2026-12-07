@@ -293,11 +293,14 @@ struct StudySessionView: View {
 
                 // "Stop for Now" rather than "End Session", because that is
                 // what it does: a sitting with a plan is written down as it
-                // goes and opens again where it was left.
-                Button(session.isFinished ? "Done" : (mode.isResumable ? "Stop for Now" : "End Session")) {
-                    dismiss()
+                // goes and opens again where it was left. Once it is over, the
+                // one Done is at the bottom of its end (`SittingEndView`).
+                if !session.isFinished {
+                    Button(mode.isResumable ? "Stop for Now" : "End Session") {
+                        dismiss()
+                    }
+                    .keyboardShortcut(keys(session).contains(.stop) ? KeyboardShortcut.cancelAction : nil)
                 }
-                .keyboardShortcut(keys(session).contains(.stop) ? KeyboardShortcut.cancelAction : nil)
             }
 
             if session.progress != nil {
@@ -701,34 +704,6 @@ struct StudySessionView: View {
     // MARK: - The end
 
     private func summary(_ session: StudySession) -> some View {
-        ContentUnavailableView {
-            Label(mode.isPractice ? "Practice Finished" : "Session Complete", systemImage: "checkmark.circle")
-        } description: {
-            Text(summaryText(session))
-        } actions: {
-            Button("Done") { dismiss() }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    private func summaryText(_ session: StudySession) -> String {
-        let cards = session.finishedCount
-        guard cards > 0 else {
-            return mode == .practiceToday
-                ? String(localized: "Nothing has been reviewed today yet.")
-                : String(localized: "Nothing was due.")
-        }
-
-        guard mode == .scheduled else {
-            return String(localized: "\(cards) cards practised. Nothing was rescheduled.")
-        }
-
-        let next = DueText.sentence(
-            nextDue: store.library.nextDueDate(for: profile.id, deckID: deck?.id, after: .now),
-            now: .now
-        )
-        return String(localized: "\(cards) cards reviewed. \(next)")
+        SittingEndView(session: session, profile: profile, deck: deck, showsWordy: showsWordy) { dismiss() }
     }
 }

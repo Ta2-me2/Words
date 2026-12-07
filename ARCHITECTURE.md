@@ -276,6 +276,29 @@ by kind: reviews, new words, and words that come back before the sitting ends
 (`StudyMix`, in `Model`). The session works the mix out as it opens and after
 each answer, in one pass over the library, never per frame.
 
+**The end of a sitting is a moment, and its figures come from what was
+written down** (F52, stage 25i5). `SittingEndView` replaces the system's
+"nothing here" view: Wordy pleased, "Remembered N of M", the new words met, the
+streak with "+1 today" when this sitting opened the day, one Done at the bottom
+(Return and Esc) and a grey "Practice More" with the same menu as Home's
+Practice. The figures are `SittingSummary.make` (`Model`), read from the
+`ReviewRecord`s of the sitting's cards since it began — a sitting picked up
+again counts from the start of its day, so it is counted whole. Remembered is
+the *first* answer in the sitting, not Again, and only for cards met before:
+Again on a new word is meeting it. Wordy's face is happy whenever something was
+answered; it says something only on an occasion (`SittingCheer`: the first
+sitting, a round streak, coming back after a break, all of twenty or more
+remembered), at most once a day, never in the same words twice running. What
+it said is kept per library in the preferences (`CheerMemoryStore`), not in
+the library file. The lines are fixed and in the String Catalog: a model would
+have to load at the end of every sitting, and would find something to praise
+every time.
+
+A sheet whose route changes while it is up — Practice More, Start under Wordy's
+answer — is a new sheet (`.id(route.id)` in `RootView`), not the old view handed
+new arguments with its old state. The same route again is closed and opened
+anew (`Router.present`).
+
 **A learning step still falls inside the day it was set on.** A word answered at
 four o'clock is wanted again at ten past, and until then it is unfinished work
 rather than finished work — so the day's figures count it, and the queue offers

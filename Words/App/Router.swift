@@ -181,7 +181,23 @@ final class Router {
     /// deck's sitting; everywhere else it is the whole language.
     func startStudy(deckID: UUID? = nil, mode: StudyMode = .scheduled) {
         guard let profileID else { return }
-        sheet = .study(profileID: profileID, deckID: deckID ?? self.deckID, mode: mode)
+        present(.study(profileID: profileID, deckID: deckID ?? self.deckID, mode: mode))
+    }
+
+    /// Puts a sheet up in place of the one showing. The same sitting again —
+    /// "Today's Cards Again" from the end of today's practice — is the same
+    /// route, which SwiftUI would leave as it is: that one is closed first and
+    /// opened anew a moment later.
+    private func present(_ route: SheetRoute) {
+        guard sheet == route else {
+            sheet = route
+            return
+        }
+        sheet = nil
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(350))
+            self?.sheet = route
+        }
     }
 
     /// Opens what the Start button under Wordy's answer promises: the
@@ -218,7 +234,7 @@ final class Router {
     /// Asks how much more to take on today, once today's cards are done.
     func studyMore(deckID: UUID? = nil) {
         guard let profileID else { return }
-        sheet = .studyMore(profileID: profileID, deckID: deckID ?? self.deckID)
+        present(.studyMore(profileID: profileID, deckID: deckID ?? self.deckID))
     }
 }
 

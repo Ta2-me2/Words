@@ -142,14 +142,6 @@ func checkStringCatalog() {
           String(localized: "\(1) files chosen") == "1 file chosen")
     check("%lld files chosen, many",
           String(localized: "\(3) files chosen") == "3 files chosen")
-    check("%lld cards practised. Nothing was rescheduled., one",
-          String(localized: "\(1) cards practised. Nothing was rescheduled.") == "1 card practised. Nothing was rescheduled.")
-    check("%lld cards practised. Nothing was rescheduled., many",
-          String(localized: "\(3) cards practised. Nothing was rescheduled.") == "3 cards practised. Nothing was rescheduled.")
-    check("%lld cards reviewed. %@, one",
-          String(localized: "\(1) cards reviewed. \("Spanish")") == "1 card reviewed. Spanish")
-    check("%lld cards reviewed. %@, many",
-          String(localized: "\(3) cards reviewed. \("Spanish")") == "3 cards reviewed. Spanish")
     check("Added %lld words, one",
           String(localized: "Added \(1) words") == "Added 1 word")
     check("Added %lld words, many",

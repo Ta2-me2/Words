@@ -613,6 +613,8 @@ Done (в шапке и по центру). Нет серии (она тольк�
 `Words/Features/Study/StudySessionView.swift:703-713`.
 Подтверждено: снимок + код
 
+**Исправлено, этап 25i5, 07.12.2026.** Свой вид итога (`SittingEndView`, вариант А наброска `build/design-review/25i5-sketch.html`): Wordy радуется над «Session Complete» / «Practice Finished», «Remembered N of M» (первый ответ, только повторения), «New words» отдельно, «Streak · +1 today», строка «Next review …»; реплика Wordy — только по поводу. Одна синяя Done внизу (Return, Esc), в шапке её больше нет; рядом серая «Practice More» с меню практики. Снимки после — `build/design-review/shots-25i5/Э-03_study-end_typical_light.png`, `Э-03_practice-end_typical_light.png`, `Э-03_study-end-comeback_typical_dark.png` (с репликой); до — `Э-03_study-complete_typical_dark.png`, `Э-03_practice-complete_typical_dark.png` там же. DECISIONS п. 218.
+
 ### Д-004 · Э-03 Карточка → бледные строки и значок звука примера · сведена в Д-023 (25h4)
 Тёмная тема измерена: #5D5E5E на #282929 — 2,24:1. Те же `tertiaryText` ещё в 20 местах —
 системная находка Д-023; текст ниже оставлен как доказательство.
@@ -1015,6 +1017,8 @@ Check, Next и Done — в такой же полосе (`DictationPlayView.swif
   связывает занятие с серией. Минус: больше места и работы.
 
 **Решение пользователя 06.12.2026:** Б — Wordy радуется. Этап 25i5, DECISIONS п. 212.
+
+**Сделано, этап 25i5, 07.12.2026.** Мера реплик из наброска: лицо радуется всегда, слова — по поводу (первое занятие, круглая серия, возвращение после перерыва, все из 20+ вспомнены — раз в неделю), не больше одной в день. DECISIONS п. 218.
 
 ### П-002 · Home нового человека: пустые панели · серьёзность 0
 Видно: Э-02_home-after-intro — «Today» из прочерков, «0 days», семь пустых кружков, год пустых клеток

@@ -64,6 +64,11 @@ final class StudySession {
 
     private var shownAt = Date.now
 
+    /// When the sitting began, for its end screen (`SittingSummary`). A sitting
+    /// picked up again began earlier the same day; the start of that day is as
+    /// close as the saved copy can say.
+    private(set) var startedAt: Date
+
     private let calendar: Calendar
 
     init(
@@ -81,6 +86,7 @@ final class StudySession {
         self.directionSeed = .random(in: .min ... .max)
         self.store = store
         self.calendar = calendar
+        self.startedAt = now
 
         if let saved = mode.isResumable
             ? store.library.snapshot(profileID: profile.id, deckID: deck?.id, mode: mode, asOf: now, calendar: calendar)
@@ -93,6 +99,7 @@ final class StudySession {
             plannedCount = min(saved.plannedCount, finished.count + remaining.count)
             answerCount = saved.answerCount
             isResumed = true
+            startedAt = saved.day
 
             if isFinished { store.forgetSession(profileID: profile.id, deckID: deck?.id, mode: mode) }
         } else {
@@ -190,6 +197,19 @@ final class StudySession {
     var isFinished: Bool { !mode.isEndless && remaining.isEmpty }
 
     var finishedCount: Int { finished.count }
+
+    /// What the sitting came to, read from the answers written down: the end
+    /// screen's figures.
+    func summary(asOf date: Date = .now) -> SittingSummary {
+        SittingSummary.make(
+            library: store.library,
+            cards: finished,
+            since: startedAt,
+            isPractice: mode.isPractice,
+            asOf: date,
+            calendar: calendar
+        )
+    }
 
     /// `nil` where there is nothing to be a fraction of.
     var progress: Double? {

@@ -17,6 +17,10 @@ struct StudyMenuContent: View {
     let router: Router
     let clock: AppClock
 
+    /// "Review a Deck" — left out at the end of a sitting, where the menu is
+    /// about going on with what was just done.
+    var offersDecks = true
+
     var body: some View {
         // Always in the menu, so it is where the learner remembers it being;
         // only usable once the day's cards are done. Before that, "more" would
@@ -28,7 +32,7 @@ struct StudyMenuContent: View {
             .disabled(!canAskForMore)
         }
 
-        if deck == nil, !decks.isEmpty {
+        if offersDecks, deck == nil, !decks.isEmpty {
             Section("Review a Deck") {
                 ForEach(decks) { deck in
                     Button(label(for: deck)) { router.startStudy(deckID: deck.id) }

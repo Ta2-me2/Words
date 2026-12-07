@@ -518,60 +518,6 @@
         }
       }
     },
-    "%lld cards practised. Nothing was rescheduled." : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld card practised. Nothing was rescheduled."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld cards practised. Nothing was rescheduled."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld cards reviewed. %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%#@count@ reviewed. %2$@"
-          },
-          "substitutions" : {
-            "count" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg card"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg cards"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%lld changed" : {
 
     },
@@ -667,6 +613,12 @@
       }
     },
     "%lld Days" : {
+
+    },
+    "%lld days in a row." : {
+
+    },
+    "%lld days running." : {
 
     },
     "%lld decks" : {
@@ -1012,6 +964,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$lld of %2$lld written · %3$lld to keep"
+          }
+        }
+      }
+    },
+    "%lld of %lld. Not one slip." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld. Not one slip."
           }
         }
       }
@@ -1623,6 +1585,9 @@
     "90% suits most people." : {
 
     },
+    "365 days running." : {
+
+    },
     "A conversation with Wordy could not be saved." : {
 
     },
@@ -1705,6 +1670,12 @@
 
     },
     "A tool for an AI that can act." : {
+
+    },
+    "A whole week in a row." : {
+
+    },
+    "A whole year in a row." : {
 
     },
     "A Word" : {
@@ -2059,6 +2030,9 @@
     "All" : {
 
     },
+    "All %lld remembered." : {
+
+    },
     "All Languages" : {
 
     },
@@ -2212,6 +2186,9 @@
 
     },
     "Available to Install" : {
+
+    },
+    "Back again. Nice." : {
 
     },
     "Back to Games" : {
@@ -2851,6 +2828,9 @@
     "every language, deck and word, as JSON" : {
 
     },
+    "Every one of the %lld." : {
+
+    },
     "Every question." : {
 
     },
@@ -3084,6 +3064,9 @@
     "forgotten most often in these 30 days" : {
 
     },
+    "Fourteen days running." : {
+
+    },
     "Free %@" : {
 
     },
@@ -3166,6 +3149,9 @@
 
     },
     "Good" : {
+
+    },
+    "Good to see you back." : {
 
     },
     "Hard" : {
@@ -4395,6 +4381,9 @@
     "Nothing to Count Yet" : {
 
     },
+    "Nothing to Practice" : {
+
+    },
     "Nothing to Review" : {
 
     },
@@ -4407,7 +4396,10 @@
     "Nothing was answered this time." : {
 
     },
-    "Nothing was due." : {
+    "Nothing Was Due" : {
+
+    },
+    "Nothing was rescheduled." : {
 
     },
     "Nothing was said after that: %@" : {
@@ -4699,6 +4691,9 @@
 
     },
     "Practice in Words EX" : {
+
+    },
+    "Practice More" : {
 
     },
     "Practice Today's Cards" : {
@@ -5062,6 +5057,9 @@
     "Settings (⌘,)" : {
 
     },
+    "Seven days running." : {
+
+    },
     "Share API keys with Words EX" : {
 
     },
@@ -5309,6 +5307,12 @@
 
     },
     "Stored in" : {
+
+    },
+    "Streak" : {
+
+    },
+    "Streak · +1 today" : {
 
     },
     "studied" : {
@@ -5869,6 +5873,12 @@
     "Thoughts" : {
 
     },
+    "Three days in a row." : {
+
+    },
+    "Three days running." : {
+
+    },
     "Ticking a deck ticks its subdecks." : {
 
     },
@@ -5977,6 +5987,9 @@
     "two languages in it share one identifier" : {
 
     },
+    "Two weeks in a row." : {
+
+    },
     "Type the article with the word, or choose it here." : {
 
     },
@@ -6038,6 +6051,9 @@
 
     },
     "Week by Week" : {
+
+    },
+    "Welcome back." : {
 
     },
     "What a phrase of Dictation means." : {
@@ -6498,6 +6514,9 @@
 
     },
     "Your earlier library was saved by a newer version of Words" : {
+
+    },
+    "Your first session. See you tomorrow." : {
 
     },
     "Your goal" : {
