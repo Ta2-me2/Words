@@ -4,7 +4,7 @@
 
 ## Статус
 
-Текущий этап: **25i7. Ошибки, листы и окна** (25i6 — после закрытия 25g); ждут ручной проверки **25g. Интро: Wordy собирает окно** и **25d3. Все места Wordy на каждой модели**.
+Текущий этап: **25i8. Полировка: Диктант, Chats, A List, Settings** (25i6 — после закрытия 25g); ждут ручной проверки **25g. Интро: Wordy собирает окно** и **25d3. Все места Wordy на каждой модели**.
 
 - [x] Этап 0. Правки импорта для Words EX
 - [x] Блок «Мост» — закрыт 05.11.2026 вместе с М5 Words EX
@@ -104,7 +104,7 @@
     - [x] 25i4. Значки-кнопки, движение, клавиши, меню
     - [x] 25i5. Итог занятия
     - [ ] 25i6. Поля и подсказки: интро, One Word, Library — после закрытия 25g
-    - [ ] 25i7. Ошибки, листы и окна
+    - [x] 25i7. Ошибки, листы и окна
     - [ ] 25i8. Полировка: Диктант, Chats, A List, Settings
     - [ ] 25i9. Серия: заморозка сама
   - [ ] 26. Выпуск 2.0
@@ -1668,6 +1668,16 @@
 **Готово, когда:** набросок принят; сбой сохранения — своим текстом по виду ошибки, с местом папки и Show in Finder; ничего не налезает; лист языка не выше окна 860×560, кнопки видны; листы — по высоте содержимого; `CountField` с рамкой везде; текст чата у карточки читается над светлым окном и тёмным столом.
 
 **Проверка:** авто + вручную (Reduce Transparency — включает пользователь; узкое окно у правого края экрана).
+
+**Сделано (07.12.2026, авто).** Набросок `build/design-review/25i7-sketch.html` принят со всеми рекомендациями (полоса — вариант А, «Restore All…» — вариант А, подложка 72%); решение — DECISIONS п. 219. Файлы: новые `Persistence/WriteProblem.swift` (вид ошибки записи по коду, совет, ближайшая папка), `DesignSystem/SheetFrame.swift` (`sheetFrame`, `measuresSheetRoom`, `sheetRoom`); `LibraryPersistence` (`LibraryError.unwritable(WriteProblem)`), `FileLibraryPersistence`, `LibraryStore` (`SaveState.failed(WriteProblem)`), `DictationStore` (`writeFailure: WriteProblem?`), `SaveFailureBanner` (совет, путь, Show in Finder, системный текст в подсказке), `RootView`, `WordsApp` (окно при выходе — советом), `DictationScreen`; листы — `LanguageEditor`, `IntroductionSheet`, `StarterDeckSheet`, `DictationPhrasesSheet`, `DictationSentencesView` (по содержимому), `DeckEditor`, `CustomLanguagesView`, `WordEditor`, `MakeSentencesView`, `AudioMatchSheet` (высота прежняя, не выше окна); `CountField` (рамка), `PromptEditor` (полоса «Restore All…»), `AssistantViews` (`PanelSurface`: подложка), `Localizable.xcstrings`; проверки — новый `Tests/WriteProblemChecks.swift` (16), `SavingChecks`, `DictationChecks`. ARCHITECTURE.md — сбой записи, листы и `CountField`, подложка чата; DESIGN-REVIEW.md — отметки у Д-009, Д-010, Д-011, Д-013, Д-018, В-004. Найдено в этапе: совет в полосе с `fixedSize` на окне 860×560 сдвигал всё окно вверх и уводил полосу за край — убрано. В окне Words (копия `typical-media`, тёмная тема, окно 860×560): папка без прав → полоса с советом «нет прав», путём и двумя кнопками, Try Again на открытой папке её убирает; New Language, Language и New Deck не выше окна, кнопки видны; Tell Wordy About Yourself — без пустоты; поля чисел с рамкой; «Restore All…» не налезает; чат у карточки у правого края — граница окон под стеклом почти не видна. Снимки после — `build/design-review/shots-25i7/`, до — `shots/` и `shots-25i1/`. Не сняты в окне: Study More Today (пункт меню был неактивен), листы первой колоды и Диктанта, светлая тема. `Tests/run.sh` — all checks passed; `xcodebuild` — `BUILD SUCCEEDED`; `strings-check` — ok.
+
+**Закрыт 07.12.2026** по решению пользователя; ручная проверка ниже им не подтверждена — пройти при случае.
+
+**Ручная проверка:**
+1. Reduce Transparency (Системные настройки → Универсальный доступ → Дисплей): чат у карточки — сплошной фон, текст читается.
+2. Светлая тема, узкое окно у правого края экрана, чат у карточки над окном и столом — лента и поле читаются.
+3. Папка без прав (`chmod 555` своей `WORDS_DATA_FOLDER`), любая правка: полоса с советом, путём; Show in Finder открывает папку; после `chmod 755` и Try Again полоса уходит.
+4. Окно 860×560: New Language, Tell Wordy About Yourself, A First Deck from Wordy (с ИИ), New Phrases from Wordy в Диктанте — кнопки видны, пустоты посередине нет.
 
 #### 25i8. Полировка: Диктант, Chats, A List, Settings
 **Входит:** Д-019 (одна мысль дважды), Д-020 («Already here» обрезано), Д-021 (длинные строки в Chats), Д-030 (кнопки Диктанта у нижнего края), В-003 (своя тема убирается, п. 209), точность Диктанта после «Show Me» (`DictationSession.swift:164-181`, п. 206).

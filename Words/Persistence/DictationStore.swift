@@ -18,7 +18,7 @@ final class DictationStore {
     private(set) var failure: String?
     /// Why the last write failed, until one works. Progress that is not on disk
     /// is progress the learner is about to lose.
-    private(set) var writeFailure: String?
+    private(set) var writeFailure: WriteProblem?
 
     private var profileID: UUID?
     private var pendingSave: Task<Void, Never>?
@@ -44,7 +44,8 @@ final class DictationStore {
         open.removeAll { $0.store == nil }
         var problems: [String] = []
         for store in open.compactMap(\.store) where await !store.flush() {
-            problems.append(store.writeFailure ?? String(localized: "Dictation progress could not be saved."))
+            problems.append(store.writeFailure.map { String(localized: "Dictation progress could not be saved. \($0.advice)") }
+                ?? String(localized: "Dictation progress could not be saved."))
         }
         return problems
     }
@@ -146,10 +147,10 @@ final class DictationStore {
     }
 
     /// The reason the write failed, or nil when it worked.
-    private static func write(_ progress: DictationProgress, to url: URL, root: URL) async -> String? {
-        await Task.detached(priority: .utility) { () -> String? in
+    private static func write(_ progress: DictationProgress, to url: URL, root: URL) async -> WriteProblem? {
+        await Task.detached(priority: .utility) { () -> WriteProblem? in
+            let folder = GameStorage.folder(game: gameName, root: root)
             do {
-                let folder = GameStorage.folder(game: gameName, root: root)
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 let encoder = JSONEncoder()
                 encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
@@ -157,7 +158,7 @@ final class DictationStore {
                 try encoder.encode(progress).write(to: url, options: .atomic)
                 return nil
             } catch {
-                return error.localizedDescription
+                return WriteProblem(error, folder: folder)
             }
         }.value
     }

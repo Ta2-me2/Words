@@ -53,13 +53,13 @@ extension LibraryPersistence {
 
 nonisolated enum LibraryError: LocalizedError {
     case unreadable(String)
-    case unwritable(String)
+    case unwritable(WriteProblem)
     case mediaFailed(String)
 
     var errorDescription: String? {
         switch self {
         case .unreadable(let detail): String(localized: "The library file could not be read. \(detail)")
-        case .unwritable(let detail): String(localized: "The library could not be saved. \(detail)")
+        case .unwritable(let problem): problem.advice
         case .mediaFailed(let detail): String(localized: "The file could not be added to the library. \(detail)")
         }
     }

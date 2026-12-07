@@ -76,7 +76,7 @@ struct CustomLanguagesView: View {
             }
             .padding(Metrics.cardPadding)
         }
-        .frame(width: 460, height: 500)
+        .sheetFrame(width: 460, height: 500)
         .alert("Delete this language?", isPresented: .init(
             get: { deleting != nil },
             set: { if !$0 { deleting = nil } }

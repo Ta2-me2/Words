@@ -124,8 +124,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Task {
             while true {
                 var problems: [String] = []
-                if await !store.saveForQuit(), case .failed(let message) = store.saveState {
-                    problems.append(message)
+                if await !store.saveForQuit(), case .failed(let problem) = store.saveState {
+                    problems.append(problem.advice)
                 }
                 // A game's last answers are queued, not written; the game asks
                 // to be flushed before the process goes.

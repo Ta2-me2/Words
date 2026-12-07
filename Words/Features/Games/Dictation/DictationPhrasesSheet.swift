@@ -47,7 +47,7 @@ struct DictationPhrasesSheet: View {
             Divider()
             footer
         }
-        .frame(width: 520, height: 560)
+        .sheetFrame(width: 520, upTo: 560)
         .onAppear {
             let facts = memory.facts(for: profile.id).map(\.text)
             if let known = DictationPhrases.level(in: facts) { level = known }

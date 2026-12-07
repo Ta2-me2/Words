@@ -104,13 +104,20 @@ private struct PromptList: View {
                 }
             }
         }
-        .safeAreaInset(edge: .bottom) {
-            HStack {
-                Button("Restore All…") { confirmingRestoreAll = true }
-                    .disabled(store.prompts.overrides.isEmpty)
-                Spacer(minLength: 0)
+        // A bar of its own, with a line above it: the list ends there and
+        // does not scroll on under the button (Д-010).
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 0) {
+                Divider()
+                HStack {
+                    Button("Restore All…") { confirmingRestoreAll = true }
+                        .disabled(store.prompts.overrides.isEmpty)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, Metrics.Space.m)
+                .padding(.vertical, Metrics.Space.s)
             }
-            .padding(10)
+            .background(.bar)
         }
         .confirmationDialog(
             "Restore all prompts to the standard ones?",

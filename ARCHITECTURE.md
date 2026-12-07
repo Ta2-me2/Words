@@ -796,8 +796,15 @@ sources replaced or stepped over.
 Saving and quitting. After a read that failed, the in-memory library is an
 empty stand-in, so `saveNow` and the autosave do nothing until a `load` succeeds
 (a file that is only temporarily out of reach is never replaced by it). A save
-that fails leaves `saveState = .failed`; the window shows a bar across the top
-(`SaveFailureBanner`) until a save works, and the next change tries again. A
+that fails leaves `saveState = .failed(WriteProblem)`; the window shows a bar
+across the top (`SaveFailureBanner`) until a save works, and the next change
+tries again. `WriteProblem` (Persistence) reads the error's code, and the codes
+of the errors it wraps, into one of five kinds — no permission, read-only disk,
+full disk, folder gone, other — and the bar says that in the app's own words,
+with the folder's path and Show in Finder (the nearest folder still on disk);
+the system's text, which names the temporary file, is only its tooltip. The
+Dictation's progress file reports the same way, and so does the dialog at quit.
+A
 file that could not be copied into the library (a recording, a photo, a drawing)
 is not a failed save: `attachAudio`, `attachPicture` and `attachAssociation` set
 `mediaFailure` instead, shown by `MediaFailureNotice` until it is dismissed, and
@@ -1266,6 +1273,11 @@ model.
   Wordy or the glass (polled while open) and never while Wordy is moving.
   Under Reduce Motion nothing travels or changes size: Wordy leaves the corner
   and fades in beside the sheet (`Stage.onlyFades`), and the glass only fades.
+  The window often stands half over the app's light window and half over a
+  dark desktop, so under the conversation and its field the glass carries the
+  window's own colour at 72% (`PanelSurface`): the rim, light and shadow stay,
+  the edge behind does not run through the text. Under Reduce Transparency the
+  layer is solid.
 - **Hiding Wordy.** Right click → Hide Wordy shrinks it into a chat button in
   the sheet's header (a matched geometry effect within the sheet); that
   button's menu asks about the card or brings Wordy back. `wordyMatch` and
@@ -1603,7 +1615,14 @@ small icon button — ⓘ, the arrows beside a block's title, the sound buttons 
 a card, the card's menu, the crosses on notices — uses `QuietIconButtonStyle`,
 which answers to a press at least `Metrics.iconTarget` (24 pt) square: an
 invisible overlay centred on the symbol reaches over its neighbours, so the
-symbol and the row it sits in keep their size. The meaningful colours are the four the app
+symbol and the row it sits in keep their size. A sheet takes its size from
+`sheetFrame`: its width, the height its content asks for up to a ceiling, and
+never taller than the window it comes down over less 24 pt — the root view
+measures the window and hands the height down (`sheetRoom`), so on the smallest
+window a sheet's form or list scrolls and its buttons stay in sight. Sheets
+whose middle is meant to fill a set height (an editor, a list to work through)
+keep that height, also capped by the window. `CountField` is a bordered field
+in every form, so a number reads as something to type into. The meaningful colours are the four the app
 started with, and the streak's orange and a frozen day's cyan. The activity calendar shades days with
 the accent colour at four strengths, relative to the learner's own busiest day:
 the quietest day is the full accent and busier days move towards the colour of

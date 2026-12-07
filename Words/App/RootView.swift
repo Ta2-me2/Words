@@ -74,14 +74,17 @@ struct RootView: View {
             sheet(for: route)
                 .id(route.id)
         }
+        // Last, so that every sheet — this one's and those the screens put
+        // up — knows how tall the window is (Д-011).
+        .measuresSheetRoom()
     }
 
     /// What has gone wrong with the files, above whatever is on screen. Opaque,
     /// so that nothing scrolled under it shows through.
     private var notices: some View {
         VStack(spacing: 0) {
-            if case .failed(let message) = store.saveState {
-                SaveFailureBanner(message: message) {
+            if case .failed(let problem) = store.saveState {
+                SaveFailureBanner(problem: problem) {
                     Task { await store.saveNow() }
                 }
             }

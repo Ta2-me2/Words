@@ -110,7 +110,7 @@ struct DictationSentencesView: View {
             }
             .padding(Metrics.cardPadding)
         }
-        .frame(width: 520, height: 560)
+        .sheetFrame(width: 520, upTo: 560)
     }
 
     /// One sentence a line; a semicolon separates it from what it means.

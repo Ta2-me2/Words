@@ -43,7 +43,7 @@ struct StarterDeckSheet: View {
 
             SheetActions { actions }
         }
-        .frame(width: 480, height: 460)
+        .sheetFrame(width: 480, upTo: 460)
         .task {
             if let kept = StartProgress.live.answers(for: profile.id) {
                 level = kept.level

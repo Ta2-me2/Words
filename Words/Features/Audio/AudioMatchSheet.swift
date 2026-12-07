@@ -59,7 +59,7 @@ struct AudioMatchSheet: View {
             }
             .padding(Metrics.cardPadding)
         }
-        .frame(width: 560, height: 460)
+        .sheetFrame(width: 560, height: 460)
     }
 
     private var title: LocalizedStringResource {

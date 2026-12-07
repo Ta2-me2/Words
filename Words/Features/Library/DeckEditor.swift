@@ -132,7 +132,7 @@ struct DeckEditor: View {
                     .disabled(trimmed(name).isEmpty)
             }
         }
-        .frame(width: 460, height: 600)
+        .sheetFrame(width: 460, height: 600)
         .animation(.easeOut(duration: 0.15), value: parentID)
         .animation(.easeOut(duration: 0.15), value: pending.map(\.id))
         .task { focus = .name }

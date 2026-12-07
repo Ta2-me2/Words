@@ -47,7 +47,7 @@ struct MakeSentencesView: View {
             Divider()
             footer
         }
-        .frame(width: 620, height: 600)
+        .sheetFrame(width: 620, height: 600)
         // Esc or a click outside closes the sheet without pressing Stop; the
         // run must not go on writing for a window nobody can see.
         .onDisappear { maker.stop() }

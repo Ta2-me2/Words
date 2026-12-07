@@ -20,7 +20,9 @@ final class LibraryStore {
         case saved
         case pending
         case saving
-        case failed(String)
+        /// Why, in the learner's terms, and where: the bar across the window
+        /// says what to do and opens the folder.
+        case failed(WriteProblem)
     }
 
     private(set) var library = Library() {
@@ -254,7 +256,7 @@ final class LibraryStore {
                 self.lastSavedAt = .now
                 await self.removeWrittenOff(writtenLibrary: snapshot)
             } catch {
-                self.saveState = .failed(error.localizedDescription)
+                self.saveState = .failed(WriteProblem(error, folder: nil))
             }
         }
         writing = save

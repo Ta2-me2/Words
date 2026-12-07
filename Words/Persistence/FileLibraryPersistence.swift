@@ -164,7 +164,7 @@ actor FileLibraryPersistence: LibraryPersistence {
         do {
             try fileManager.createDirectory(at: folderURL, withIntermediateDirectories: true)
         } catch {
-            throw LibraryError.unwritable(error.localizedDescription)
+            throw LibraryError.unwritable(WriteProblem(error, folder: folderURL))
         }
     }
 
@@ -172,7 +172,7 @@ actor FileLibraryPersistence: LibraryPersistence {
         do {
             try AtomicFile.write(encoder.encode(library), to: fileURL)
         } catch {
-            throw LibraryError.unwritable(error.localizedDescription)
+            throw LibraryError.unwritable(WriteProblem(error, folder: folderURL))
         }
     }
 

@@ -694,6 +694,8 @@ SPEC С2) не отличаются от необязательных — все
 `Words/DesignSystem/Components/CountField.swift:51-55`.
 Подтверждено: снимок + код
 
+**Исправлено, этап 25i7, 07.12.2026.** `CountField` — `.textFieldStyle(.roundedBorder)`: одно место, рамка во всех листах (Study More Today, язык, колода, Диктант, Make Sentences). Снимок после — `build/design-review/shots-25i7/Л-01_edit-language-limits_typical-media_dark_min-window.png`. Study More Today в окне не снят (меню было неактивно на этой библиотеке). DECISIONS п. 219.
+
 ### Д-010 · Э-19 Wordy's Prompts → «Restore All…» поверх пункта списка · серьёзность 2 · усилие S · этап 25i7
 Снимок: Э-19_prompts-list_typical-media_light.png
 Видно: внизу сайдбара «Restore All…» и пункт «Word list» нарисованы друг на друге — не читается ни то,
@@ -702,6 +704,8 @@ SPEC С2) не отличаются от необязательных — все
 Правка: фон у полосы (`.bar` или `background(.regularMaterial)` с разделителем) или кнопка в панели
 инструментов окна. `Words/Features/Wordy/PromptEditor.swift:106-113`.
 Подтверждено: снимок + код
+
+**Исправлено, этап 25i7, 07.12.2026.** Вариант А: «Restore All…» — на своей полосе (`.bar`, черта сверху), список кончается над ней. Снимок после — `build/design-review/shots-25i7/Э-19_prompts-list_typical-media_dark.png`. DECISIONS п. 219.
 
 ### Д-011 · Л-01 New Language → лист выше окна · серьёзность 2 · усилие S · этап 25i7
 Снимок: Л-01_new-language_typical-media_light.png
@@ -712,6 +716,8 @@ SPEC С2) не отличаются от необязательных — все
 `Words/Features/Language/LanguageEditor.swift:260` — `.frame(width: 480, height: 680)`: высота
 числом больше минимального содержимого окна (560).
 Подтверждено: снимок + код (25h4)
+
+**Исправлено, этап 25i7, 07.12.2026.** `sheetFrame`: высота листа по содержимому, не больше 680 и не выше окна минус 24 pt; форма прокручивается, кнопки видны. На окне 860×560 лист New Language и Language кончаются в 40 pt над нижним краем; то же правило ограничивает Deck, Your Languages, Word, Make Sentences, сопоставление записей. Снимки после — `build/design-review/shots-25i7/Л-01_new-language_typical-media_dark_min-window.png`, `Л-01_edit-language-limits_typical-media_dark_min-window.png`. DECISIONS п. 219.
 
 ### Д-012 · Л-01 Your Languages → Add не работает без флага · снята (25h4)
 Снята: код этого не подтверждает. `CustomLanguagesView.swift:94-96` — Add активна, как только
@@ -734,6 +740,8 @@ emoji picker.» не говорит, что без флага нельзя.
 Правка: свои тексты по виду ошибки (нет прав, нет места, папка пропала): «Words can't write to its
 folder» + где папка + Show in Finder; системный текст — в подсказку. `Words/Persistence/LibraryPersistence.swift:62`.
 Подтверждено: снимок + код
+
+**Исправлено, этап 25i7, 07.12.2026.** Вариант А: «Your changes aren’t being saved», под ним — совет по виду ошибки (`WriteProblem`: нет прав, только чтение, нет места, папка пропала, другое), путь к папке, справа Show in Finder и Try Again; системный текст — в подсказке. Проверено в окне на папке без прав (860×560): совет «Words isn’t allowed to write to its folder…», путь, обе кнопки; после Try Again на открытой папке полоса ушла. Проверки — `Tests/WriteProblemChecks.swift`. Найдено в этапе: совет с `fixedSize` сдвигал всё окно вверх на маленьком окне — убрано. Снимок после — `build/design-review/shots-25i7/Л-10_save-failure-banner_typical-media_dark_min-window.png`. DECISIONS п. 219.
 
 ### Д-014 · Э-04 Чат Wordy на минимальном окне · перенесена в В-004 (25h4)
 Окно чата за краем главного окна — решение п. 127; у края экрана оно зеркалится влево
@@ -787,6 +795,8 @@ Words) — только значки. Искры не говорят «напи�
 `Words/Features/Home/IntroductionSheet.swift:75` (460×340), `Words/Features/Home/StarterDeckSheet.swift:46`
 (480×460), `Words/Features/Games/Dictation/DictationPhrasesSheet.swift:50` (520×560).
 Подтверждено: снимок + код
+
+**Исправлено, этап 25i7, 07.12.2026.** `sheetFrame(width:upTo:)` — высота по содержимому: Tell Wordy About Yourself, A First Deck from Wordy, New Phrases from Wordy, фразы Диктанта. Снимок после — `build/design-review/shots-25i7/Л-07_introduction-sheet_typical-media_dark.png`; листы первой колоды и Диктанта в окне не сняты (нужен ИИ / игра). DECISIONS п. 219.
 
 ### Д-019 · Э-14 Диктант, ошибка → одна мысль дважды · серьёзность 1 · усилие S · этап 25i8
 Снимок: Э-14_dictation-mistake_typical_light.png
@@ -1107,6 +1117,8 @@ Reduce Transparency (§8.1 [4][16]).
 
 **Решение пользователя 06.12.2026:** окно остаётся прозрачным и на своём месте, под лентой и полем —
 плотнее подложка. Этап 25i7, DECISIONS п. 211.
+
+**Исправлено, этап 25i7, 07.12.2026.** Под лентой и полем — цвет окна с непрозрачностью 72% (`PanelSurface`), при Reduce Transparency — 100%; окно на своём месте. Снято в тёмной теме на окне 860×560 у правого края: граница окна под стеклом почти не видна — `build/design-review/shots-25i7/Э-04_card-chat-over-edge_typical-media_dark_min-window.png`. Контраст `primaryText` по расчёту (подложка над белым и над чёрным, без тона стекла): светлая тема — 7,5:1 над чёрным столом и 13,7:1 над белым окном, тёмная — 5,3:1 над белым и 13,2:1 над чёрным. Светлая тема и Reduce Transparency — ручная проверка. DECISIONS п. 219.
 
 ### В-005 · Полоса занятия — цвета 1,3–1,8:1 и без подписи · против решения п. 204
 Снимок: Э-03_study-answer-example_typical_light.png

@@ -257,7 +257,7 @@ struct LanguageEditor: View {
             }
             .padding(Metrics.cardPadding)
         }
-        .frame(width: 480, height: 680)
+        .sheetFrame(width: 480, upTo: 680)
         .task {
             // The list of voices is worth asking the system for again here: a
             // learner may have installed one a minute ago.

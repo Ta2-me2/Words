@@ -92,10 +92,11 @@ func checkSaveFailure() async {
     await disk.failSaving(StubPersistence.Refused())
     store.update { $0.upsert(LanguageProfile(name: "French", learningCode: "fr", nativeCode: "en")) }
     await store.saveNow()
-    var message = ""
-    if case .failed(let text) = store.saveState { message = text }
-    check("a disk that refuses puts the store in the failed state", !message.isEmpty)
-    check("with the reason, for the bar to show", message.contains("The disk said no."))
+    var problem: WriteProblem?
+    if case .failed(let found) = store.saveState { problem = found }
+    check("a disk that refuses puts the store in the failed state", problem != nil)
+    check("with the system's reason kept, for the bar's tooltip", problem?.detail.contains("The disk said no.") == true)
+    check("and words of the app's own to show", problem?.advice.isEmpty == false)
     check("nothing new reached the disk", await disk.saves.count == 1)
 
     let leftWithoutSaving = await store.saveForQuit()

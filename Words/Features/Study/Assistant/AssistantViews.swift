@@ -620,14 +620,31 @@ extension EnvironmentValues {
 }
 
 /// The glass beside a card; nothing at all when the chat is a page.
+///
+/// The window stands where the sketches put it (DECISIONS п. 127), often half
+/// over the app's light window and half over a dark desktop. Bare glass let
+/// that edge run through the answers and the field; a layer of the window's own
+/// colour under them keeps the glass's rim, light and shadow and drops the
+/// contrast behind the text (п. 211, В-004). Solid under Reduce Transparency.
 private struct PanelSurface: ViewModifier {
     let fullPage: Bool
+
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    /// How much of the window's colour lies under the conversation.
+    static let backing = 0.72
 
     func body(content: Content) -> some View {
         if fullPage {
             content
         } else {
-            content.glassEffect(.regular, in: .rect(cornerRadius: 22, style: .continuous))
+            let shape = RoundedRectangle(cornerRadius: Metrics.Radius.xl, style: .continuous)
+            content
+                .background(
+                    Color(nsColor: .windowBackgroundColor).opacity(reduceTransparency ? 1 : Self.backing),
+                    in: shape
+                )
+                .glassEffect(.regular, in: shape)
         }
     }
 }

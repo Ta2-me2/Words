@@ -50,6 +50,10 @@ struct CountField: View {
     var body: some View {
         TextField("", text: field, prompt: Text(placeholder))
             .labelsHidden()
+            // A grouped form draws its fields bare; a number then reads as a
+            // label until it is clicked (Д-009). The border says "type here"
+            // in every sheet alike.
+            .textFieldStyle(.roundedBorder)
             .multilineTextAlignment(.trailing)
             .monospacedDigit()
             .frame(width: 76)

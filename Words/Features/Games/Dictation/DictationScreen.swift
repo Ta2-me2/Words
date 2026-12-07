@@ -43,8 +43,8 @@ struct DictationScreen: View {
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
-            if let message = progress.writeFailure {
-                SaveFailureBanner(message: message) { Task { await progress.flush() } }
+            if let problem = progress.writeFailure {
+                SaveFailureBanner(problem: problem) { Task { await progress.flush() } }
             }
         }
         .task(id: profile.id) { await progress.load(for: profile.id) }

@@ -72,7 +72,7 @@ struct IntroductionSheet: View {
                     .buttonStyle(.borderedProminent)
             }
         }
-        .frame(width: 460, height: goalChoice == .own ? 380 : 340)
+        .sheetFrame(width: 460, upTo: 420)
     }
 
     private var footer: String {

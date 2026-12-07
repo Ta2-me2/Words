@@ -422,6 +422,7 @@ func checkDictationStoreWriting() async {
     let written = await refused.flush()
     check("the write reports that it failed", !written)
     check("and the store says why", refused.writeFailure != nil)
+    check("in the learner's terms: no permission", refused.writeFailure?.kind == .noPermission)
 
     try! fileManager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: root.path)
     let retried = await refused.flush()

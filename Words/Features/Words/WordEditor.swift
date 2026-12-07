@@ -168,7 +168,7 @@ struct WordEditor: View {
             }
             .padding(Metrics.cardPadding)
         }
-        .frame(width: 480, height: 560)
+        .sheetFrame(width: 480, height: 560)
         .wordActionDialog($asking)
         .task { isFocused = true }
     }

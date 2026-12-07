@@ -2634,6 +2634,9 @@
     "Dictation progress could not be saved." : {
 
     },
+    "Dictation progress could not be saved. %@" : {
+
+    },
     "Direction" : {
 
     },
@@ -5174,6 +5177,9 @@
     "Something in this prompt may not work" : {
 
     },
+    "Something kept Words from writing to its folder." : {
+
+    },
     "Sound" : {
 
     },
@@ -5486,6 +5492,12 @@
     "The deck is empty." : {
 
     },
+    "The disk is full. Free up some space, then try again." : {
+
+    },
+    "The disk with Words’ folder is read-only." : {
+
+    },
     "The download ended before the whole model arrived. Try again to continue it." : {
 
     },
@@ -5553,9 +5565,6 @@
 
     },
     "The Languages Inside" : {
-
-    },
-    "The library could not be saved. %@" : {
 
     },
     "The library file could not be read. %@" : {
@@ -6221,6 +6230,9 @@
     "Words in no deck" : {
 
     },
+    "Words isn’t allowed to write to its folder. Check its permissions in Finder." : {
+
+    },
     "Words learned" : {
 
     },
@@ -6271,6 +6283,9 @@
 
     },
     "Words you have forgotten at least once" : {
+
+    },
+    "Words’ folder is gone. If it is on a disk that was disconnected, connect it again." : {
 
     },
     "Wordy" : {
