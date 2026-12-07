@@ -10,6 +10,12 @@ import SwiftUI
 /// The sequence is Wordy says hello → "What are you learning?" → "And the
 /// meanings?" → one live card with a grade → a last line → the wordmark.
 /// Nothing is saved until `onFinished`, and the card never is.
+///
+/// On a first launch the window is not simply there: Wordy arrives from behind
+/// the corner of the screen and draws it (`PreludeStage`, F50), and this waits
+/// with its Wordy exactly where that one lands. Everything Wordy says is typed
+/// out (`IntroLine`), and what the learner does arrives under it once it has
+/// been said. Music and small sounds go with it (`IntroSound`).
 struct IntroView: View {
 
     /// Called once, with what was settled on.
@@ -18,11 +24,17 @@ struct IntroView: View {
     @State private var model = IntroModel()
     @State private var listing = false
     @State private var naming = false
-    @State private var arrived = false
+    /// After the prelude Wordy is already here, full size.
+    @State private var arrived = PreludeStage.shared.isActive
     @State private var revealed = false
+    /// The stage whose line Wordy has finished typing.
+    @State private var spokenFor: IntroStage?
+    /// A line is being typed: Wordy talks.
+    @State private var typingLine = false
     @FocusState private var typing: Bool
 
     private let aiReady = AppleEngine.currentReadiness == .ready
+    private let prelude = PreludeStage.shared
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -42,26 +54,85 @@ struct IntroView: View {
             }
             .animation(move, value: stage)
             .animation(move, value: arrived)
+            .onAppear { tellPrelude(geo) }
+            .onChange(of: geo.size) { tellPrelude(geo) }
+        }
+        .overlay(alignment: .topTrailing) {
+            IntroSoundButton()
+                .padding(14)
+                .opacity((columnShows || stage == .waking) && !prelude.isActive ? 1 : 0)
+                .animation(.easeInOut(duration: 0.5).delay(0.8), value: prelude.isActive)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(.smooth(duration: 0.25), value: revealed)
         .toolbar(.hidden, for: .windowToolbar)
         .modifier(Choosers(listing: $listing, naming: $naming, pick: pick))
         .task {
+            await prelude.untilFinished()
+            IntroSound.shared.begin()
             arrived = true
-            model.begin()
+            // After the prelude: once its panel has faded off the window
+            // (0.65 s), or its Wordy would be seen twice.
+            model.begin(after: prelude.state == .finished ? .milliseconds(850) : .milliseconds(900))
         }
-        .onChange(of: stage) { _, now in
-            if case .asking = now { typing = true }
+        .onChange(of: stage) { old, now in
+            typingLine = false
             if case .card = now { revealed = false }
+            sound(from: old, to: now)
             if case .done(let result) = now { Speaker.shared.stop(); onFinished(result) }
+        }
+        .onChange(of: spoken) { _, now in
+            guard now, columnShows else { return }
+            // The farewell has nothing under it: it goes on by itself.
+            if case .farewell = stage { return }
+            IntroSound.shared.play(.pop)
+            if case .asking = stage { typing = true }
+        }
+    }
+
+    /// Wordy has said its line for this stage: what the learner does may come.
+    ///
+    /// Worked out from the stage itself rather than kept in a flag that is
+    /// reset when the stage changes: a reset in `onChange` comes a frame late,
+    /// and for that frame the next card or menu showed and then vanished
+    /// until the line was typed.
+    private var spoken: Bool {
+        !Self.speaks(stage) || spokenFor == stage
+    }
+
+    /// Where this Wordy stands before the first question, for the prelude to
+    /// land on.
+    private func tellPrelude(_ geo: GeometryProxy) {
+        let frame = geo.frame(in: .global)
+        prelude.wordyInWindow = CGPoint(x: frame.minX + frame.width * 0.5,
+                                        y: frame.minY + frame.height * IntroLayout.restingHeight)
+    }
+
+    /// Stages in which Wordy says a line that is typed out before anything
+    /// else arrives.
+    private static func speaks(_ stage: IntroStage) -> Bool {
+        switch stage {
+        case .asking, .choosing, .lost, .meanings, .card, .farewell: true
+        default: false
+        }
+    }
+
+    private func sound(from old: IntroStage, to now: IntroStage) {
+        let sound = IntroSound.shared
+        switch now {
+        case .replying: sound.play(.happy)
+        case .lost: sound.play(.unsure)
+        case .card: sound.duck(true)
+        case .farewell: sound.duck(false); sound.play(.happy)
+        case .becoming: sound.play(.whoosh); sound.end(over: 4)
+        default: break
         }
     }
 
     // MARK: - Wordy
 
     private func creature(in geo: GeometryProxy) -> some View {
-        WordyView(state: stage.wordy, size: wordySize)
+        WordyView(state: wordyState, size: wordySize)
             .scaleEffect(arrived ? 1 : 0.45)
             .opacity(arrived ? wordyOpacity : 0)
             .position(x: geo.size.width * wordyAcross, y: geo.size.height * wordyHeight)
@@ -74,13 +145,26 @@ struct IntroView: View {
         return false
     }
 
-    private var wordySize: CGFloat { onCard ? 130 : 170 }
+    private var wordySize: CGFloat { onCard ? 130 : IntroLayout.wordySize }
 
     private var wordyHeight: Double {
         switch stage {
         case .card: 0.30
-        case .becoming, .done: 0.47
+        case .waking, .becoming, .done: IntroLayout.restingHeight
         default: 0.28
+        }
+    }
+
+    /// Talking while a line is typed; awake from the start if it arrived
+    /// through the prelude, where it has already woken and said hello.
+    private var wordyState: WordyState {
+        switch stage {
+        // Awake already when the window takes over, exactly as the prelude's
+        // Wordy is: eyes opening after the hand-over gave it away.
+        case .waking where prelude.state != .unused: return .rest
+        case .asking: return typingLine ? .talking : .rest
+        case .choosing, .meanings, .card: return typingLine ? .talking : (stage.wordy == .talking ? .rest : stage.wordy)
+        default: return typingLine && stage.wordy == .rest ? .talking : stage.wordy
         }
     }
 
@@ -107,6 +191,10 @@ struct IntroView: View {
                         .offset(y: geo.size.height * 0.14)
                     controls
                         .frame(maxWidth: 640)
+                        .opacity(spoken ? 1 : 0)
+                        .offset(y: spoken ? 0 : 18)
+                        .allowsHitTesting(spoken)
+                        .animation(.spring(duration: 0.55, bounce: 0.2), value: spoken)
                 }
                 .padding(.horizontal, 32)
                 .padding(.vertical, 40)
@@ -119,6 +207,11 @@ struct IntroView: View {
                     }
 
                     controls
+                        .opacity(spoken ? 1 : 0)
+                        .offset(y: spoken ? 0 : 18)
+                        .scaleEffect(spoken ? 1 : 0.96, anchor: .top)
+                        .allowsHitTesting(spoken)
+                        .animation(.spring(duration: 0.55, bounce: 0.2), value: spoken)
                 }
                 .frame(maxWidth: 560)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -144,22 +237,20 @@ struct IntroView: View {
     }
 
     private func line(_ title: LocalizedStringResource, _ detail: LocalizedStringResource, size: CGFloat = 30) -> some View {
-        line(Text(title), Text(detail), size: size)
+        line(verbatim: String(localized: title), String(localized: detail), size: size)
     }
 
-    /// Text that arrives already localized, from outside the view.
+    /// Text that arrives already localized, from outside the view. Typed out;
+    /// a new text is a new line, typed from its start.
     private func line(verbatim title: String, _ detail: String, size: CGFloat = 30) -> some View {
-        line(Text(title), Text(detail), size: size)
-    }
-
-    private func line(_ title: Text, _ detail: Text, size: CGFloat) -> some View {
-        VStack(spacing: 6) {
-            title
-                .font(.system(size: size, weight: .semibold, design: .rounded))
-            detail
-                .font(size < 25 ? .callout : .title3)
-                .foregroundStyle(Palette.secondaryText)
-        }
+        IntroLine(
+            title: title,
+            detail: detail,
+            size: size,
+            onTyping: { typingLine = $0 },
+            onDone: { [stage] in spokenFor = stage }
+        )
+        .id(title + "\n" + detail)
         .transition(.blurReplace)
     }
 
@@ -204,6 +295,8 @@ struct IntroView: View {
                     Text("Now tell me how it went: Again if you forgot, Easy if it came at once.")
                         .font(.callout)
                         .foregroundStyle(Palette.secondaryText)
+                        .opacity(typingLine ? 0 : 1)
+                        .animation(.smooth(duration: 0.4), value: typingLine)
                 }
                 .transition(.blurReplace)
             } else {
@@ -230,11 +323,6 @@ struct IntroView: View {
         case .lost: lost
         case .meanings: meanings
         case .card(let result): liveCard(result)
-        case .farewell:
-            Button("Let’s go") { model.leave() }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .keyboardShortcut(.defaultAction)
         default:
             Color.clear.frame(height: 1)
         }
@@ -470,7 +558,7 @@ struct IntroView: View {
     private func burst(in geo: GeometryProxy) -> some View {
         switch stage {
         case .becoming, .done:
-            WordmarkBurst(onDone: { model.finish() })
+            WordmarkBurst(onDone: { model.finish() }, onAssemble: { IntroSound.shared.play(.chime) })
                 .position(x: geo.size.width * 0.5, y: geo.size.height * 0.47)
                 .transition(.opacity)
         default:

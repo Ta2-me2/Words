@@ -77,9 +77,10 @@ final class IntroModel {
 
     // MARK: - The sequence
 
-    func begin() {
+    /// After the prelude (F50) Wordy is already awake, so the question comes sooner.
+    func begin(after delay: Duration = .milliseconds(900)) {
         guard stage == .waking else { return }
-        schedule(after: .milliseconds(900)) { $0.stage = .asking }
+        schedule(after: delay) { $0.stage = .asking }
     }
 
     /// Return was pressed in the field.
@@ -129,12 +130,16 @@ final class IntroModel {
         return FirstCardText.table[code] != nil && FirstCardText.table[result.meaningsCode] != nil
     }
 
+    /// The farewell goes on to the wordmark by itself — no button: the line
+    /// is typed out (about three seconds) and then left to be read.
+    static let farewellLength: Duration = .milliseconds(5200)
+
     private func armFarewell() {
         guard case .farewell = stage else { return }
-        schedule(after: .milliseconds(3600)) { $0.leave() }
+        schedule(after: Self.farewellLength) { $0.leave() }
     }
 
-    /// Off to the wordmark, by the button or by itself.
+    /// Off to the wordmark.
     func leave() {
         guard case .farewell(let result) = stage else { return }
         stage = .becoming(result)

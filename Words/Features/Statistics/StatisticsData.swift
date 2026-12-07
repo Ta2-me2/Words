@@ -43,6 +43,29 @@ final class StatisticsData {
 
     var computations: Int { memo.computations }
 
+    /// What the screen offers while it has nothing to count: the next step
+    /// instead of a dead end (Д-017, DECISIONS 216). `nil` once the language has
+    /// an answer — from then on the page is the statistics.
+    ///
+    /// Words without answers do not make a page either: every chart would be
+    /// zeros, and the caption "after your first reviews" is then simply true.
+    enum Blank: Equatable {
+        case addWords
+        case startReview
+        /// Words, no answers, and nothing asked of today: no button.
+        case waiting
+
+        init?(summary: ProfileSummary, counts: StudyCounts) {
+            if summary.words == 0 {
+                self = .addWords
+            } else if summary.reviews > 0 {
+                return nil
+            } else {
+                self = counts.isEmpty ? .waiting : .startReview
+            }
+        }
+    }
+
     func snapshot(in library: Library, revision: Int, profileID: UUID, now: Date, calendar: Calendar = .current) -> Snapshot {
         let key = Key(revision: revision, profileID: profileID, now: now, calendar: calendar)
         return memo.value(for: key) {

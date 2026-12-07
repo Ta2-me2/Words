@@ -45,6 +45,10 @@ struct RootView: View {
             }
         }
         .animation(.easeInOut(duration: 0.8), value: opening)
+        .onChange(of: opening, initial: true) { _, now in
+            // The prelude (F50) only leads into the introduction.
+            if now == .app { PreludeStage.shared.cancel() }
+        }
         .task {
             await store.load()
             router.restoreSelection(in: store.library)

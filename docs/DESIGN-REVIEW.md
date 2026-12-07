@@ -583,6 +583,8 @@ SwiftUI рисует его серым. В интро и в занятии гл�
 `Words/Features/Home/StartBlockView.swift:146-152`.
 Подтверждено: снимок + код
 
+**Исправлено, этап 25i3, 06.12.2026.** «Start Review» — `Button` `.borderedProminent` и рядом кнопка-стрелка с меню способов занятия, той же высоты; пока в «Today» есть работа, ведущий шаг «Getting Started» серый — синяя на странице одна, в обеих темах. Снимки после — `build/design-review/shots-25i3/Э-02_home-due_typical_*_min-window.png`. DECISIONS п. 216.
+
 ### Д-002 · Э-02 Home → «Getting Started» после интро · серьёзность 3 · усилие S · этап 25i3
 Снимок: Э-02_home-after-intro_empty_light.png, Э-02_home-after-intro_empty_dark.png, Л-07_introduction-sheet_empty_light.png
 Видно: первый экран после интро — строка «Add your first words» с кнопками «Add a…» (синяя),
@@ -593,6 +595,8 @@ SwiftUI рисует его серым. В интро и в занятии гл�
 Правка: на шаге «words» одна главная кнопка «Add a Word» и меню «More Ways» (Ask Wordy…, From
 Anki, From Words); или кнопки вторым рядом под текстом. `Words/Features/Home/StartBlockView.swift:118-133`.
 Подтверждено: снимок + код
+
+**Исправлено, этап 25i3, 06.12.2026.** Вариант А: «Add a Word» и меню «More Ways» (Ask Wordy for a First Deck…, From Anki…, From Words…). На окне 860×560 ни одна кнопка не обрезана; пока виден шаг, в «Today» нет второй «Add Words». Снимки после — `build/design-review/shots-25i3/Э-02_home-after-intro_fresh_*_min-window.png`. DECISIONS п. 216.
 
 ### Д-003 · Э-03 Итог занятия · серьёзность 2 (было 3) · усилие M · этап 25i5
 Снимок: Э-03_study-complete_typical_light.png
@@ -770,6 +774,8 @@ Words) — только значки. Искры не говорят «напи�
 Норма: пустое состояние даёт прямой путь к главному действию (§6.3, [14]).
 Правка: кнопка «Start Review», если есть что повторять, иначе «Add Words».
 Подтверждено: снимок
+
+**Исправлено, этап 25i3, 06.12.2026.** Пустой вид — до первого ответа в языке; кнопка «Add Words» без слов, «Start Review», если на сегодня есть работа (`StatisticsData.Blank`, проверки в `Tests/StartChecks.swift`). Снимки после — `build/design-review/shots-25i3/Э-11_*`. DECISIONS п. 216.
 
 ### Д-018 · Листы с пустой серединой · серьёзность 1 · усилие S · этап 25i7
 Снимок: Л-07_introduction-sheet_empty_light.png, Л-07_starter-deck-sheet_empty_dark.png, Л-07_starter-deck-result_empty_dark.png, Л-08_dictation-phrases-sheet_typical_light.png, Л-08_dictation-sentences-sheet_typical_light.png
@@ -1009,6 +1015,8 @@ Activity — больше половины первого экрана о том
 
 **Решение пользователя 06.12.2026:** А — This Week и Activity прячутся до первого ответа. Этап
 25i3, DECISIONS п. 212.
+
+**Сделано, этап 25i3, 06.12.2026.** This Week — с первого ответа в библиотеке (серия общая), Activity — с первого ответа в языке, не практики (`HomeData.Panels`, проверки в `Tests/StartChecks.swift`). Снимки — `Э-02_home-after-intro_fresh_*` (только «Getting Started» и «Today») и `Э-02_home-first-answer_light_min-window.png` в `build/design-review/shots-25i3/`. DECISIONS п. 216.
 
 ### П-003 · Серия и заморозки · серьёзность 0
 Видно: Э-02_home-due_typical_light — пятница пропущена, серия «1 day», при этом «2 freezes left this

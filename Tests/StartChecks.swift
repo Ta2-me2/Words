@@ -300,3 +300,69 @@ func checkStartIntroduction() async {
     catch { failure = error as? AIFailure }
     check("a failure is the engine's own", failure == .noNetwork)
 }
+
+/// Home and Statistics before there is anything to count (stage 25i3,
+/// DECISIONS 216): This Week from the first answer in the library, Activity
+/// from the first in the language, and an empty Statistics that offers the
+/// next step.
+func checkFirstAnswers() {
+    let day = moment(2026, 3, 12, 9)
+    var library = Library()
+    let german = LanguageProfile(name: "German", learningCode: "de", nativeCode: "en")
+    let french = LanguageProfile(name: "French", learningCode: "fr", nativeCode: "en")
+    library.upsert(german)
+    library.upsert(french)
+    let haus = Entry(profileID: german.id, term: "Haus", meaning: "house")
+    library.upsert(haus)
+
+    func answer(_ profile: LanguageProfile, _ entry: Entry, practice: Bool = false) -> ReviewRecord {
+        ReviewRecord(
+            profileID: profile.id, entryID: entry.id, cardID: entry.cards[0].id,
+            reviewedAt: day, grade: .good, stageBefore: .new, stageAfter: .learning,
+            intervalBeforeDays: 0, intervalAfterDays: 0, dueAfter: nil, isPractice: practice
+        )
+    }
+    func panels(_ profile: LanguageProfile) -> HomeData.Panels {
+        HomeData.snapshot(in: library, profile: profile, now: day).panels
+    }
+    func blank(_ profile: LanguageProfile) -> StatisticsData.Blank? {
+        StatisticsData.Blank(
+            summary: StatisticsData.snapshot(in: library, profileID: profile.id, now: day).summary,
+            counts: library.counts(for: profile.id, asOf: day)
+        )
+    }
+
+    section("Home before the first answer")
+
+    check("no week before any answer", !panels(german).week)
+    check("and no activity", !panels(german).activity)
+
+    section("Statistics with nothing to count")
+
+    check("a language without words offers Add Words", blank(french) == .addWords)
+    check("words without answers offer Start Review", blank(german) == .startReview)
+
+    var waiting = library
+    var profile = german
+    profile.dailyNewLimit = 0
+    waiting.upsert(profile)
+    check("words, no answers and nothing for today: no button",
+          StatisticsData.Blank(
+              summary: StatisticsData.snapshot(in: waiting, profileID: german.id, now: day).summary,
+              counts: waiting.counts(for: german.id, asOf: day)
+          ) == .waiting)
+
+    section("Home after the first answer")
+
+    library.reviews.append(answer(german, haus, practice: true))
+    check("practice starts the week: the streak counts it", panels(german).week)
+    check("but not the activity, which does not count practice", !panels(german).activity)
+    check("and Statistics still has nothing to count", blank(german) == .startReview)
+
+    library.reviews.append(answer(german, haus))
+    check("a review shows the activity", panels(german).activity)
+    check("and Statistics is the statistics", blank(german) == nil)
+
+    check("a second language has the week from the first", panels(french).week)
+    check("but its own empty activity is not shown", !panels(french).activity)
+}

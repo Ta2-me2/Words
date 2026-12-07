@@ -1623,9 +1623,6 @@
     "90% suits most people." : {
 
     },
-    "A .wordspack file from another copy of Words" : {
-
-    },
     "A conversation with Wordy could not be saved." : {
 
     },
@@ -2192,13 +2189,13 @@
     "Ask Wordy anything" : {
 
     },
+    "Ask Wordy for a First Deck…" : {
+
+    },
     "Ask Wordy for Phrases…" : {
 
     },
     "Ask Wordy for Sentences…" : {
-
-    },
-    "Ask Wordy…" : {
 
     },
     "At %lld%%, about %lld in 100 will be forgotten." : {
@@ -2347,9 +2344,6 @@
 
     },
     "Choose AI…" : {
-
-    },
-    "Choose an AI first, and Wordy can write your first deck" : {
 
     },
     "Choose an AI for Wordy" : {
@@ -3111,6 +3105,9 @@
     "From Anki" : {
 
     },
+    "From Anki…" : {
+
+    },
     "From the introduction" : {
 
     },
@@ -3118,6 +3115,9 @@
 
     },
     "From Words" : {
+
+    },
+    "From Words…" : {
 
     },
     "frozen" : {
@@ -3851,10 +3851,10 @@
     "Let Wordy remember what you tell him" : {
 
     },
-    "Let’s get you set up." : {
+    "Let Wordy write a first deck, or import from Anki or another copy of Words" : {
 
     },
-    "Let’s go" : {
+    "Let’s get you set up." : {
 
     },
     "Level" : {
@@ -3994,6 +3994,9 @@
 
     },
     "More voices: System Settings ▸ Accessibility ▸ Spoken Content." : {
+
+    },
+    "More Ways" : {
 
     },
     "morning, afternoon, evening or night; the line is left out until there is a habit." : {
@@ -4544,6 +4547,12 @@
 
     },
     "Other (OpenAI-compatible)" : {
+
+    },
+    "Other ways to study" : {
+
+    },
+    "Other Ways to Study" : {
 
     },
     "Oval" : {
@@ -5168,6 +5177,12 @@
 
     },
     "Sound" : {
+
+    },
+    "Sound Off" : {
+
+    },
+    "Sound On" : {
 
     },
     "Space moves to the next word · Return checks · ⌘R hears it again" : {
@@ -5929,6 +5944,12 @@
     "Turn On…" : {
 
     },
+    "Turn the sound off" : {
+
+    },
+    "Turn the sound on" : {
+
+    },
     "Tutor" : {
 
     },
@@ -6303,9 +6324,6 @@
 
     },
     "Wordy Writes" : {
-
-    },
-    "Wordy writes a first deck of %lld words for your level" : {
 
     },
     "Wordy writes an example for each word that has none." : {

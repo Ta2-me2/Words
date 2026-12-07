@@ -235,7 +235,10 @@ struct WindowContent: View {
     var body: some View {
         Group {
             if host.windowAllowed {
-                RootView().onAppear { host.windowOpened() }
+                RootView()
+                    .onAppear { host.windowOpened() }
+                    // A first launch: the window waits, hidden, for Wordy to draw it (F50).
+                    .background(PreludeWindowCatcher())
             } else {
                 Color.clear.onAppear { host.hideStrayWindow() }
             }

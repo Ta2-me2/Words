@@ -13,6 +13,7 @@ struct HomeView: View {
     @Environment(LibraryStore.self) private var store
     @Environment(Router.self) private var router
     @Environment(AppClock.self) private var clock
+    @Environment(AIHub.self) private var ai
 
     /// What the blocks below say, worked out once for the library as it stands
     /// and the time it is, not once per block (A-038).
@@ -47,18 +48,36 @@ struct HomeView: View {
         )
     }
 
+    /// The rows "Getting Started" has left: Home asks too, because while the
+    /// words row offers "Add a Word", Today does not offer it a second time.
+    private var steps: [StartStep] {
+        StartBlockView.remaining(reading: start.wrappedValue, library: store.library, readiness: ai.engine.readiness)
+    }
+
+    /// Whether Today has work in it. While it does, "Start Review" is the one
+    /// blue button on the page and the next step of "Getting Started" waits its
+    /// turn in grey (Д-001).
+    private var hasWork: Bool {
+        counts.total > 0 || isUnfinished
+    }
+
     var body: some View {
+        let snapshot = snapshot
+        let steps = steps
+
         ScrollView {
             VStack(alignment: .leading, spacing: Metrics.sectionSpacing) {
                 if let failure = store.inboxFailure { inboxFailure(failure) }
-                StartBlockView(reading: start)
-                today
-                WeekBlock(
-                    profile: profile, status: snapshot.streak,
-                    study: data.study(in: store.library, revision: store.revision, profileID: profile.id),
-                    tally: snapshot.tally
-                )
-                activity
+                StartBlockView(reading: start, steps: steps, leads: !hasWork)
+                today(offersWords: !steps.contains(.words))
+                if snapshot.panels.week {
+                    WeekBlock(
+                        profile: profile, status: snapshot.streak,
+                        study: data.study(in: store.library, revision: store.revision, profileID: profile.id),
+                        tally: snapshot.tally
+                    )
+                }
+                if snapshot.panels.activity { activity }
                 if !snapshot.difficult.isEmpty { difficultWords }
                 if !snapshot.totals.isEmpty { languages }
             }
@@ -122,7 +141,9 @@ struct HomeView: View {
         store.library.snapshot(profileID: profile.id, asOf: clock.now) != nil
     }
 
-    private var today: some View {
+    /// - Parameter offersWords: whether an empty language gets its own "Add
+    ///   Words" here; not while "Getting Started" is offering the same thing.
+    private func today(offersWords: Bool) -> some View {
         let counts = counts
         let tomorrow = snapshot.tomorrow
 
@@ -148,21 +169,35 @@ struct HomeView: View {
                                 .help("Which way round the cards are asked")
                         }
 
-                        if counts.total > 0 || isUnfinished {
-                            // A split button: the ordinary thing on the left,
-                            // and every other way to study behind the arrow.
-                            Menu {
-                                StudyMenuContent(profile: profile, deck: nil, store: store, router: router, clock: clock)
-                            } label: {
-                                Text(isUnfinished ? "Continue Review" : "Start Review")
-                            } primaryAction: {
-                                router.startStudy()
+                        if hasWork {
+                            // The ordinary thing, blue, and every other way to
+                            // study behind the arrow beside it. Two buttons,
+                            // not a `Menu` with a primary action: SwiftUI draws
+                            // that grey whatever its style (Д-001).
+                            HStack(spacing: 4) {
+                                Button {
+                                    router.startStudy()
+                                } label: {
+                                    Text(isUnfinished ? "Continue Review" : "Start Review")
+                                }
+                                .buttonStyle(.borderedProminent)
+                                .keyboardShortcut(.defaultAction)
+
+                                Menu {
+                                    StudyMenuContent(profile: profile, deck: nil, store: store, router: router, clock: clock)
+                                } label: {
+                                    // Text, not a bare image: an image alone
+                                    // makes the button smaller than its
+                                    // neighbour at the large size.
+                                    Text(Image(systemName: "chevron.down"))
+                                }
+                                .menuStyle(.button)
+                                .menuIndicator(.hidden)
+                                .help("Other ways to study")
+                                .accessibilityLabel(Text("Other Ways to Study"))
                             }
-                            .menuStyle(.button)
-                            .buttonStyle(.borderedProminent)
                             .controlSize(.large)
                             .fixedSize()
-                            .keyboardShortcut(.defaultAction)
                         } else if counts.words > 0 {
                             HStack(spacing: 12) {
                                 Label("Up to date", systemImage: "checkmark.circle")
@@ -178,7 +213,7 @@ struct HomeView: View {
                                 .controlSize(.large)
                                 .fixedSize()
                             }
-                        } else {
+                        } else if offersWords {
                             Button("Add Words") { router.newWord() }
                                 .controlSize(.large)
                         }

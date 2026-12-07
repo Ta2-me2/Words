@@ -12,6 +12,7 @@ struct StatisticsView: View {
 
     @Environment(LibraryStore.self) private var store
     @Environment(AppClock.self) private var clock
+    @Environment(Router.self) private var router
 
     /// What the sections below say, worked out once for the library as it
     /// stands and the time it is, not once per section (A-039).
@@ -26,12 +27,10 @@ struct StatisticsView: View {
 
     var body: some View {
         Group {
-            if summary.words == 0 {
-                LibraryEmptyState(
-                    title: "Nothing to Count Yet",
-                    message: "Statistics appear after your first reviews.",
-                    symbol: "chart.bar"
-                )
+            if let blank = StatisticsData.Blank(
+                summary: summary, counts: store.deckCounts(for: profile.id, asOf: clock.now).language
+            ) {
+                empty(blank)
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: Metrics.sectionSpacing) {
@@ -51,6 +50,27 @@ struct StatisticsView: View {
         .navigationTitle(AppSection.statistics.title)
         // Each time the screen comes back: Dictation may have been played since.
         .task(id: profile.id) { dictation = await DictationStore.peekDays(for: profile.id) }
+    }
+
+    /// Not a dead end: the empty page offers the step that fills it (Д-017).
+    private func empty(_ blank: StatisticsData.Blank) -> some View {
+        LibraryEmptyState(
+            title: "Nothing to Count Yet",
+            message: "Statistics appear after your first reviews.",
+            symbol: "chart.bar",
+            actionTitle: step(for: blank),
+            action: { blank == .addWords ? router.newWord() : router.startStudy() }
+        )
+    }
+
+    /// Plain returns, not a `switch` expression: the compiler takes only the
+    /// first branch of one into the String Catalog.
+    private func step(for blank: StatisticsData.Blank) -> LocalizedStringResource? {
+        switch blank {
+        case .addWords: return "Add Words"
+        case .startReview: return "Start Review"
+        case .waiting: return nil
+        }
     }
 
     private var time: StudyTime {

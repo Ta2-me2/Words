@@ -111,6 +111,29 @@ is built from `FirstLaunch.sampleEntry` and is never saved; a made-up language
 has no text for it and skips it. `CloudShape` and `WordmarkPalette` remain only
 for the logo's burst.
 
+On a real first launch (no `Library.json` in the data folder, a window wanted,
+motion not reduced; `WORDS_INTRO_PRELUDE=1`/`0` forces it on or off) the window
+does not simply appear (F50). `PreludeWindowCatcher`, in the window's
+background, sets the window's alpha to 0 as it is attached; `PreludeStage`
+centres it, waits for `IntroView` to report where its Wordy stands, and plays
+the prelude in a clear, borderless `PreludePanel` over the whole screen:
+Wordy peeks out from behind the top right corner, notices the learner, hops
+out, is glad, jumps to the exact point where the window's Wordy stands, and
+draws the window's outline with sparks before its backdrop fills in
+(`PreludeScene`). Then the window fades in under the fading panel. A click,
+Return, Space or Escape skips to the hand-over; a watchdog shows the window
+if anything goes wrong. All timing and geometry is in `Model/IntroPrelude.swift`
+(`PreludeTimeline`, `PreludeMoves`, `PreludeOutline`, `PreludeSpark`, `PreludeMark`,
+`IntroTyping`) and checked in `Tests/IntroPreludeChecks.swift`.
+
+Wordy's lines in the introduction are typed out (`IntroLine`): the whole text is
+laid out at once with the untyped letters clear, so the cloud never resizes;
+the field and buttons arrive under it once it has been said. Music and sounds
+(`IntroSound`) are synthesised by `Model/IntroScore.swift` from sine waves and
+noise, rendered once off the main thread and played through one
+`AVAudioEngine` with a reverb; the speaker in the corner turns them off
+(`UserDefaults` `intro.sound`). No audio files ship with the app.
+
 After the introduction Home opens with "Getting Started" (`StartBlockView`): a
 row per first step — words, an AI for Wordy, Words EX — each with the button
 that goes there and "Hide". The rules are `StartBlock.remaining` in `Model`
@@ -124,7 +147,21 @@ are shared by every data folder and another library must begin from the
 beginning. Any library with an undone step sees the block, including one from
 before 2.0. The AI and Words EX buttons open the Settings window on the right
 tab through `AppSettings.settingsTab`, which `SettingsView` binds its `TabView`
-to.
+to. Every row has one button, so all of them fit at the smallest window; the
+words row keeps its other ways in (a first deck from Wordy, Anki, a
+`.wordspack`) behind a "More Ways" menu. Home works out the rows itself
+(`StartBlockView.remaining`) and tells the block whether its top row leads:
+while Today has work, "Start Review" — a plain prominent button beside an
+arrow that holds the other ways to study — is the one blue button on the
+page, and while the words row is there Today has no "Add Words" of its own.
+
+Home shows nothing about the past before there is one (`HomeData.Panels`):
+This Week appears with the first answer anywhere in the library, practice
+included, because its streak is the library's; Activity with the first answer
+in the language that is not practice, the only kind its squares count.
+Statistics is an empty state until the language has an answer, and offers
+the step that fills it — "Add Words" or "Start Review"
+(`StatisticsData.Blank`).
 
 The fourth row is "Tell Wordy about yourself" (`IntroductionSheet`): a goal, a
 level and minutes a day, chosen from lists so it works before any AI is set

@@ -28,6 +28,25 @@ final class HomeData {
         /// Whether the across-languages block is worth showing, and if so what
         /// it says. Empty when it is not.
         var totals: [LanguageTotals]
+        var panels: Panels
+    }
+
+    /// Which of the blocks about the past are shown. None of them before there
+    /// is a past: a new person's first screen was more than half dashes, "0
+    /// days" and a year of empty squares (П-002, DECISIONS 216).
+    struct Panels: Equatable {
+        /// This Week: from the first answer anywhere in the library, because
+        /// the streak it leads with is the library's, not the language's — a
+        /// second language must not start without it.
+        var week: Bool
+        /// Activity: from the first answer in this language, the only one its
+        /// squares count. Practice is not counted there, so not here either.
+        var activity: Bool
+
+        init(tally: ReviewTally, profileID: UUID) {
+            week = !tally.studiedDays.isEmpty
+            activity = !(tally.days[profileID]?.isEmpty ?? true)
+        }
     }
 
     /// The span of the activity calendar: a year, which is the span this shape
@@ -93,7 +112,8 @@ final class HomeData {
             difficult: Insights.difficult(entries: library.entries, profileID: profile.id, limit: difficultLimit),
             totals: showsLanguages
                 ? Insights.totals(profiles: library.profiles, entries: library.entries, tally: tally, extras: library.extras, asOf: now, calendar: calendar)
-                : []
+                : [],
+            panels: Panels(tally: tally, profileID: profile.id)
         )
     }
 }
