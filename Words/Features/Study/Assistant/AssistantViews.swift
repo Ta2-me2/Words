@@ -105,6 +105,11 @@ struct AssistantPanel: View {
     /// the newest line, the field at the bottom (Chats section).
     var fullPage = false
 
+    /// On a page of its own (Chats), the conversation is one column at the
+    /// reading measure — the text inside the 24-point margins is
+    /// `Metrics.readableWidth` — with the field under it as wide (Д-021).
+    static let pageColumn = Metrics.readableWidth + 48
+
     /// Where each answer has been put, so that the button says so.
     @State private var saved: [UUID: AnswerTarget] = [:]
 
@@ -231,7 +236,7 @@ struct AssistantPanel: View {
                 .padding(.horizontal, fullPage ? 24 : 14)
                 .padding(.top, fullPage ? 20 : 14)
                 .padding(.bottom, fullPage ? 12 : 0)
-                .frame(maxWidth: fullPage ? 760 : .infinity, alignment: .leading)
+                .frame(maxWidth: fullPage ? Self.pageColumn : .infinity, alignment: .leading)
                 .frame(maxWidth: .infinity)
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { conversationHeight = $0 }
             }
@@ -540,7 +545,7 @@ struct AssistantPanel: View {
         }
         // Concentric with the glass round it: 22 − 8 = 14.
         .padding(8)
-        .frame(maxWidth: fullPage ? 784 : .infinity)
+        .frame(maxWidth: fullPage ? Self.pageColumn + 24 : .infinity)
         .frame(maxWidth: .infinity)
         .padding(.bottom, fullPage ? 8 : 0)
     }

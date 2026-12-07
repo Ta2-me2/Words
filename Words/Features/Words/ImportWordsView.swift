@@ -203,9 +203,13 @@ struct ImportWordsView: View {
                     Text("Already here")
                         .font(.caption)
                         .foregroundStyle(Palette.secondaryText)
+                        .lineLimit(1)
+                        .fixedSize()
                 }
             }
-            .width(min: 70, ideal: 90)
+            // As wide as the words in it, whole: the room comes out of
+            // Example, which wraps (Д-020).
+            .width(min: 96, ideal: 100)
         }
         .alternatingRowBackgrounds(.disabled)
         .frame(height: 210)

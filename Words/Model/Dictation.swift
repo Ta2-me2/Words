@@ -182,17 +182,28 @@ nonisolated struct DictationResult: Hashable, Sendable {
     var words: [DictationWord]
     /// Words typed where the phrase had none.
     var extra: [String]
+    /// The phrase was shown ("Show Me") before it was checked. The words are
+    /// still marked as they stand in the boxes — they are right, and the
+    /// screen says so — but none of them was heard, so none is earned.
+    var wasShown = false
 
     var mistakes: Int { words.count { $0.isFaulty } + extra.count }
     var isPerfect: Bool { mistakes == 0 && !words.contains { $0.mark == .almost } }
     var isRight: Bool { mistakes == 0 }
+
+    /// Words that count as caught: what the accuracy, the day and the
+    /// phrase's record add up. Nothing, once the phrase was shown.
+    var wordsRight: Int { wasShown ? 0 : words.count { !$0.isFaulty } }
+
+    /// A phrase that counts towards "every word" and a run in a row.
+    var isClean: Bool { isPerfect && !wasShown }
 
     /// Of the words wanted, how many arrived — the figure the statistics are
     /// built on, because a learner who gets seven words of eight has not
     /// simply failed.
     var accuracy: Double {
         guard !words.isEmpty else { return 0 }
-        return Double(words.count { !$0.isFaulty }) / Double(words.count)
+        return Double(wordsRight) / Double(words.count)
     }
 }
 

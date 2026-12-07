@@ -229,9 +229,9 @@ final class DictationStore {
 
         record.scheduling = scheduler.nextState(for: record.scheduling, grade: grade, at: now, retention: retention)
         record.attempts += 1
-        if result.isPerfect { record.perfect += 1 }
+        if result.isClean { record.perfect += 1 }
         record.wordsWanted += result.words.count
-        record.wordsRight += result.words.count { !$0.isFaulty }
+        record.wordsRight += result.wordsRight
         record.lastSeenAt = now
         progress.records[item.key] = record
 
@@ -241,7 +241,7 @@ final class DictationStore {
             day.exercises += 1
             if wasNew { day.newDone += 1 } else { day.reviewsDone += 1 }
             day.wordsWanted += result.words.count
-            day.wordsRight += result.words.count { !$0.isFaulty }
+            day.wordsRight += result.wordsRight
             day.seconds += seconds
             progress.days[key] = day
         } else {

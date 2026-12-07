@@ -890,3 +890,51 @@ func checkDictationPhrases() async {
     let old = try? decoder.decode(DictationSentence.self, from: Data(#"{"text": "Guten Tag"}"#.utf8))
     check("a sentence written before it opens as the learner's", old != nil && old?.aiWritten == false)
 }
+
+/// "Show Me" gives the phrase away: the words land in the boxes right, but
+/// none of them was heard, so none is earned (25i8).
+func checkDictationShown() async {
+    section("Dictation: a phrase shown is not a phrase caught")
+
+    let day = Date(timeIntervalSince1970: 1_780_000_000)
+    let items = ["das Haus", "ein Hund"].enumerated().map {
+        DictationItem(key: "written:shown\($0.offset)", text: $0.element, meaning: "", source: .written, entryID: nil)
+    }
+    let session = DictationSession(queue: DictationQueue(items: items, records: [:], allowance: 2, now: day, shuffle: false))
+
+    // First a clean phrase: a run of one, every word.
+    session.fill(from: 0, with: ["das", "Haus"])
+    session.check()
+    check("a clean phrase counts both words", session.wordsRight == 2 && session.wordsWanted == 2)
+    check("and is every word", session.perfect == 1 && session.run == 1)
+    session.advance()
+
+    session.reveal()
+    guard let shown = session.check() else { return check("a shown phrase can be checked", false) }
+    check("the boxes are still marked right", shown.result.isPerfect)
+    check("but the result knows it was shown", shown.result.wasShown && !shown.result.isClean)
+    check("no word of it is earned", shown.result.wordsRight == 0 && shown.result.accuracy == 0)
+    check("it is still wanted", session.wordsWanted == 4)
+    check("and nothing is added to the right ones", session.wordsRight == 2)
+    check("the accuracy falls", session.accuracy == 0.5)
+    check("it is not every word", session.perfect == 1)
+    check("and the run is broken", session.run == 0 && session.bestRun == 1)
+    check("graded again, as before", shown.grade == .again)
+
+    let typed = DictationCheck.mark(boxes: ["ein", "Hund"], against: "ein Hund")
+    check("a phrase typed, not shown, earns its words", typed.wordsRight == 2 && typed.isClean && !typed.wasShown)
+
+    section("Dictation: a shown phrase in the written record")
+
+    let root = dictationFolder()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let store = DictationStore(root: root)
+    await store.load(for: UUID())
+    store.record(items[1], result: shown.result, grade: .again, seconds: 4, countsTowardsTheDay: true, retention: 0.9, at: day)
+    let record = store.progress.records[items[1].key]
+    check("the phrase's record wants its words", record?.wordsWanted == 2)
+    check("and has none right", record?.wordsRight == 0)
+    check("nor a perfect answer", record?.perfect == 0)
+    let today = store.progress.days[DictationProgress.day(day)]
+    check("the day wants the words and has none right", today?.wordsWanted == 2 && today?.wordsRight == 0)
+}

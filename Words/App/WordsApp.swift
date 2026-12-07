@@ -31,7 +31,6 @@ struct WordsApp: App {
                     minHeight: Metrics.windowMinHeight
                 )
                 .task {
-                    settings.apply()
                     // A browser connected before Words was moved still points
                     // at the old place.
                     BrowserConnection.refresh(bridge: BrowserConnection.bridgeURL())

@@ -147,7 +147,8 @@ are shared by every data folder and another library must begin from the
 beginning. Any library with an undone step sees the block, including one from
 before 2.0. The AI and Words EX buttons open the Settings window on the right
 tab through `AppSettings.settingsTab`, which `SettingsView` binds its `TabView`
-to. Every row has one button, so all of them fit at the smallest window; the
+to. (`AppSettings` keeps no theme: Words looks the way the Mac is set
+to, and the `appearance` preference of earlier versions is removed at launch.) Every row has one button, so all of them fit at the smallest window; the
 words row keeps its other ways in (a first deck from Wordy, Anki, a
 `.wordspack`) behind a "More Ways" menu. Home works out the rows itself
 (`StartBlockView.remaining`) and tells the block whether its top row leads:
@@ -884,7 +885,10 @@ the chat: the card is rebuilt from the library (`CardBrief(entry:)`) or, for a
 deleted word, from what the chat remembers. A chat with no card is a free chat
 (`entryID` and `card` are optional; the instructions do not mention a card).
 `Library.put(answer:as:on:)` puts an answer on the card's note or example and keeps
-the AI mark honest.
+the AI mark honest. On its own page (`fullPage`) the conversation is one
+column centred in the pane, `AssistantPanel.pageColumn` wide — the text inside
+its margins is `Metrics.readableWidth`, so a line of an answer stays a line
+that can be read — and the field under it is as wide.
 
 ### Wordy's memory
 
@@ -1491,8 +1495,10 @@ many words, and what each begins with — and the learner types it back.
   it pointed at its own deck.
 - **The screen.** Laid out like Home — what today asks for, what the game is
   played with, how it has been going, a year of days — and the sitting itself
-  is a sheet the size of a review (`Metrics.session*`) with the same header
-  and bottom bar. A box per word, with that word's shape under it, and the
+  is a sheet the size of a review (`Metrics.session*`) with the same header.
+  Its buttons — hear again, slower, hint, show, Check or Next, and Done at the
+  end — follow the phrase in its column rather than a bar at the bottom edge
+  of the window. A box per word, with that word's shape under it, and the
   typing goes into the boxes themselves. Wordy sits in the top right corner, as
   small as beside a review card, and answers with its face only (`DictationWordy`); a sitting ends on
   a summary (`DictationSummary`) instead of closing.
@@ -1500,7 +1506,9 @@ many words, and what each begins with — and the learner types it back.
   that opens the same chat window as beside a review card; the phrase is the
   card (`CardBrief.isDictation`) and stays hidden from the replies until it has
   been marked or shown. The chat is kept as a `dictation` chat. After each
-  phrase the app writes Wordy's line (`DictationLines`); at the end the model
+  phrase the app writes Wordy's line (`DictationLines`), which is also the
+  words of the verdict under the phrase — one line, the mark's symbol and
+  colour with Wordy's words, not a status and a remark saying the same; at the end the model
   is asked for a remark from the sitting's figures (`DictationSummaryText`),
   and the app's own template stands in when it cannot answer.
   On request Wordy also helps while typing (`DictationHelp`: a letter or a
@@ -1531,7 +1539,11 @@ many words, and what each begins with — and the learner types it back.
   make — `groß` typed `gross`, `Bär` typed `Bar` or `Baer` — is *almost*: shown,
   not failed. The grade nobody presses comes out of the answer: everything
   right first time is Easy, one word out is Hard, two is Again, and a phrase
-  looked up is Again whatever was typed after it.
+  looked up is Again whatever was typed after it. A phrase looked up also
+  earns no word (`DictationResult.wasShown`, `wordsRight`, `isClean`): its
+  words are marked right on screen, where they are, but the accuracy, the
+  day, the phrase's record, "every word" and the run in a row count them as
+  wanted and not caught.
 - **The day.** The same shape as the rest of the app — a few phrases never
   heard before, plus everything that has come round again — moved by the same
   FSRS. But it is the game's own schedule, in the game's own file: however well

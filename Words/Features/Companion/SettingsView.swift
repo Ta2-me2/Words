@@ -30,19 +30,8 @@ struct SettingsView: View {
 }
 
 private struct GeneralSettings: View {
-    @Environment(AppSettings.self) private var settings
-
     var body: some View {
-        @Bindable var settings = settings
-
         Form {
-            Picker("Appearance", selection: $settings.appearance) {
-                ForEach(AppSettings.Appearance.allCases) { choice in
-                    Text(choice.title).tag(choice)
-                }
-            }
-            .pickerStyle(.segmented)
-
             BrowserSettings()
         }
         .formStyle(.grouped)

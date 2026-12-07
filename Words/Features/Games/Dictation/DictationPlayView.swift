@@ -76,14 +76,10 @@ struct DictationPlayView: View {
 
             if session.isFinished {
                 summaryView
-                finishBar
+            } else if let item = session.item {
+                phrase(item)
             } else {
-                if let item = session.item {
-                    phrase(item)
-                } else {
-                    Spacer()
-                }
-                footer
+                Spacer()
             }
         }
         .frame(width: Metrics.sessionWidth, height: Metrics.sessionHeight)
@@ -139,7 +135,8 @@ struct DictationPlayView: View {
     }
 
     /// What is heard and typed. Wordy sits in the corner of it, the size it
-    /// is beside a card in a review.
+    /// is beside a card in a review. The buttons follow the phrase rather
+    /// than sitting in a bar at the bottom edge of the window (Д-030).
     private func phrase(_ item: DictationItem) -> some View {
         ScrollView {
             VStack(spacing: 26) {
@@ -150,6 +147,7 @@ struct DictationPlayView: View {
                 case .marked(let result, _):
                     marked(result, item: item)
                 }
+                controls
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 28)
@@ -636,14 +634,6 @@ struct DictationPlayView: View {
 
             verdict(result)
 
-            if let line {
-                Text(line)
-                    .font(.callout)
-                    .italic()
-                    .foregroundStyle(Palette.secondaryText)
-                    .multilineTextAlignment(.center)
-            }
-
             if canAsk, !result.isPerfect, !session.revealed {
                 if let explanation {
                     Text(explanation)
@@ -712,24 +702,31 @@ struct DictationPlayView: View {
         }
     }
 
+    /// One line on the phrase just marked: the mark's symbol and colour, and
+    /// Wordy's line as its words — the line says the same thing, only more of
+    /// it ("3 in a row", which word to catch), so it is not said twice (Д-019).
     @ViewBuilder
     private func verdict(_ result: DictationResult) -> some View {
-        if session.revealed {
-            Label("Shown to you — it will come round again", systemImage: "eye")
-                .foregroundStyle(Palette.secondaryText)
-        } else if result.isPerfect {
-            StatusLabel(.complete, text: Text("Every word"), systemImage: "checkmark.circle.fill")
-        } else if result.isRight {
-            StatusLabel(.warning, text: Text("Right — mind the spelling"), systemImage: "checkmark.circle")
-        } else {
-            Label("\(result.mistakes) words to catch next time", systemImage: "arrow.counterclockwise")
-            .foregroundStyle(Palette.secondaryText)
+        let said = line.map { Text($0) }
+        Group {
+            if session.revealed {
+                Label { said ?? Text("Shown to you — it will come round again") } icon: { Image(systemName: "eye") }
+                    .foregroundStyle(Palette.secondaryText)
+            } else if result.isPerfect {
+                StatusLabel(.complete, text: said ?? Text("Every word"), systemImage: "checkmark.circle.fill")
+            } else if result.isRight {
+                StatusLabel(.warning, text: said ?? Text("Right — mind the spelling"), systemImage: "checkmark.circle")
+            } else {
+                Label { said ?? Text("\(result.mistakes) words to catch next time") } icon: { Image(systemName: "arrow.counterclockwise") }
+                    .foregroundStyle(Palette.secondaryText)
+            }
         }
+        .multilineTextAlignment(.center)
     }
 
-    // MARK: - Below
+    // MARK: - Below the phrase
 
-    private var footer: some View {
+    private var controls: some View {
         VStack(spacing: 8) {
             HStack(spacing: 10) {
                 // Not ⌘R, which is Start Review in the menu bar, and not ⌘H,
@@ -780,11 +777,7 @@ struct DictationPlayView: View {
                 .font(.caption)
                 .foregroundStyle(Palette.secondaryText)
         }
-        .padding(.horizontal, Metrics.cardPadding)
-        .padding(.vertical, 14)
         .frame(maxWidth: .infinity)
-        .background(.bar)
-        .overlay(alignment: .top) { Divider() }
     }
 
     private var keyHint: LocalizedStringResource {
@@ -830,6 +823,9 @@ struct DictationPlayView: View {
                         .foregroundStyle(Palette.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+
+                finishButton
+                    .padding(.top, 6)
         }
         .padding(.top, 28)
         .padding(.horizontal, Metrics.cardPadding)
@@ -837,8 +833,9 @@ struct DictationPlayView: View {
         .overlay(alignment: .topTrailing) { wordyCorner }
     }
 
-    private var finishBar: some View {
-        VStack(spacing: 8) {
+    /// Under what was done, not in a bar at the bottom edge (Д-030).
+    private var finishButton: some View {
+        HStack(spacing: 10) {
             Button("Done", action: finish)
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
@@ -848,11 +845,6 @@ struct DictationPlayView: View {
                 .font(.caption)
                 .foregroundStyle(Palette.secondaryText)
         }
-        .padding(.horizontal, Metrics.cardPadding)
-        .padding(.vertical, 14)
-        .frame(maxWidth: .infinity)
-        .background(.bar)
-        .overlay(alignment: .top) { Divider() }
     }
 
     // MARK: - Doing

@@ -171,15 +171,16 @@ final class DictationSession {
     @discardableResult
     func check() -> (result: DictationResult, grade: ReviewGrade, seconds: Double)? {
         guard phase == .typing, let item else { return nil }
-        let result = DictationCheck.mark(boxes: boxes, against: item.text)
+        var result = DictationCheck.mark(boxes: boxes, against: item.text)
+        result.wasShown = revealed
         let grade = DictationCheck.grade(result, replays: replays + (hints > 0 ? 1 : 0), revealed: revealed)
         lastSeconds = max(0, Date.now.timeIntervalSince(startedAt))
 
         if grade == .again { missed.insert(item.key) }
 
         wordsWanted += result.words.count
-        wordsRight += result.words.count { !$0.isFaulty }
-        if result.isPerfect {
+        wordsRight += result.wordsRight
+        if result.isClean {
             perfect += 1
             run += 1
             bestRun = max(bestRun, run)
