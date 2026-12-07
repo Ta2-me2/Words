@@ -122,7 +122,7 @@ out, is glad, jumps to the exact point where the window's Wordy stands, and
 draws the window's outline with sparks before its backdrop fills in
 (`PreludeScene`). Then the window fades in under the fading panel. A click,
 Return, Space or Escape skips to the hand-over; a watchdog shows the window
-if anything goes wrong. All timing and geometry is in `Model/IntroPrelude.swift`
+if anything goes wrong. All timing and geometry is in `Model/IntroPrelude.swift`, on the model's own `PlanePoint` and `PlaneRect` (`Model/Plane.swift`: Foundation alone gives `CGRect` no `midX` and `CGPoint` no equality; `PlaneGeometry.swift` in the prelude's views turns them into CoreGraphics),
 (`PreludeTimeline`, `PreludeMoves`, `PreludeOutline`, `PreludeSpark`, `PreludeMark`,
 `IntroTyping`) and checked in `Tests/IntroPreludeChecks.swift`.
 

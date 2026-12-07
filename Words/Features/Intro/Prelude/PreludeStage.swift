@@ -148,11 +148,11 @@ final class PreludeStage {
             landing = CGPoint(x: onScreen.x - frame.minX, y: frame.maxY - onScreen.y)
         }
 
-        let moves = PreludeMoves(screen: local(screen.visibleFrame), to: landing, size: IntroLayout.wordySize)
+        let moves = PreludeMoves(screen: PlaneRect(local(screen.visibleFrame)), to: PlanePoint(landing), size: IntroLayout.wordySize)
         let scene = PreludeScene(
             stage: self,
             moves: moves,
-            outline: PreludeOutline(rect: windowRect, radius: IntroLayout.windowCorner)
+            outline: PreludeOutline(rect: PlaneRect(windowRect), radius: IntroLayout.windowCorner)
         )
         let panel = PreludePanel(frame: frame, content: scene) { [weak self] in self?.skip() }
         self.panel = panel

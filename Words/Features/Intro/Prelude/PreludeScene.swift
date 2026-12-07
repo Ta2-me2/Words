@@ -26,9 +26,9 @@ struct PreludeScene: View {
                 // something is about to start.
                 Color.black.opacity(dimming(at: t))
 
-                glass(at: t, around: wordy.point)
+                glass(at: t, around: wordy.point.cg)
                 line(at: t)
-                specks(at: t, from: wordy.point)
+                specks(at: t, from: wordy.point.cg)
 
                 creature(wordy, phase: phase)
                 wonder(at: t, over: wordy)
@@ -37,7 +37,7 @@ struct PreludeScene: View {
         }
         .ignoresSafeArea()
         .onAppear {
-            colours = sparks.map { WordmarkPalette.colour(at: $0.origin) }
+            colours = sparks.map { WordmarkPalette.colour(at: $0.origin.cg) }
         }
     }
 
@@ -48,7 +48,7 @@ struct PreludeScene: View {
             .scaleEffect(x: 1 + frame.squash, y: 1 - frame.squash, anchor: .bottom)
             .rotationEffect(.degrees(frame.lean))
             .scaleEffect(frame.scale)
-            .position(frame.point)
+            .position(frame.point.cg)
     }
 
     /// Question marks popping up round it, one after another, while it looks
@@ -127,7 +127,7 @@ struct PreludeScene: View {
                 endPoint: CGPoint(x: outline.rect.midX, y: outline.rect.maxY)
             )
             for side in [PreludeOutline.Side.left, .right] {
-                let points = outline.trail(side, to: traced)
+                let points = outline.trail(side, to: traced).map(\.cg)
                 guard let first = points.first else { continue }
                 var path = Path()
                 path.move(to: first)
@@ -162,7 +162,7 @@ struct PreludeScene: View {
             var glow = canvas
             glow.addFilter(.blur(radius: 3))
             for (index, spark) in sparks.enumerated() {
-                guard let place = spark.place(at: t, from: wordy, wordySize: Double(IntroLayout.wordySize), outline: outline)
+                guard let place = spark.place(at: t, from: PlanePoint(wordy), wordySize: Double(IntroLayout.wordySize), outline: outline)
                 else { continue }
                 let r = spark.radius
                 let dot = CGRect(x: place.point.x - r, y: place.point.y - r, width: r * 2, height: r * 2)

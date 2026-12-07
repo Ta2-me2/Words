@@ -157,9 +157,9 @@ nonisolated enum PreludeTimeline {
 nonisolated struct PreludeMoves: Equatable, Sendable {
     /// The part of the screen that can be drawn on (no menu bar, no Dock), in
     /// the overlay's own points, y downwards.
-    var screen: CGRect
+    var screen: PlaneRect
     /// Where Wordy stands in the window once it is there.
-    var to: CGPoint
+    var to: PlanePoint
     /// Its size in the window.
     var size: Double
 
@@ -170,7 +170,7 @@ nonisolated struct PreludeMoves: Equatable, Sendable {
 
     /// One frame of it.
     struct Frame: Equatable, Sendable {
-        var point: CGPoint
+        var point: PlanePoint
         var scale: Double
         /// Degrees, clockwise.
         var lean: Double
@@ -185,23 +185,23 @@ nonisolated struct PreludeMoves: Equatable, Sendable {
     private var cornerHeight: Double { cornerSize * 0.85 }
 
     /// Out of sight, just past the right edge by the top corner.
-    var hidden: CGPoint {
-        CGPoint(x: Double(screen.maxX) + cornerSize * 0.62, y: Double(screen.minY) + cornerHeight * 0.7)
+    var hidden: PlanePoint {
+        PlanePoint(x: Double(screen.maxX) + cornerSize * 0.62, y: Double(screen.minY) + cornerHeight * 0.7)
     }
 
     /// The first look: one eye round the edge.
-    var glimpse: CGPoint {
-        CGPoint(x: Double(screen.maxX) + cornerSize * 0.2, y: Double(screen.minY) + cornerHeight * 0.7)
+    var glimpse: PlanePoint {
+        PlanePoint(x: Double(screen.maxX) + cornerSize * 0.2, y: Double(screen.minY) + cornerHeight * 0.7)
     }
 
     /// The longer look: both eyes and most of the face, still behind the edge.
-    var peek: CGPoint {
-        CGPoint(x: Double(screen.maxX) + cornerSize * 0.02, y: Double(screen.minY) + cornerHeight * 0.7)
+    var peek: PlanePoint {
+        PlanePoint(x: Double(screen.maxX) + cornerSize * 0.02, y: Double(screen.minY) + cornerHeight * 0.7)
     }
 
     /// Out from behind the corner, the whole of it on the screen.
-    var perch: CGPoint {
-        CGPoint(x: Double(screen.maxX) - cornerSize * 0.85, y: Double(screen.minY) + cornerHeight * 1.05)
+    var perch: PlanePoint {
+        PlanePoint(x: Double(screen.maxX) - cornerSize * 0.85, y: Double(screen.minY) + cornerHeight * 1.05)
     }
 
     func frame(at t: Double) -> Frame {
@@ -216,14 +216,14 @@ nonisolated struct PreludeMoves: Equatable, Sendable {
                 + (Double(peek.x) - Double(glimpse.x)) * second
             // Leaning out from behind the edge, a little more as it looks longer.
             let lean = -10 - 6 * second
-            return Frame(point: CGPoint(x: x, y: Double(peek.y)), scale: Self.cornerScale,
+            return Frame(point: PlanePoint(x: x, y: Double(peek.y)), scale: Self.cornerScale,
                          lean: lean, squash: 0, opacity: 1)
 
         case .noticing:
             // A start: up and narrower for an instant, then back.
             let p = T.progress(of: .noticing, at: t)
             let jolt = sin(min(1, p / 0.45) * .pi)
-            return Frame(point: CGPoint(x: Double(peek.x), y: Double(peek.y) - 10 * jolt),
+            return Frame(point: PlanePoint(x: Double(peek.x), y: Double(peek.y) - 10 * jolt),
                          scale: Self.cornerScale, lean: -16 + 10 * T.easeOut(p),
                          squash: -0.09 * jolt, opacity: 1)
 
@@ -233,7 +233,7 @@ nonisolated struct PreludeMoves: Equatable, Sendable {
             let x = Double(peek.x) + (Double(perch.x) - Double(peek.x)) * u
             let y = Double(peek.y) + (Double(perch.y) - Double(peek.y)) * u - sin(p * .pi) * cornerHeight * 0.55
             let squash = p < 0.12 ? 0.1 * (p / 0.12) : (p > 0.85 ? 0.12 * sin((p - 0.85) / 0.15 * .pi) : -0.05)
-            return Frame(point: CGPoint(x: x, y: y), scale: Self.cornerScale,
+            return Frame(point: PlanePoint(x: x, y: y), scale: Self.cornerScale,
                          lean: -6 * (1 - p) + 4 * sin(p * .pi), squash: squash, opacity: 1)
 
         case .rejoicing:
@@ -254,7 +254,7 @@ nonisolated struct PreludeMoves: Equatable, Sendable {
             var squash = air < 0.1 ? 0.14 * (1 - air / 0.1) : -0.08 * sin(air * .pi)
             if land > 0 { squash = 0.16 * exp(-5 * land) * cos(3 * .pi * land) }
             let lean = land > 0 ? 0 : -14 * sin(air * .pi)
-            return Frame(point: CGPoint(x: x, y: y), scale: scale, lean: lean, squash: squash, opacity: 1)
+            return Frame(point: PlanePoint(x: x, y: y), scale: scale, lean: lean, squash: squash, opacity: 1)
 
         case .tracing, .filling, .handingOff, .over:
             return Frame(point: to, scale: 1, lean: 0, squash: 0, opacity: 1)
@@ -266,8 +266,8 @@ nonisolated struct PreludeMoves: Equatable, Sendable {
 /// to the middle of the bottom — the right half clockwise, the left half its
 /// mirror. Coordinates are a screen's as SwiftUI draws it: y grows downwards.
 nonisolated struct PreludeOutline: Equatable, Sendable {
-    var rect: CGRect
-    var radius: CGFloat
+    var rect: PlaneRect
+    var radius: Double
 
     enum Side: Sendable { case left, right }
 
@@ -280,37 +280,37 @@ nonisolated struct PreludeOutline: Equatable, Sendable {
     var halfLength: Double { 2 * halfTop + straightSide + 2 * corner }
 
     /// The point `s` of the way along one half (0 the top middle, 1 the bottom middle).
-    func point(_ side: Side, at s: Double) -> CGPoint {
+    func point(_ side: Side, at s: Double) -> PlanePoint {
         let right = rightPoint(at: min(1, max(0, s)) * halfLength)
         switch side {
         case .right: return right
-        case .left: return CGPoint(x: rect.midX * 2 - right.x, y: right.y)
+        case .left: return PlanePoint(x: rect.midX * 2 - right.x, y: right.y)
         }
     }
 
-    private func rightPoint(at d: Double) -> CGPoint {
+    private func rightPoint(at d: Double) -> PlanePoint {
         let minX = Double(rect.minX), maxX = Double(rect.maxX)
         let minY = Double(rect.minY), maxY = Double(rect.maxY), midX = Double(rect.midX)
         var d = d
-        if d <= halfTop { return CGPoint(x: midX + d, y: minY) }
+        if d <= halfTop { return PlanePoint(x: midX + d, y: minY) }
         d -= halfTop
         if d <= corner {
             let angle = -Double.pi / 2 + d / max(r, 0.0001)
-            return CGPoint(x: maxX - r + cos(angle) * r, y: minY + r + sin(angle) * r)
+            return PlanePoint(x: maxX - r + cos(angle) * r, y: minY + r + sin(angle) * r)
         }
         d -= corner
-        if d <= straightSide { return CGPoint(x: maxX, y: minY + r + d) }
+        if d <= straightSide { return PlanePoint(x: maxX, y: minY + r + d) }
         d -= straightSide
         if d <= corner {
             let angle = d / max(r, 0.0001)
-            return CGPoint(x: maxX - r + cos(angle) * r, y: maxY - r + sin(angle) * r)
+            return PlanePoint(x: maxX - r + cos(angle) * r, y: maxY - r + sin(angle) * r)
         }
         d -= corner
-        return CGPoint(x: maxX - r - min(d, halfTop), y: maxY)
+        return PlanePoint(x: maxX - r - min(d, halfTop), y: maxY)
     }
 
     /// The first `s` of one half as points close enough together to draw as a line.
-    func trail(_ side: Side, to s: Double, every step: Double = 6) -> [CGPoint] {
+    func trail(_ side: Side, to s: Double, every step: Double = 6) -> [PlanePoint] {
         let s = min(1, max(0, s))
         guard s > 0 else { return [] }
         let count = max(2, Int((halfLength * s / step).rounded(.up)))
@@ -325,7 +325,7 @@ nonisolated struct PreludeSpark: Equatable, Sendable {
     var along: Double
     /// Where in Wordy it leaves from, in a unit square of its body; also what
     /// colour it is.
-    var origin: CGPoint
+    var origin: PlanePoint
     var leaves: Double
     var lands: Double
     /// How far off the straight line it bows, in points.
@@ -337,10 +337,10 @@ nonisolated struct PreludeSpark: Equatable, Sendable {
 
     /// Where it is and how bright at `t`, given where Wordy and the outline
     /// are; nil while it has not left or has gone out.
-    func place(at t: Double, from wordy: CGPoint, wordySize: Double, outline: PreludeOutline) -> (point: CGPoint, brightness: Double)? {
+    func place(at t: Double, from wordy: PlanePoint, wordySize: Double, outline: PreludeOutline) -> (point: PlanePoint, brightness: Double)? {
         guard t >= leaves, t <= lands + Self.glow else { return nil }
         let target = outline.point(side, at: along)
-        let start = CGPoint(
+        let start = PlanePoint(
             x: Double(wordy.x) + (Double(origin.x) - 0.5) * wordySize,
             y: Double(wordy.y) + (Double(origin.y) - 0.5) * wordySize * 0.85
         )
@@ -355,7 +355,7 @@ nonisolated struct PreludeSpark: Equatable, Sendable {
         let length = max(1, hypot(dx, dy))
         let arc = sin(u * .pi) * bow
         return (
-            CGPoint(x: Double(start.x) + dx * eased - dy / length * arc,
+            PlanePoint(x: Double(start.x) + dx * eased - dy / length * arc,
                     y: Double(start.y) + dy * eased + dx / length * arc),
             min(1, u * 4)
         )
@@ -369,11 +369,11 @@ nonisolated struct PreludeSpark: Equatable, Sendable {
             let side: PreludeOutline.Side = index.isMultiple(of: 2) ? .right : .left
             let along = min(1, max(0, (Double(index / 2) + random.unit()) / Double(count / 2)))
             // Inside an ellipse a little smaller than the body.
-            var origin = CGPoint(x: 0.5, y: 0.5)
+            var origin = PlanePoint(x: 0.5, y: 0.5)
             for _ in 0 ..< 16 {
                 let x = random.unit(), y = random.unit()
                 if pow((x - 0.5) / 0.42, 2) + pow((y - 0.5) / 0.38, 2) <= 1 {
-                    origin = CGPoint(x: x, y: y)
+                    origin = PlanePoint(x: x, y: y)
                     break
                 }
             }
@@ -461,9 +461,9 @@ nonisolated struct PreludeMark: Equatable, Sendable {
     static let going = 0.18
 
     /// Where it stands, from Wordy's centre, for a Wordy of `size` points.
-    func offset(wordySize size: Double) -> CGPoint {
+    func offset(wordySize size: Double) -> PlanePoint {
         let radians = angle * .pi / 180
-        return CGPoint(x: sin(radians) * distance * size, y: -cos(radians) * distance * size)
+        return PlanePoint(x: sin(radians) * distance * size, y: -cos(radians) * distance * size)
     }
 
     /// How big and how solid it is at `t`, and how far it has floated up;

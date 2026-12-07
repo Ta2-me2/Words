@@ -27,8 +27,8 @@ func checkIntroPrelude() {
 
     section("Intro prelude — Wordy's moves")
 
-    let screen = CGRect(x: 0, y: 25, width: 1512, height: 920)
-    let target = CGPoint(x: 756, y: 470)
+    let screen = PlaneRect(x: 0, y: 25, width: 1512, height: 920)
+    let target = PlanePoint(x: 756, y: 470)
     let moves = PreludeMoves(screen: screen, to: target, size: 170)
     let start = moves.frame(at: 0)
     check("it starts out of sight past the right edge",
@@ -95,9 +95,9 @@ func checkIntroPrelude() {
 
     section("Intro prelude — the outline")
 
-    let outline = PreludeOutline(rect: CGRect(x: 236, y: 140, width: 1040, height: 680), radius: 16)
+    let outline = PreludeOutline(rect: PlaneRect(x: 236, y: 140, width: 1040, height: 680), radius: 16)
     check("both halves start at the middle of the top",
-          outline.point(.right, at: 0) == CGPoint(x: 756, y: 140) && outline.point(.left, at: 0) == CGPoint(x: 756, y: 140))
+          outline.point(.right, at: 0) == PlanePoint(x: 756, y: 140) && outline.point(.left, at: 0) == PlanePoint(x: 756, y: 140))
     let rightEnd = outline.point(.right, at: 1), leftEnd = outline.point(.left, at: 1)
     check("both halves end at the middle of the bottom",
           abs(rightEnd.x - 756) < 0.01 && abs(rightEnd.y - 820) < 0.01
