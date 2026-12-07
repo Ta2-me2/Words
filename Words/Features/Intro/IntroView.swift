@@ -348,6 +348,20 @@ struct IntroView: View {
                 }
                 .animation(.smooth(duration: 0.25), value: typing)
 
+            // The same Continue as on the next step, once there is something
+            // to go on with (Д-007). Its place is kept while the field is
+            // empty, so nothing under it moves when it comes. Return in the
+            // field still answers; the button has no shortcut of its own, or
+            // one Return would answer twice.
+            let canGoOn = !Greetings.normalise(model.typed).isEmpty
+            Button("Continue", action: model.submit)
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .opacity(canGoOn ? 1 : 0)
+                .disabled(!canGoOn)
+                .accessibilityHidden(!canGoOn)
+                .animation(.easeOut(duration: 0.15), value: canGoOn)
+
             quiet("or choose from a list") { listing = true }
         }
     }

@@ -12,8 +12,14 @@ struct LanguageChoice: View {
     var onInvent: (() -> Void)?
 
     @Environment(\.dismiss) private var dismiss
+    @State private var search = ""
+    @FocusState private var searching: Bool
 
-    private let columns = [GridItem(.adaptive(minimum: 150), spacing: 10)]
+    /// Two columns: the longest name in the catalogue ("Norwegian Bokmål")
+    /// fits whole, and a longer one wraps rather than being cut (Д-022).
+    private let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
+
+    private var found: [String] { LanguageCatalog.matching(search) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -22,29 +28,48 @@ struct LanguageChoice: View {
                 subtitle: subtitle
             )
 
+            TextField("Search languages", text: $search, prompt: Text("Search languages"))
+                .textFieldStyle(.roundedBorder)
+                .focused($searching)
+                // One left: Return takes it.
+                .onSubmit { if found.count == 1 { onPick(found[0]) } }
+                .padding(.horizontal, Metrics.cardPadding)
+                .padding(.bottom, 4)
+
             ScrollView {
-                LazyVGrid(columns: columns, spacing: 10) {
-                    ForEach(LanguageCatalog.sortedCodes, id: \.self) { code in
-                        Button { onPick(code) } label: {
-                            HStack(spacing: 10) {
-                                Text(LanguageCatalog.defaultFlag(for: code))
-                                    .font(.title3)
-                                Text(LanguageCatalog.name(for: code))
-                                    .font(.body)
-                                    .lineLimit(1)
-                                Spacer(minLength: 0)
+                if found.isEmpty {
+                    Text("No language by that name")
+                        .foregroundStyle(Palette.secondaryText)
+                        .frame(maxWidth: .infinity)
+                        .padding(Metrics.cardPadding)
+                } else {
+                    LazyVGrid(columns: columns, spacing: 10) {
+                        ForEach(found, id: \.self) { code in
+                            Button { onPick(code) } label: {
+                                HStack(spacing: 10) {
+                                    Text(LanguageCatalog.defaultFlag(for: code))
+                                        .font(.title3)
+                                    Text(LanguageCatalog.name(for: code))
+                                        .font(.body)
+                                        .lineLimit(2)
+                                        .multilineTextAlignment(.leading)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    Spacer(minLength: 0)
+                                }
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 10)
+                                .frame(maxHeight: .infinity)
+                                .background {
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        .fill(.quaternary.opacity(0.35))
+                                }
+                                .contentShape(.rect(cornerRadius: 12, style: .continuous))
                             }
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 10)
-                            .background {
-                                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .fill(.quaternary.opacity(0.35))
-                            }
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.plain)
                     }
+                    .padding(Metrics.cardPadding)
                 }
-                .padding(Metrics.cardPadding)
             }
 
             SheetActions {
@@ -61,6 +86,7 @@ struct LanguageChoice: View {
             }
             .padding(Metrics.cardPadding)
         }
+        .onAppear { searching = true }
         .frame(width: 520, height: 520)
     }
 }

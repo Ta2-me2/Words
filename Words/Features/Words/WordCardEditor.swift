@@ -74,6 +74,8 @@ struct WordCardEditor: View {
     @State private var takePlayer = TakePlayer()
 
     @State private var hovered: Field?
+    /// The required field Add Word was pressed without, until it is filled.
+    @State private var missing: Field?
     @State private var isOverWord = false
     @State private var isOverGender = false
     @State private var isOverPicture = false
@@ -97,6 +99,23 @@ struct WordCardEditor: View {
 
     private enum Field: Hashable, CaseIterable {
         case term, transcription, meaning, example, exampleTranslation, note
+
+        /// What the field is, shown over it while the pointer is on it or
+        /// the cursor in it (DECISIONS п. 210): a placeholder goes as soon as
+        /// the field is filled, and a filled card does not say where what is.
+        var name: LocalizedStringResource {
+            switch self {
+            case .term: "Word"
+            case .transcription: "Pronunciation"
+            case .meaning: "Meaning"
+            case .example: "Example"
+            case .exampleTranslation: "Translation"
+            case .note: "Note"
+            }
+        }
+
+        /// A card is a word and what it means; the rest can wait.
+        var isRequired: Bool { self == .term || self == .meaning }
     }
 
     /// Room a field has beyond its text on each side, for the cursor. Taken
@@ -571,12 +590,42 @@ struct WordCardEditor: View {
         let isFocused = focus == field
         return content()
             .background { frame(isFocused: isFocused, isHovered: hovered == field) }
+            .overlay(alignment: .top) {
+                if isFocused || hovered == field || isMissing(field) {
+                    caption(for: field)
+                }
+            }
             .contentShape(.rect)
             .onTapGesture { focus = field }
             .onHover { over in
                 if over { hovered = field } else if hovered == field { hovered = nil }
             }
             .animation(.easeOut(duration: 0.12), value: isFocused)
+    }
+
+    /// Hung over the field's frame, on the card's own colour so it reads over
+    /// whatever row is above; laid over the card, so nothing moves.
+    private func caption(for field: Field) -> some View {
+        let isMissing = isMissing(field)
+        return HStack(spacing: 3) {
+            if isMissing {
+                Image(systemName: "exclamationmark.circle.fill")
+                    .foregroundStyle(Palette.critical)
+            }
+            Text(field.name)
+            if field.isRequired {
+                Text("· required")
+            }
+        }
+        .font(.caption2)
+        .foregroundStyle(Palette.secondaryText)
+        .fixedSize()
+        .padding(.horizontal, 4)
+        .background(Palette.card, in: .capsule)
+        .alignmentGuide(.top) { $0[.bottom] + Self.frameOutset.height + 1 }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .transition(.opacity)
     }
 
     private func frame(isFocused: Bool, isHovered: Bool) -> some View {
@@ -764,12 +813,13 @@ struct WordCardEditor: View {
                 }
             }
 
+            // Never greyed (Д-008): pressed too soon, it takes the cursor to
+            // what is missing and says that it is needed.
             Button("Add Word") { add() }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .frame(maxWidth: .infinity)
                 .keyboardShortcut(.defaultAction)
-                .disabled(!isComplete)
         }
         .frame(maxWidth: Metrics.readableWidth)
         .frame(maxWidth: .infinity)
@@ -917,6 +967,12 @@ struct WordCardEditor: View {
 
     private var canPaste: Bool {
         NSPasteboard.general.canReadObject(forClasses: [NSImage.self], options: nil)
+    }
+
+    /// Add Word was pressed without it, and it is still empty.
+    private func isMissing(_ field: Field) -> Bool {
+        guard missing == field else { return false }
+        return isBlank(field == .term ? draft.term : draft.meaning)
     }
 
     private func isBlank(_ text: String) -> Bool {
@@ -1096,7 +1152,13 @@ struct WordCardEditor: View {
     }
 
     private func add() {
-        guard isComplete else { return }
+        guard isComplete else {
+            let wanted: Field = isBlank(draft.term) ? .term : .meaning
+            missing = wanted
+            focus = wanted
+            return
+        }
+        missing = nil
         // The card is about to be emptied; anything still being written for it
         // is for a word that will no longer be in it.
         writer.cancel()

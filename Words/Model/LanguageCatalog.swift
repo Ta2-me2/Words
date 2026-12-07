@@ -83,6 +83,24 @@ nonisolated enum LanguageCatalog {
         codes.sorted { name(for: $0).localizedStandardCompare(name(for: $1)) == .orderedAscending }
     }
 
+    /// The languages a search in the list finds, in `sortedCodes` order: by
+    /// the name the Mac uses, the English name, the language's own name
+    /// ("Deutsch") or the code. Case and accents do not matter, and an empty
+    /// search finds them all.
+    static func matching(_ query: String, in candidates: [String] = sortedCodes) -> [String] {
+        let wanted = fold(query)
+        guard !wanted.isEmpty else { return candidates }
+        return candidates.filter { code in
+            let own = Locale(identifier: code).localizedString(forLanguageCode: code) ?? ""
+            return [name(for: code), englishName(for: code), own, code].contains { fold($0).contains(wanted) }
+        }
+    }
+
+    private static func fold(_ text: String) -> String {
+        text.trimmingCharacters(in: .whitespacesAndNewlines)
+            .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+    }
+
     /// The flags worth offering for a language, best-known first.
     ///
     /// Several, not one, because a language is not a country: Portuguese is

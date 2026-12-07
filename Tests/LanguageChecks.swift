@@ -416,3 +416,20 @@ func checkPhrasesKeepTheirArticle() {
           found("un peu")?.gender == nil && found("une fois")?.gender == nil)
     check("a noun written with its article still is", found("maison")?.gender == .feminine)
 }
+
+/// The search over the list of languages (25i6, Д-022).
+func checkLanguageSearch() {
+    section("Languages: the search in the list")
+
+    let all = LanguageCatalog.sortedCodes
+    check("an empty search finds them all", LanguageCatalog.matching("") == all)
+    check("so does one of spaces", LanguageCatalog.matching("   ") == all)
+    check("by the English name", LanguageCatalog.matching("german").contains("de"))
+    check("by the language's own name", LanguageCatalog.matching("Deutsch").contains("de"))
+    check("by the code", LanguageCatalog.matching("nb").contains("nb"))
+    check("case does not matter", LanguageCatalog.matching("NORWEGIAN").contains("nb"))
+    check("nor accents", LanguageCatalog.matching("francais").contains("fr"))
+    check("part of a name is enough", LanguageCatalog.matching("bokm").contains("nb"))
+    check("the order is the list's", LanguageCatalog.matching("an") == all.filter { LanguageCatalog.matching("an").contains($0) })
+    check("nothing found is nothing", LanguageCatalog.matching("qqqzz").isEmpty)
+}

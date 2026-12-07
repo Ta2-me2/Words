@@ -109,7 +109,12 @@ grade, a last line, the wordmark — and nothing is written until the end, when
 `LibraryStore.startFirstLanguage` creates the language with no words. The card
 is built from `FirstLaunch.sampleEntry` and is never saved; a made-up language
 has no text for it and skips it. `CloudShape` and `WordmarkPalette` remain only
-for the logo's burst.
+for the logo's burst. The first question has the same Continue as the next
+step, kept in place and shown once something is typed; Return in the field
+answers as before, and the button has no shortcut, or one Return would answer
+twice. "Or choose from a list" opens `LanguageChoice`: two columns, so no name
+is cut, and a search over the name the Mac uses, the English name, the
+language's own name and the code (`LanguageCatalog.matching`).
 
 On a real first launch (no `Library.json` in the data folder, a window wanted,
 motion not reduced; `WORDS_INTRO_PRELUDE=1`/`0` forces it on or off) the window
@@ -1404,7 +1409,12 @@ One Word asks for more than a sentence. The card being made there is a
 `WordDraft` (`Model`): what was typed, what Wordy wrote, and the rules between
 the two — an article typed with the word is its gender (`LanguageGenders.split`),
 Wordy fills only what is empty (`wanted`, `take`), and a field is saved with
-Wordy's mark only while it still says what Wordy wrote (`aiWritten`). A gender
+Wordy's mark only while it still says what Wordy wrote (`aiWritten`).
+At rest the card shows only placeholders; the field under the pointer or
+the cursor has its name hung over its frame, on the card's colour, and the
+word and the meaning say they are required. Add Word is never greyed: pressed
+before the card is complete it puts the cursor in the first empty required
+field and marks it. A gender
 typed as an article is the learner's and outranks Wordy's, even when typed
 afterwards. `SentenceWriter.fill` asks for what `wanted` names — since
 DECISIONS 161 only the example; `CardFillPrompt` can still ask for a gender or a

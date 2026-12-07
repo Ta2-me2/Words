@@ -57,7 +57,10 @@ struct LibraryView: View {
                     Menu {
                         StudyMenuContent(profile: profile, deck: deck, store: store, router: router, clock: clock)
                     } label: {
+                        // Words beside the symbol: ▶ by the Audio column reads
+                        // as "play" (Д-016).
                         Label("Study", systemImage: "play.fill")
+                            .labelStyle(.titleAndIcon)
                     } primaryAction: {
                         router.startStudy(deckID: deck?.id)
                     }
@@ -66,8 +69,11 @@ struct LibraryView: View {
                 }
 
                 ToolbarItem(id: "library.examples") {
-                    Button("Write Examples", systemImage: "sparkles") {
+                    Button {
                         writingFor = SentenceScope(only: hardWithoutExamples)
+                    } label: {
+                        Label("Write Examples", systemImage: "sparkles")
+                            .labelStyle(.titleAndIcon)
                     }
                     .help(examplesHelp)
                     .disabled(!canWriteExamples)
