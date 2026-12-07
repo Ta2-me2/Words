@@ -34,7 +34,7 @@ Words — приложение macOS для изучения слов: инте�
 ## Команды
 
 ```bash
-Tests/run.sh   # 1700+ проверок модели, планировщика, хранилища, импорта, экспорта и моста; без окна, около минуты
+Tests/run.sh   # 4700+ проверок модели, планировщика, хранилища, импорта, экспорта и моста; без окна, около минуты
 swift test --package-path Packages/WordFallSDK   # 28 проверок игры WordFall, около 70 с; не входят в Tests/run.sh. Код SDK не правим — запускать, когда меняется игра или её обвязка (Features/Games, GameStorage)
 xcodebuild -project Words.xcodeproj -scheme Words -configuration Debug \
   -derivedDataPath build -skipPackagePluginValidation -skipMacroValidation build

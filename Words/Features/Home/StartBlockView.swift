@@ -79,7 +79,7 @@ struct StartBlockView: View {
         StartProgress.live.hide(step, for: libraryID)
         // One animation for the whole page, so the blocks below move up
         // together with the row that leaves.
-        withAnimation(.easeOut(duration: 0.25)) { reading.hidden.insert(step) }
+        withAnimation(.easeOut(duration: 0.25)) { _ = reading.hidden.insert(step) }
     }
 
     private func showSettings(_ tab: AppSettings.SettingsTab) {

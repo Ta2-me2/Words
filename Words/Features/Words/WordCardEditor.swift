@@ -123,7 +123,7 @@ struct WordCardEditor: View {
     private static let slack: CGFloat = 6
     /// How far outside its text a field's frame is drawn. Drawn, not laid
     /// out: the gaps between rows stay the card's.
-    private static let frameOutset = CGSize(width: 4, height: 2)
+    nonisolated private static let frameOutset = CGSize(width: 4, height: 2)
     /// How far beside the example its speaker and microphone stand.
     private static let buttonGap: CGFloat = 8
     /// A picture on the card being made is not sized against a window, as the

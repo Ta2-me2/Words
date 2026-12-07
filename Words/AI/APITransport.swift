@@ -26,7 +26,7 @@ nonisolated struct URLSessionTransport: APITransport {
     func send(_ request: URLRequest) async throws -> APIResponse {
         let (bytes, response) = try await session.bytes(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        nonisolated(unsafe) let source = bytes
+        let source = bytes
         let body = AsyncThrowingStream<Data, any Error> { continuation in
             let task = Task {
                 do {

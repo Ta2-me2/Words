@@ -83,7 +83,7 @@ func checkKnownWordReplacement() async {
 
     let store = LibraryStore(persistence: MemoryPersistence())
     await store.load()
-    var german = store.addProfile(name: "German", learningCode: "de", nativeCode: "en", dailyNewLimit: 3)
+    let german = store.addProfile(name: "German", learningCode: "de", nativeCode: "en", dailyNewLimit: 3)
     for index in 0..<10 {
         store.addEntry(profileID: german.id, term: "Wort \(index)", meaning: "word \(index)")
     }

@@ -1,11 +1,13 @@
 # Words
 
 A local macOS application for learning foreign vocabulary. One window, one file,
-no account. The only thing it ever asks the network for is a companion model the
-learner chose to install, downloaded once; the words, the schedule and every
-question put to that model stay on the Mac.
+no account. Wordy, the companion, answers through whichever AI the learner chose:
+Apple Intelligence, a model downloaded once and run on the Mac, or an API key of
+their own. Only the last sends anything away — the card asked about, the chat and
+Wordy's memory, to the provider named in the warning shown when it is connected;
+the library and the schedule never leave the Mac.
 
-Requires macOS 26. Built with Xcode 27 (Swift 6.4), SwiftUI, Swift 6 with complete
+Requires macOS 26; the local models need macOS 27. Built with Xcode 27 (Swift 6.4), SwiftUI, Swift 6 with complete
 strict concurrency and `MainActor` default isolation.
 
 ## The loop
@@ -18,11 +20,13 @@ loop.
 
 The sidebar is navigation, not selection. Which language is being studied is a
 separate question, answered by the switcher above it — a flag, a name, and every
-other language behind it. The five sections are:
+other language behind it. The seven sections are:
 
 - **Home** — what today and tomorrow ask for, which way round the cards are
   asked, the streak, a year of activity, the words that will not stick, and,
-  once there is more than one language with a history, how they compare.
+  once there is more than one language with a history, how they compare. Until
+  each is done or hidden, a **Getting Started** block above it offers the first
+  steps: first words, an AI, the Tutor introduction, Words EX.
 - **Add Words** — a screen rather than a sheet, because adding is the thing done
   most often. Four ways in: one word at a time, a whole list pasted, dropped or
   chosen from disk, an Anki deck, or a package another copy of Words wrote. The
@@ -37,6 +41,8 @@ other language behind it. The five sections are:
   too. What is folded in the sidebar is kept between launches in the app's
   defaults (`sidebar.decksExpanded`, `sidebar.collapsedDecks`), not in the
   library.
+- **Chats** — every conversation with Wordy in the language, wherever it was
+  started, with an Archive tab; see *Chats* below.
 - **Statistics** — the long view: vocabulary by stage, reviews a day, the next
   fortnight's forecast, and how the answers went. Each block explains itself
   behind an ⓘ beside its title (`InfoButton`, the texts in `StatisticsInfo`)
@@ -46,9 +52,11 @@ other language behind it. The five sections are:
   and Dictation, each a cover with its own figures, a deck menu and Play. A
   game is played in the window's main area beside the sidebar, and grows with
   the window.
+- **Export** — languages, decks and subdecks ticked into one `.wordspack`; see
+  *Handing a deck to somebody* below.
 
-The app's own preferences — how it looks, and which companion answers beside a
-card — are behind ⌘, and behind the button next to the sidebar toggle, which
+The app's own preferences — how it looks, which AI Wordy answers with, Wordy's
+memory and prompts, the languages — are behind ⌘, and behind the button next to the sidebar toggle, which
 are the same window. There was briefly a popover there with the one preference
 that existed at the time; two doors onto the same room, one of which showed half
 of it, is how a learner comes to believe the other half does not exist.
@@ -383,6 +391,8 @@ which is how tomorrow stays an ordinary day.
 ```
 Words/
   App/            The window, the menu bar, the sidebar, the language switcher
+  AI/             The engines Wordy answers through (Apple, local, API), keys, downloads
+  Bridge/         The browser bridge's side in the app: the socket, the requests, idling
   DesignSystem/   Palette, Metrics, surfaces, empty states, activity calendar and its layout
   Model/          Languages, decks, words, cards, gender, import, audio, history, insights
   Services/       Speaking a word aloud, and recording one
@@ -390,7 +400,11 @@ Words/
   Persistence/    The library on disk, and the store the interface talks to
   Anki/           Reading Anki packages, and guessing where their fields go
   Exchange/       Zip, and the package Words writes for another copy of itself
-  Features/       Intro, Home, Words (add + edit), Library (+ decks), Statistics, Study, Games (+ Dictation), Export
+  Features/       Intro, Home, Words (add + edit), Library (+ decks), Statistics, Study,
+                  Chats, Wordy, Companion (settings, examples), Games (+ Dictation), Export,
+                  Language, Association, Audio
+  Resources/      Assets, Wordy's body, the String Catalog
+Bridge/           The broker Chrome starts (words-bridge): a relay to the app's socket
 Tests/            Checks for everything above that has no window in it
 Packages/
   WordFallSDK/    The game, as its developer ships it: a local Swift package
@@ -1856,7 +1870,7 @@ the Anki fixtures are. It does not cover the game: `swift test --package-path
 Packages/WordFallSDK` runs the WordFall package's own checks (about 70 seconds).
 
 Compiles the model, the scheduler, the queue, the insights, the import, the
-session, the Anki reader and the store on their own and runs 1480 checks: the scheduling rules, the day's
+session, the Anki reader and the store on their own and runs more than 4,700 checks: the scheduling rules, the day's
 allowance, the order of a sitting, decks and what a deleted one does to its
 words, a deck's own allowance, subdecks — what a deck contains, whose limit a
 subdeck works to, where words go when either is taken away, the two levels

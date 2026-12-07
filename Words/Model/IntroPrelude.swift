@@ -289,7 +289,7 @@ nonisolated struct PreludeOutline: Equatable, Sendable {
     }
 
     private func rightPoint(at d: Double) -> PlanePoint {
-        let minX = Double(rect.minX), maxX = Double(rect.maxX)
+        let maxX = Double(rect.maxX)
         let minY = Double(rect.minY), maxY = Double(rect.maxY), midX = Double(rect.midX)
         var d = d
         if d <= halfTop { return PlanePoint(x: midX + d, y: minY) }
