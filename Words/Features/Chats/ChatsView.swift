@@ -11,6 +11,8 @@ struct ChatsView: View {
     @Environment(LibraryStore.self) private var store
     @Environment(ChatStore.self) private var chats
     @Environment(AIHub.self) private var ai
+    @Environment(Router.self) private var router
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var shelf: [Chat] = []
     @State private var unreadable = 0
@@ -57,6 +59,12 @@ struct ChatsView: View {
             }
         }
         .task(id: chats.outsideSaves) { await reload() }
+        // File → New Chat (Д-031).
+        .onChange(of: router.command, initial: true) {
+            guard router.command == .newChat else { return }
+            router.command = nil
+            newChat()
+        }
         .alert(
             "Delete \(pendingDeletion.count) chats?",
             isPresented: .init(get: { !pendingDeletion.isEmpty }, set: { if !$0 { pendingDeletion = [] } })
@@ -164,6 +172,8 @@ struct ChatsView: View {
 
     /// The page, and the one Wordy on it: in the middle while no chat is
     /// open, and in the header's corner once one is, scaled down on the way.
+    /// With Reduce Motion it does not travel: it fades out of one place and
+    /// into the other (Д-028).
     private var detailArea: some View {
         GeometryReader { geometry in
             let open = selected != nil
@@ -179,8 +189,12 @@ struct ChatsView: View {
                         y: open ? 8 + Self.smallBox / 2 : geometry.size.height / 2 - 71
                     )
                     .allowsHitTesting(false)
+                    // A new Wordy for each place, so the old one fades out
+                    // where it is rather than moving.
+                    .id(reduceMotion ? open : false)
+                    .transition(.opacity)
             }
-            .animation(.smooth(duration: 0.55), value: open)
+            .animation(reduceMotion ? .easeInOut(duration: 0.25) : .smooth(duration: 0.55), value: open)
         }
     }
 

@@ -36,6 +36,8 @@ struct LibraryView: View {
     /// is being asked. A sheet, like drawing: a run with an end, over the list
     /// it is filling in.
     @State private var writingFor: SentenceScope?
+    /// Why Write Examples from the menu bar cannot run here, while it is said.
+    @State private var examplesRefusal: String?
 
     /// Which words a run is over: everything in view, or what was selected.
     private struct SentenceScope: Identifiable {
@@ -68,7 +70,7 @@ struct LibraryView: View {
                         writingFor = SentenceScope(only: hardWithoutExamples)
                     }
                     .help(examplesHelp)
-                    .disabled(missingExamples == 0 || companionProblem != nil)
+                    .disabled(!canWriteExamples)
                 }
 
                 ToolbarItem(id: "library.deck") {
@@ -86,6 +88,26 @@ struct LibraryView: View {
             .onChange(of: router.showsHardWords) { selection = [] }
             .sheet(item: $writingFor) { scope in
                 MakeSentencesView(profile: profile, deckID: deck?.id, only: scope.only)
+            }
+            // File → Write Examples… (Д-031). The menu cannot see the
+            // companion, so a run that cannot happen says why here, in the
+            // words of the button's tooltip.
+            .onChange(of: router.command, initial: true) {
+                guard router.command == .writeExamples else { return }
+                router.command = nil
+                if canWriteExamples {
+                    writingFor = SentenceScope(only: hardWithoutExamples)
+                } else {
+                    examplesRefusal = examplesHelp
+                }
+            }
+            .alert(
+                "Can’t Write Examples",
+                isPresented: .init(get: { examplesRefusal != nil }, set: { if !$0 { examplesRefusal = nil } })
+            ) {
+                Button("OK") {}
+            } message: {
+                Text(examplesRefusal ?? "")
             }
             .wordActionDialog($asking)
     }
@@ -105,6 +127,10 @@ struct LibraryView: View {
         return Set(store.library.entriesWithoutExamples(in: profile.id, deckID: deck?.id)
             .filter(Insights.isDifficult)
             .map(\.id))
+    }
+
+    private var canWriteExamples: Bool {
+        missingExamples > 0 && companionProblem == nil
     }
 
     private var companionProblem: String? {

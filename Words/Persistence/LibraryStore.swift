@@ -86,7 +86,7 @@ final class LibraryStore {
     struct StudyMenuFigures: Equatable {
         /// Cards answered today, that "Today's Cards Again" would go over.
         var practice: Int
-        /// Whether "I Want More…" has anything to offer.
+        /// Whether "Study More Today…" has anything to offer.
         var canStudyMore: Bool
     }
 

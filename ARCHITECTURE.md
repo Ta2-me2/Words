@@ -339,7 +339,7 @@ already begun today — a word met this morning, one forgotten an hour ago —
 always continues, so a limit never leaves a word half-learned. What is held
 back is what can best afford to wait: the earliest-due cards go first.
 
-**"I want more" changes today and nothing else.** Once the day's cards are
+**"I want more" — Study More Today… in the menus — changes today and nothing else.** Once the day's cards are
 done, the learner can add new words and reviews to today without touching the
 settings. The new words are a number added to every allowance for the day; the
 reviews are a list of cards chosen at the moment of asking — first whatever the
@@ -841,8 +841,10 @@ prompt, not in its instructions. Before each question `CardAssistant.prepare`
 checks `ChatContext.needsCompaction`; if the request would not fit, the model
 summarises the older turns (`Chat.compaction`, written with the chat), and when it
 cannot, `ChatContext.slice` cuts the history without a model and says so in the
-prompt. The ring in the chat's field shows `CardAssistant.gauge`; its popover
-offers Compact. Changing the AI, in Settings or by "answer with", builds a new
+prompt. The ring in the chat's field shows `CardAssistant.gauge` as a filled
+sector in a thin circle — not an arc, which beside the send button reads as a
+spinner — in the accent colour turning red past half; its popover offers
+Compact. Changing the AI, in Settings or by "answer with", builds a new
 `CardAssistant` on the same `Chat`, so the new engine is given what was said.
 
 The Chats section (`Features/Chats`) lists the chats of the current language
@@ -1008,6 +1010,11 @@ button, which calls `Router.launch`. A practice of picked words is `StudyMode.ch
 (`StudySelection`: a title and entry ids) — each card once, "Again" sends it to the end,
 nothing is rescheduled, no half-finished sitting is kept. A game opens WordFall on a
 collection of its own (`GameVocabulary.chosen`, id `wordy`) through `Router.gameLaunch`.
+The menu bar reaches screens' own buttons the same way: New Chat, Export…, Write
+Examples… and Statistics → Save PDF… / Save JSON… call `Router.perform`, which
+opens the screen and leaves a `ScreenCommand`; the screen takes it and clears it
+(`onChange(of: router.command, initial: true)`), so the command does exactly what
+the button does, with the button's own conditions.
 A model "can act" when its engine's `canAct` says so: by default, when it reports
 `.toolCalling` (the local 4B and 9B, API models known to call tools). Apple Intelligence
 calls tools — the library search in the cloud uses them — but `AppleEngine.acts` is
@@ -1234,9 +1241,14 @@ model.
   for the whole time the chat is open. macOS does not pass clicks through
   clear pixels, so the window takes the mouse only while the pointer is over
   Wordy or the glass (polled while open) and never while Wordy is moving.
+  Under Reduce Motion nothing travels or changes size: Wordy leaves the corner
+  and fades in beside the sheet (`Stage.onlyFades`), and the glass only fades.
 - **Hiding Wordy.** Right click → Hide Wordy shrinks it into a chat button in
   the sheet's header (a matched geometry effect within the sheet); that
-  button's menu asks about the card or brings Wordy back. The choice is
+  button's menu asks about the card or brings Wordy back. `wordyMatch` and
+  `wordyTransition` (Features/Wordy) carry the flight, and under Reduce Motion
+  give a fade instead — in the sitting, in Dictation, and for the Wordy that
+  moves to the corner of Chats. The choice is
   `AppSettings.showsWordyInSittings`, also a toggle in Settings → Wordy.
 - **Keys.** While the chat's window has the keyboard, the sheet's shortcuts
   (Space, 1–4, P, ⇧P, Esc) do not reach the card (`StudyKeys.active`). Esc
@@ -1561,8 +1573,15 @@ in the window (it belongs to the Library), an AppKit table for the vocabulary, S
 Charts for the statistics, `ContentUnavailableView` for every empty and failed
 state, and a sheet for the review itself. Colours, fonts, materials and controls
 are the system's; the only values the app owns are the spacings in `Metrics` and
-the meaningful colours in `Palette` — the four the app started with, and the
-streak's orange and a frozen day's cyan. The activity calendar shades days with
+the meaningful colours in `Palette`. `Metrics.Space` (4, 8, 12, 16, 24) and
+`Metrics.Radius` (6, 10, 14, 22) are the scale new and reworked screens take
+their numbers from; older screens move over when they are touched anyway. Every
+small icon button — ⓘ, the arrows beside a block's title, the sound buttons on
+a card, the card's menu, the crosses on notices — uses `QuietIconButtonStyle`,
+which answers to a press at least `Metrics.iconTarget` (24 pt) square: an
+invisible overlay centred on the symbol reaches over its neighbours, so the
+symbol and the row it sits in keep their size. The meaningful colours are the four the app
+started with, and the streak's orange and a frozen day's cyan. The activity calendar shades days with
 the accent colour at four strengths, relative to the learner's own busiest day:
 the quietest day is the full accent and busier days move towards the colour of
 text, so a day with one answer stands 3.6:1 apart from an empty one.

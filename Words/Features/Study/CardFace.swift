@@ -236,8 +236,7 @@ struct CardFace<BeforeAnswer: View, AfterAnswer: View>: View {
             .imageScale(.large)
             .contentTransition(.symbolEffect(.replace))
         }
-        .buttonStyle(.borderless)
-        .foregroundStyle(Palette.secondaryText)
+        .buttonStyle(QuietIconButtonStyle())
         .keyboardShortcut(listensToKeys ? KeyboardShortcut("p", modifiers: []) : nil)
         .help(entry.audio == nil ? "Hear it in the system voice (P)" : "Play the recording (P)")
         .padding(.top, 2)
@@ -249,8 +248,7 @@ struct CardFace<BeforeAnswer: View, AfterAnswer: View>: View {
             Image(systemName: entry.exampleAudio == nil ? "speaker.wave.2" : "waveform")
                 .imageScale(.small)
         }
-        .buttonStyle(.borderless)
-        .foregroundStyle(Palette.secondaryText)
+        .buttonStyle(QuietIconButtonStyle())
         .keyboardShortcut(listensToKeys ? KeyboardShortcut("p", modifiers: .shift) : nil)
         .help(entry.exampleAudio == nil ? "Hear the example (⇧P)" : "Play the example’s recording (⇧P)")
     }

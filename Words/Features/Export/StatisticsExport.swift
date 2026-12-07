@@ -95,9 +95,16 @@ struct StatisticsExportSection: View {
         case failed(String)
     }
 
+    /// The language the files are made for: the one picked here, or the one
+    /// being studied.
+    private var profile: LanguageProfile? {
+        let profiles = store.library.profiles
+        return profiles.first { $0.id == (profileID ?? router.profileID) } ?? profiles.first
+    }
+
     var body: some View {
         let profiles = store.library.profiles
-        let profile = profiles.first { $0.id == (profileID ?? router.profileID) } ?? profiles.first
+        let profile = self.profile
 
         Section {
             if profiles.count > 1 {
@@ -127,6 +134,29 @@ struct StatisticsExportSection: View {
             Text("Made for one language, as of the moment you save.")
         }
         .onChange(of: profile?.id) { outcome = nil }
+        // File → Save PDF… and Save JSON… (Д-031): the same buttons, pressed
+        // from the menu.
+        .onChange(of: router.command, initial: true) {
+            guard case .saveStatistics(let report) = router.command else { return }
+            router.command = nil
+            if canSave(profile) { save(report == .teacher ? .teacher : .ai, profile: profile) }
+        }
+    }
+
+    private func canSave(_ profile: LanguageProfile?) -> Bool {
+        profile != nil && outcome != .writing && hasHistory(profile)
+    }
+
+    private func save(_ kind: StatisticsExport.Kind, profile: LanguageProfile?) {
+        guard let profile else { return }
+        outcome = .writing
+        StatisticsExport.run(kind, profile: profile, library: { store.library }, now: { clock.now }) { result in
+            switch result {
+            case nil: outcome = nil
+            case .success(let name): outcome = .written(name)
+            case .failure(let error): outcome = .failed(error.localizedDescription)
+            }
+        }
     }
 
     private func row(
@@ -145,18 +175,8 @@ struct StatisticsExportSection: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
-            Button(button) {
-                guard let profile else { return }
-                outcome = .writing
-                StatisticsExport.run(kind, profile: profile, library: { store.library }, now: { clock.now }) { result in
-                    switch result {
-                    case nil: outcome = nil
-                    case .success(let name): outcome = .written(name)
-                    case .failure(let error): outcome = .failed(error.localizedDescription)
-                    }
-                }
-            }
-            .disabled(profile == nil || outcome == .writing || !hasHistory(profile))
+            Button(button) { save(kind, profile: profile) }
+                .disabled(!canSave(profile))
         }
     }
 

@@ -4,7 +4,7 @@
 
 ## Статус
 
-Текущий этап: **25i4. Значки-кнопки, движение, клавиши, меню**; ждут ручной проверки **25g. Интро: Wordy собирает окно** и **25d3. Все места Wordy на каждой модели**.
+Текущий этап: **25i5. Итог занятия**; ждут ручной проверки **25g. Интро: Wordy собирает окно** и **25d3. Все места Wordy на каждой модели**.
 
 - [x] Этап 0. Правки импорта для Words EX
 - [x] Блок «Мост» — закрыт 05.11.2026 вместе с М5 Words EX
@@ -101,7 +101,7 @@
     - [x] 25i1. Контраст текста и графики
     - [x] 25i2. Импорт и экспорт без потерь
     - [x] 25i3. Home и первые шаги
-    - [ ] 25i4. Значки-кнопки, движение, клавиши, меню
+    - [x] 25i4. Значки-кнопки, движение, клавиши, меню
     - [ ] 25i5. Итог занятия
     - [ ] 25i6. Поля и подсказки: интро, One Word, Library — после закрытия 25g
     - [ ] 25i7. Ошибки, листы и окна
@@ -1625,6 +1625,17 @@
 **Готово, когда:** цели значков-кнопок не меньше 24×24 pt через компоненты; при Reduce Motion полёты Wordy — затуханием; в Диктанте нет ⌘H и ⌘R; New Chat, Export…, Write Examples, Save PDF… и Save JSON… — в меню; у «ещё на сегодня» одно имя; шкала в `Metrics`; кольцо — сектор.
 
 **Проверка:** авто + вручную (Reduce Motion — включает пользователь; ⌘H и ⌘R в Диктанте; щелчок по мелким значкам).
+
+**Сделано (07.12.2026, авто).** Выбор пользователя в начале этапа: имя «Study More Today», кольцо — вариант А наброска `build/design-review/25i4-sketch.html`, «Endless Practice» — раздел с заголовком; решение — DECISIONS п. 217. Файлы: `DesignSystem/Metrics.swift` (`Space`, `Radius`, `iconTarget`), `DesignSystem/QuietIconButtonStyle.swift` (цель 24×24, `iconTarget()`, неактивное), `InfoButton`, `PageArrows`, `CardFace` (звук слова и примера), `SetAsideNotice`, `MediaFailureNotice`, `HomeView` (крестики); новый `Features/Wordy/WordyMotion.swift` (`wordyMatch`, `wordyTransition`), `StudySessionView`, `DictationPlayView`, `ChatsView`, `WordyChatWindow` (`Stage.onlyFades`) — Reduce Motion; `DictationPlayView` — ⌘J и ⇧⌘H; `App/WordsApp.swift` (New Chat, Write Examples…, Export…, Statistics → Save PDF…/Save JSON…, Study More Today…, раздел Endless Practice), `App/Router.swift` (`perform`, `ScreenCommand`), `LibraryView`, `ExportView`, `StatisticsExport` — команды из меню; `StudyMenu`, `StudyMoreSheet` — имя; `ContextRing` — сектор; `Localizable.xcstrings`; проверки — `checkScreenCommands` в `Tests/LibraryChecks.swift` (6). SPEC — имя в §2 и §3; ARCHITECTURE.md — шкала и значки-кнопки, кольцо, команды меню, Reduce Motion у Wordy; DESIGN-REVIEW.md — отметки у Д-026…Д-029, Д-031, Д-032, В-001. В окне Words (копия `typical`) проверено: меню File и Study; New Chat, Export… (с отмеченной колодой — окно сохранения), Write Examples… из меню; рамки ⓘ, стрелок недели, меню карточки и звука — 24×24, щелчок в 9 pt от центра ⓘ открывает подсказку; заголовок недели не стал выше. Снимки после — `build/design-review/shots-25i4/` (Home в тёмной теме; кольцо в обеих темах, рендер ×8). `Tests/run.sh` — all checks passed; `xcodebuild` — `BUILD SUCCEEDED`; `strings-check` — ok, 1514 ключей.
+
+**Закрыт 07.12.2026** по решению пользователя; ручная проверка ниже им не подтверждена — пройти при случае.
+
+**Ручная проверка:**
+1. Системные настройки → Универсальный доступ → Движение → «Уменьшить движение»: в занятии открыть и закрыть чат Wordy, спрятать Wordy (правый щелчок → Hide Wordy) и вернуть; то же в Диктанте; в Chats открыть чат и закрыть — Wordy нигде не летит и не растёт, только проявляется и гаснет. Без настройки — как раньше.
+2. Диктант: ⌘J — фраза звучит ещё раз; ⇧⌘H — показывает фразу; ⌘H прячет Words; ⌘R Диктанту не мешает.
+3. Щелчок рядом с мелкими значками (ⓘ, ‹ ›, ⋯ у карточки, звук примера, крестик уведомления) — срабатывает; заголовки блоков и строки не сдвинулись.
+4. Чат у карточки после первого вопроса: кольцо — сектор в тонком круге, не похоже на загрузку; щелчок открывает числа и Compact.
+5. Меню: File → Save PDF… / Save JSON… открывают Export и окно сохранения; Study → Study More Today… (когда сегодняшнее сделано) открывает лист с тем же именем.
 
 #### 25i5. Итог занятия
 **Входит:** Д-003, П-001 Б (Wordy радуется, п. 212): сколько вспомнено из всех, серия, одна Done и тихая «Practice More».

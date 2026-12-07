@@ -666,3 +666,35 @@ func checkHardWordsFilter() {
     router.showAllWords()
     check("Show All Words stays in the Library", router.section == .library && !router.showsHardWords)
 }
+
+/// The menu bar's commands for a screen's own buttons (Д-031): the screen is
+/// opened and the command left for it.
+func checkScreenCommands() {
+    section("Menu commands for a screen's buttons")
+
+    let router = Router()
+    router.profileID = nil
+    router.show(.home)
+    router.perform(.newChat)
+    check("nothing without a language", router.section == .home && router.command == nil)
+
+    router.profileID = UUID()
+    router.perform(.newChat)
+    check("New Chat opens Chats and leaves the command", router.section == .chats && router.command == .newChat)
+
+    router.command = nil
+    router.perform(.export)
+    check("Export… opens Export", router.section == .export && router.command == .export)
+
+    router.perform(.saveStatistics(.teacher))
+    check("Save PDF… opens Export too", router.section == .export && router.command == .saveStatistics(.teacher))
+
+    let deck = UUID()
+    router.show(deck: deck)
+    router.perform(.writeExamples)
+    check("Write Examples… keeps the deck on screen", router.deckID == deck && router.command == .writeExamples)
+
+    router.show(.home)
+    router.perform(.writeExamples)
+    check("and opens the Library from elsewhere", router.section == .library && router.deckID == nil)
+}

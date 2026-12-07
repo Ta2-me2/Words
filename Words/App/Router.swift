@@ -58,6 +58,11 @@ final class Router {
     /// Games section takes it and clears it.
     var gameLaunch: GameLaunch?
 
+    /// A command from the menu bar for a screen's own button (Д-031). The menu
+    /// opens the screen and leaves the command here; the screen takes it and
+    /// clears it, as Games takes `gameLaunch`.
+    var command: ScreenCommand?
+
     /// The one search field in the window. It belongs to the Library.
     var searchText = ""
 
@@ -195,11 +200,41 @@ final class Router {
         }
     }
 
+    /// Opens the screen a menu command belongs to and hands it the command.
+    func perform(_ command: ScreenCommand) {
+        guard profileID != nil else { return }
+        switch command {
+        case .newChat:
+            show(.chats)
+        case .export, .saveStatistics:
+            show(.export)
+        case .writeExamples:
+            // A deck being looked at stays: the examples are written for it.
+            if section != .library { show(.library) }
+        }
+        self.command = command
+    }
+
     /// Asks how much more to take on today, once today's cards are done.
     func studyMore(deckID: UUID? = nil) {
         guard let profileID else { return }
         sheet = .studyMore(profileID: profileID, deckID: deckID ?? self.deckID)
     }
+}
+
+/// What the menu bar asks of a screen that has the button for it.
+enum ScreenCommand: Equatable {
+    /// Chats: a new conversation.
+    case newChat
+    /// Export: the screen's one action, Export… or Back Up….
+    case export
+    /// Library: Write Examples for what is in view.
+    case writeExamples
+    /// Export → Statistics: Save PDF… or Save JSON….
+    case saveStatistics(Report)
+
+    /// The two files of Export → Statistics.
+    enum Report: Equatable { case teacher, ai }
 }
 
 /// The two ways of adding words.

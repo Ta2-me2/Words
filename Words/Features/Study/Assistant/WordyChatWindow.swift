@@ -36,6 +36,9 @@ final class WordyChatWindow {
         /// Wordy is on its way. It does not grow under the pointer then: the
         /// pointer is still where it was clicked.
         var isFlying = false
+        /// Reduce Motion: Wordy and the glass only fade, without travelling or
+        /// changing size (Д-028).
+        var onlyFades = false
         var placement: ChatWindowPlacement?
         /// The window's frame, in screen coordinates.
         var window: CGRect = .zero
@@ -71,6 +74,10 @@ final class WordyChatWindow {
     /// where the waiting button takes over.
     static let flight = Animation.timingCurve(0.4, 0, 0.2, 1, duration: 0.45)
     static let glass = Animation.smooth(duration: 0.3)
+    /// With Reduce Motion: a fade, shorter than a journey.
+    static let fade = Animation.easeInOut(duration: 0.25)
+
+    private var motion: Animation { stage.onlyFades ? Self.fade : Self.flight }
 
     /// Opens the chat. `anchor` is the button the chat is opened from: Wordy
     /// in the card's corner, which then flies (`flies`), or the chat button in
@@ -84,7 +91,13 @@ final class WordyChatWindow {
         generation += 1
         let run = generation
         self.sheet = sheet
+        // With Reduce Motion Wordy leaves the corner and fades in beside the
+        // sheet, as it does when it was hidden; the corner is told it left all
+        // the same (`departed`).
+        let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        let flies = flies && !reduceMotion
         self.flies = flies
+        stage.onlyFades = reduceMotion
 
         let placement = ChatWindowPlacement(sheet: sheet.frame, screen: screen.visibleFrame)
         let start = flies
@@ -135,7 +148,7 @@ final class WordyChatWindow {
         DispatchQueue.main.async { [self] in
             guard run == generation else { return }
             departed()
-            withAnimation(Self.flight) {
+            withAnimation(motion) {
                 stage.progress = 1
                 stage.showsWordy = true
             } completion: { [self] in
@@ -176,7 +189,7 @@ final class WordyChatWindow {
         // The keys go back to the card at once, not after the flight.
         returnKeys()
         withAnimation(.smooth(duration: 0.2)) { stage.showsChat = false }
-        withAnimation(Self.flight) {
+        withAnimation(motion) {
             if flies {
                 stage.progress = 0
             } else {
@@ -301,7 +314,7 @@ private struct WordyChatScene: View {
                             y: stage.window.maxY - chat.maxY
                         )
                         .transition(
-                            .opacity.combined(with: .scale(
+                            stage.onlyFades ? .opacity : .opacity.combined(with: .scale(
                                 scale: 0.9,
                                 anchor: placement.side == .right ? .topLeading : .topTrailing
                             ))
@@ -312,7 +325,7 @@ private struct WordyChatScene: View {
                     .environment(\.wordyHovers, !stage.isFlying)
                     .fixedSize()
                     .opacity(stage.showsWordy ? 1 : 0)
-                    .scaleEffect(stage.showsWordy ? 1 : 0.6)
+                    .scaleEffect(stage.showsWordy || stage.onlyFades ? 1 : 0.6)
                     .position(
                         x: stage.from.x + (stage.to.x - stage.from.x) * stage.progress,
                         y: stage.from.y + (stage.to.y - stage.from.y) * stage.progress

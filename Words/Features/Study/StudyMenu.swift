@@ -22,7 +22,7 @@ struct StudyMenuContent: View {
         // only usable once the day's cards are done. Before that, "more" would
         // be a way of skipping the words that are actually due.
         Section {
-            Button("I Want More…", systemImage: "plus.circle") {
+            Button("Study More Today…", systemImage: "plus.circle") {
                 router.studyMore(deckID: deck?.id)
             }
             .disabled(!canAskForMore)

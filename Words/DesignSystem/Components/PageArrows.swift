@@ -22,9 +22,8 @@ struct PageArrows: View {
             Image(systemName: symbol)
                 .font(.caption.weight(.semibold))
                 .frame(width: 14, height: 14)
-                .contentShape(.rect)
         }
-        .buttonStyle(.borderless)
+        .buttonStyle(QuietIconButtonStyle())
         .disabled(!isEnabled)
         .help(Text(title))
         .accessibilityLabel(Text(title))

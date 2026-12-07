@@ -25,7 +25,7 @@ struct MediaFailureNotice: View {
             } label: {
                 Image(systemName: "xmark")
             }
-            .buttonStyle(.borderless)
+            .buttonStyle(QuietIconButtonStyle())
             .help("Dismiss")
         }
         .padding(.horizontal, Metrics.gutter)

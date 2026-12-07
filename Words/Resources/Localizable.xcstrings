@@ -2280,6 +2280,9 @@
     "Can’t reach %@. Check the address and the connection." : {
 
     },
+    "Can’t Write Examples" : {
+
+    },
     "Cancel" : {
 
     },
@@ -2824,9 +2827,6 @@
     "Endless Practice" : {
 
     },
-    "Endless Practice · Words I've Seen" : {
-
-    },
     "Enhanced" : {
 
     },
@@ -3096,6 +3096,9 @@
     "From" : {
 
     },
+    "From %@. Your settings stay as they are." : {
+
+    },
     "From a chat · %@" : {
 
     },
@@ -3195,7 +3198,7 @@
     "Hear It Again" : {
 
     },
-    "Hear it again (⌘R)" : {
+    "Hear it again (⌘J)" : {
 
     },
     "Hear it in the system voice (P)" : {
@@ -3343,9 +3346,6 @@
 
     },
     "I Know This Word" : {
-
-    },
-    "I Want More…" : {
 
     },
     "I’m ready when you are." : {
@@ -3982,9 +3982,6 @@
 
     },
     "More" : {
-
-    },
-    "More from %@ Today" : {
 
     },
     "More Voices" : {
@@ -4941,7 +4938,7 @@
         }
       }
     },
-    "Return to carry on · ⌘R hears it again" : {
+    "Return to carry on · ⌘J hears it again" : {
 
     },
     "Return to finish" : {
@@ -5110,6 +5107,9 @@
     "Show the meaning, then rate how well you knew it." : {
 
     },
+    "Show the phrase (⇧⌘H)" : {
+
+    },
     "Show what the AI thought" : {
 
     },
@@ -5185,7 +5185,7 @@
     "Sound On" : {
 
     },
-    "Space moves to the next word · Return checks · ⌘R hears it again" : {
+    "Space moves to the next word · Return checks · ⌘J hears it again" : {
 
     },
     "Space to show the meaning" : {
@@ -5340,6 +5340,9 @@
 
     },
     "Study More Today" : {
+
+    },
+    "Study More Today…" : {
 
     },
     "Study Report" : {
@@ -6377,6 +6380,9 @@
           }
         }
       }
+    },
+    "Write Examples…" : {
+
     },
     "Write for" : {
 

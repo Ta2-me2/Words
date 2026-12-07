@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// "I want more": how many new words and reviews to add to today, and today
-/// only.
+/// Study More Today: how many new words and reviews to add to today, and
+/// today only. The command that opens it has the same name (Д-032).
 ///
 /// Two numbers and a button. The settings are not touched — tomorrow is an
 /// ordinary day — and the sitting starts straight away, because somebody who
@@ -27,8 +27,9 @@ struct StudyMoreSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             SheetHeader(
-                title: deck.map { "More from \(store.library.path(of: $0)) Today" } ?? "Study More Today",
-                subtitle: "Just for today. Your settings stay as they are."
+                title: "Study More Today",
+                subtitle: deck.map { "From \(store.library.path(of: $0)). Your settings stay as they are." }
+                    ?? "Just for today. Your settings stay as they are."
             )
 
             Form {

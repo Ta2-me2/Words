@@ -179,7 +179,7 @@ struct DictationPlayView: View {
                     .environment(\.wordyHovers, !isWordyOut)
                     .opacity(isWordyOut ? 0 : 1)
                     .allowsHitTesting(!isWordyOut)
-                    .matchedGeometryEffect(id: "wordy", in: wordyNamespace, properties: .position)
+                    .wordyMatch(wordyNamespace)
                 } else {
                     WordyView(state: wordy.state, size: ChatWindowPlacement.wordyIconSize)
                         .contextMenu {
@@ -188,7 +188,7 @@ struct DictationPlayView: View {
                 }
             }
             .padding(10)
-            .transition(.scale(scale: 0.3).combined(with: .opacity))
+            .wordyTransition(scale: 0.3)
         }
     }
 
@@ -471,8 +471,8 @@ struct DictationPlayView: View {
         .buttonStyle(QuietIconButtonStyle())
         .help("Wordy")
         .background(ViewAnchor.Reader(anchor: headerAnchor))
-        .matchedGeometryEffect(id: "wordy", in: wordyNamespace, properties: .position)
-        .transition(.scale(scale: 2.4).combined(with: .opacity))
+        .wordyMatch(wordyNamespace)
+        .wordyTransition(scale: 2.4)
         .popover(isPresented: $isShowingWordyMenu, arrowEdge: .bottom) {
             VStack(alignment: .leading, spacing: 2) {
                 menuRow(session.isFinished ? "Ask About This Sitting" : "Ask About This Phrase", systemImage: "bubble.left") {
@@ -522,7 +522,7 @@ struct DictationPlayView: View {
                     .background(Palette.selection.opacity(0.12), in: .circle)
             }
             .buttonStyle(.plain)
-            .help("Hear it again (⌘R)")
+            .help("Hear it again (⌘J)")
 
             Text(caption)
                 .font(.caption)
@@ -732,8 +732,12 @@ struct DictationPlayView: View {
     private var footer: some View {
         VStack(spacing: 8) {
             HStack(spacing: 10) {
+                // Not ⌘R, which is Start Review in the menu bar, and not ⌘H,
+                // which hides the app everywhere on a Mac (Д-027). J and L sit
+                // side by side: again, and slower.
                 Button("Hear It Again", systemImage: "arrow.clockwise") { replay(slowly: false) }
-                    .keyboardShortcut("r", modifiers: .command)
+                    .keyboardShortcut("j", modifiers: .command)
+                    .help("Hear it again (⌘J)")
 
                 Button("Slower", systemImage: "tortoise") { replay(slowly: true) }
                     .keyboardShortcut("l", modifiers: .command)
@@ -753,7 +757,8 @@ struct DictationPlayView: View {
                         .help("Wordy helps. Counts as hearing it once more.")
                     }
                     Button("Show Me", systemImage: "eye") { session.reveal() }
-                        .keyboardShortcut("h", modifiers: .command)
+                        .keyboardShortcut("h", modifiers: [.command, .shift])
+                        .help("Show the phrase (⇧⌘H)")
                 }
 
                 Spacer(minLength: 8)
@@ -784,8 +789,8 @@ struct DictationPlayView: View {
 
     private var keyHint: LocalizedStringResource {
         switch session.phase {
-        case .typing: "Space moves to the next word · Return checks · ⌘R hears it again"
-        case .marked: "Return to carry on · ⌘R hears it again"
+        case .typing: "Space moves to the next word · Return checks · ⌘J hears it again"
+        case .marked: "Return to carry on · ⌘J hears it again"
         }
     }
 

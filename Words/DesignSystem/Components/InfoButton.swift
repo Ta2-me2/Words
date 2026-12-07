@@ -22,8 +22,7 @@ struct InfoButton: View {
         } label: {
             Image(systemName: "info.circle")
         }
-        .buttonStyle(.borderless)
-        .foregroundStyle(Palette.secondaryText)
+        .buttonStyle(QuietIconButtonStyle())
         .help("What this means")
         .accessibilityLabel(Text("About \(String(localized: note.title))"))
         .popover(isPresented: $isShown, arrowEdge: .bottom) {

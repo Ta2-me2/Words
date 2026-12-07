@@ -319,8 +319,8 @@ struct StudySessionView: View {
         .buttonStyle(QuietIconButtonStyle())
         .help("Wordy")
         .background(ViewAnchor.Reader(anchor: headerAnchor))
-        .matchedGeometryEffect(id: "wordy", in: wordyNamespace, properties: .position)
-        .transition(.scale(scale: 2.4).combined(with: .opacity))
+        .wordyMatch(wordyNamespace)
+        .wordyTransition(scale: 2.4)
         .popover(isPresented: $isShowingWordyMenu, arrowEdge: .bottom) {
             VStack(alignment: .leading, spacing: 2) {
                 menuRow("Ask About This Card", systemImage: "bubble.left") {
@@ -440,8 +440,8 @@ struct StudySessionView: View {
                         .opacity(isWordyOut ? 0 : 1)
                         .allowsHitTesting(!isWordyOut)
                         // Hidden, it shrinks away into the header's button.
-                        .matchedGeometryEffect(id: "wordy", in: wordyNamespace, properties: .position)
-                        .transition(.scale(scale: 0.3).combined(with: .opacity))
+                        .wordyMatch(wordyNamespace)
+                        .wordyTransition(scale: 0.3)
                         .padding(10)
                     }
                 }

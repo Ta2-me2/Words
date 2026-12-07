@@ -122,7 +122,7 @@ struct HomeView: View {
                     } label: {
                         Image(systemName: "xmark")
                     }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(QuietIconButtonStyle())
                     .help("Dismiss")
                 }
             }

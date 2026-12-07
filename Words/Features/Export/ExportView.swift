@@ -54,12 +54,13 @@ private struct ExportButton: View {
 
     @Environment(LibraryStore.self) private var store
     @Environment(AppClock.self) private var clock
+    @Environment(Router.self) private var router
     @AppStorage(ExportModel.Path.storageKey) private var path = ExportModel.Path.share
 
     var body: some View {
         let plan = model.plan(path, for: store.library, revision: store.revision, mediaURL: { store.mediaURL(for: $0) })
 
-        HStack(spacing: 8) {
+        HStack(spacing: Metrics.Space.s) {
             if model.state == .writing {
                 ProgressView().controlSize(.small)
             }
@@ -72,6 +73,12 @@ private struct ExportButton: View {
             .help(path == .backUp
                   ? "Save the whole library, with your progress, to a file"
                   : "Save the ticked decks to a file")
+        }
+        // File → Export… (Д-031): the same button, pressed from the menu.
+        .onChange(of: router.command, initial: true) {
+            guard router.command == .export else { return }
+            router.command = nil
+            if model.state != .writing { save(plan) }
         }
     }
 

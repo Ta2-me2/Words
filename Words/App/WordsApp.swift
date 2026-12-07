@@ -205,6 +205,12 @@ struct WordsCommands: Commands {
                 .keyboardShortcut("n", modifiers: [.command, .option])
                 .disabled(router.profileID == nil)
 
+            // Every button on a screen is in the menu bar too, so that it can
+            // be found and given a key (Д-031). These open their screen first.
+            Button("New Chat") { router.perform(.newChat) }
+                .keyboardShortcut("n", modifiers: [.command, .control])
+                .disabled(router.profileID == nil)
+
             Button("Import Words…") {
                 router.newWord()
                 router.importWords()
@@ -216,6 +222,9 @@ struct WordsCommands: Commands {
                 .keyboardShortcut("i", modifiers: [.command, .shift])
                 .disabled(router.profileID == nil)
 
+            Button("Write Examples…") { router.perform(.writeExamples) }
+                .disabled(router.profileID == nil)
+
             Button("New Language…") { router.newLanguage() }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
 
@@ -225,6 +234,21 @@ struct WordsCommands: Commands {
                 if let id = router.profileID { router.editLanguage(id) }
             }
             .disabled(router.profileID == nil)
+        }
+
+        CommandGroup(replacing: .importExport) {
+            Button("Export…") { router.perform(.export) }
+                .keyboardShortcut("e", modifiers: .command)
+                .disabled(store.library.entries.isEmpty)
+
+            // As on the Export screen: a section named Statistics, and the
+            // buttons by the names they have there.
+            Section("Statistics") {
+                Button("Save PDF…") { router.perform(.saveStatistics(.teacher)) }
+                    .disabled(!hasHistory)
+                Button("Save JSON…") { router.perform(.saveStatistics(.ai)) }
+                    .disabled(!hasHistory)
+            }
         }
 
         // The sections, in the order they are in the sidebar, on the numbers
@@ -244,8 +268,9 @@ struct WordsCommands: Commands {
                 .disabled(router.profileID == nil)
 
             // Beside Start Review rather than with the practice below: it is
-            // real study, and it moves real schedules.
-            Button("I Want More…") { router.studyMore() }
+            // real study, and it moves real schedules. One name with the sheet
+            // it opens (Д-032).
+            Button("Study More Today…") { router.studyMore() }
                 .disabled(router.profileID.map { !store.library.canStudyMore(for: $0, asOf: .now) } ?? true)
 
             Divider()
@@ -257,12 +282,15 @@ struct WordsCommands: Commands {
                 .keyboardShortcut("r", modifiers: [.command, .shift])
                 .disabled(router.profileID == nil)
 
-            Button("Endless Practice") { router.startStudy(mode: .endless(.everything)) }
-                .keyboardShortcut("r", modifiers: [.command, .option])
-                .disabled(router.profileID == nil)
-
-            Button("Endless Practice · Words I've Seen") { router.startStudy(mode: .endless(.seen)) }
-                .disabled(router.profileID == nil)
+            // A section with a heading, as in the menu beside Start Review,
+            // rather than "Endless Practice · Words I've Seen" (25h4).
+            Section("Endless Practice") {
+                ForEach(StudyQueue.PracticePool.allCases) { pool in
+                    Button(pool.title) { router.startStudy(mode: .endless(pool)) }
+                        .keyboardShortcut(pool == .everything ? KeyboardShortcut("r", modifiers: [.command, .option]) : nil)
+                        .disabled(router.profileID == nil)
+                }
+            }
 
             Divider()
 
@@ -271,5 +299,12 @@ struct WordsCommands: Commands {
             }
             .keyboardShortcut("s", modifiers: .command)
         }
+    }
+
+    /// Whether the language on screen has anything to put in a report: the
+    /// Export screen's own rule.
+    private var hasHistory: Bool {
+        guard let id = router.profileID else { return false }
+        return store.library.entries.contains { $0.profileID == id }
     }
 }
