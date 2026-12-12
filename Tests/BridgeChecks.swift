@@ -92,21 +92,21 @@ func checkBridge() {
     let profiles = snapshot["profiles"] as? [[String: Any]] ?? []
     let decks = snapshot["decks"] as? [[String: Any]] ?? []
     let entries = snapshot["entries"] as? [[String: Any]] ?? []
-    check("snapshot keeps every profile that learns English",
+    check("snapshot keeps every profile, whatever pair it learns",
           Set(profiles.compactMap { $0["id"] as? String })
-              == [english.id.uuidString, englishInEnglish.id.uuidString, englishForGermans.id.uuidString]
-              && profiles.allSatisfy { $0["learningCode"] as? String == "en" })
-    check("with the language its meanings are in",
-          Set(profiles.compactMap { $0["nativeCode"] as? String }) == ["ru", "en", "de"])
-    check("and leaves German out",
-          !profiles.contains { $0["id"] as? String == german.id.uuidString }
-              && !entries.contains { $0["term"] as? String == "Brot" }
-              && !decks.contains { $0["name"] as? String == "Haushalt" })
-    check("the decks of those profiles", Set(decks.compactMap { $0["name"] as? String }) == ["Severance", "Heat"])
+              == [english.id.uuidString, german.id.uuidString, englishInEnglish.id.uuidString, englishForGermans.id.uuidString])
+    check("with the language it learns and the language its meanings are in",
+          Set(profiles.compactMap { p in (p["learningCode"] as? String).flatMap { l in (p["nativeCode"] as? String).map { "\(l) → \($0)" } } })
+              == ["en → ru", "de → ru", "en → en", "en → de"])
+    check("so de → ru comes next to en → ru, with its decks and words",
+          profiles.contains { $0["id"] as? String == german.id.uuidString && $0["learningCode"] as? String == "de" && $0["nativeCode"] as? String == "ru" }
+              && entries.contains { $0["term"] as? String == "Brot" && $0["profileID"] as? String == german.id.uuidString }
+              && decks.contains { $0["name"] as? String == "Haushalt" && $0["id"] as? String == other.id.uuidString })
+    check("the decks of those profiles", Set(decks.compactMap { $0["name"] as? String }) == ["Severance", "Haushalt", "Heat"])
     check("each entry names its profile",
           entries.contains { $0["term"] as? String == "heist" && $0["profileID"] as? String == englishInEnglish.id.uuidString })
     check("and its entries, in the shape of KnownPack",
-          entries.count == 4
+          entries.count == 5
               && entries.contains { $0["term"] as? String == "ajar" && $0["deckID"] as? String == series.id.uuidString && $0["kind"] == nil }
               && entries.contains { $0["term"] as? String == "Which one is it?" && $0["kind"] as? String == "phrase" && $0["deckID"] == nil })
     check("nothing but those keys leaves the library",
@@ -392,8 +392,10 @@ func checkBridgeStages() {
     write(several)
     let withProfiles = ask(settingsHandler(["companion": "api", "apiConnection": anthropic]), #"{"v":1,"id":"g","op":"settings.get"}"#)
     let listed = (withProfiles["value"] as? [String: Any])?["profiles"] as? [[String: Any]] ?? []
-    check("every profile that learns English, and no other",
-          Set(listed.compactMap { $0["nativeCode"] as? String }) == ["ru", "de", "en"] && listed.allSatisfy { $0["learningCode"] as? String == "en" })
+    check("every profile, whatever pair it learns: de → ru next to en → ru",
+          Set(listed.compactMap { p in (p["learningCode"] as? String).flatMap { l in (p["nativeCode"] as? String).map { "\(l) → \($0)" } } })
+              == ["en → ru", "de → ru", "en → de", "en → en"]
+              && listed.contains { $0["id"] as? String == germanForRussians.id.uuidString })
     let engineKeys = Set(((withProfiles["value"] as? [String: Any])?["engine"] as? [String: Any] ?? [:]).keys)
     check("the engine says choice, name, isCloud and provider only", engineKeys.isSubset(of: ["choice", "name", "isCloud", "provider"]))
 
@@ -412,6 +414,7 @@ func checkBridgeStages() {
         MemoryFact(text: "Likes short answers", profileID: nil, source: .learner, chatID: UUID()),
         MemoryFact(text: "Wants business English", profileID: english.id, source: .chat, chatID: UUID()),
         MemoryFact(text: "Reisen nach Berlin", profileID: germanForRussians.id, source: .learner, chatID: nil),
+        MemoryFact(text: "Of a profile long gone", profileID: UUID(), source: .learner, chatID: nil),
     ])
     func writeMemory() { try! encoder.encode(memory).write(to: memoryURL) }
     writeMemory()
@@ -421,8 +424,11 @@ func checkBridgeStages() {
     }
     let read = ask(reading, #"{"v":1,"id":"m","op":"memory.read"}"#)["value"] as? [String: Any] ?? [:]
     let facts = read["facts"] as? [[String: Any]] ?? []
-    check("the general fact and the English one are given, the German one is not",
-          Set(facts.compactMap { $0["text"] as? String }) == ["Likes short answers", "Wants business English"])
+    check("the general fact, the English one and the German one are given; one of a profile not in the library is not",
+          Set(facts.compactMap { $0["text"] as? String }) == ["Likes short answers", "Wants business English", "Reisen nach Berlin"])
+    check("the German fact is the de → ru profile's",
+          facts.first { $0["text"] as? String == "Reisen nach Berlin" }.map {
+              $0["scope"] as? String == "profile" && $0["profileID"] as? String == germanForRussians.id.uuidString } == true)
     check("with a scope, and a profile for the profile's",
           facts.first { $0["text"] as? String == "Likes short answers" }?["scope"] as? String == "general"
               && facts.first { $0["text"] as? String == "Wants business English" }.map {

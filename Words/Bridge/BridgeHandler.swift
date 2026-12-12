@@ -100,11 +100,11 @@ nonisolated struct BridgeHandler {
         switch readLibrary() {
         case .failure(let failure): return failure.reply(id: id)
         case .success(let read):
-            // The shape of `KnownPack` in Words EX: every profile that learns
-            // English, whatever its meanings are written in, with the decks and
-            // words of those profiles. The extension picks the profile of its
-            // own meanings language.
-            let profiles = read.library.profiles.filter { $0.learningCode == "en" }
+            // The shape of `KnownPack` in Words EX: every profile, whatever
+            // pair it learns, with the decks and words of those profiles. The
+            // extension picks the profiles of its own learning languages and
+            // meanings language (BRIDGE.md, "Any languages").
+            let profiles = read.library.profiles
             let ids = Set(profiles.map(\.id))
             let all = read.library.entries.filter { ids.contains($0.profileID) }
 
@@ -160,14 +160,14 @@ nonisolated struct BridgeHandler {
 
     // MARK: - settings.get
 
-    /// The AI chosen in Words and the English profiles, without any key.
+    /// The AI chosen in Words and the profiles of every pair, without any key.
     private func settings(id: String) -> [String: Any] {
         var profiles: [[String: String]] = []
         switch readLibrary() {
         case .failure(.missing): break
         case .failure(let failure): return failure.reply(id: id)
         case .success(let read):
-            profiles = read.library.profiles.filter { $0.learningCode == "en" }
+            profiles = read.library.profiles
                 .map { ["id": $0.id, "learningCode": $0.learningCode, "nativeCode": $0.nativeCode] }
         }
         return Self.success(id: id, ["engine": BridgeSettings.engine(read: readSetting), "profiles": profiles])
@@ -182,7 +182,7 @@ nonisolated struct BridgeHandler {
     }
 
     /// What Wordy remembers, read and nothing else: general facts and those of
-    /// the English profiles. Nothing here creates or changes `Memory.json`.
+    /// the profiles in the library, of any pair. Nothing here creates or changes `Memory.json`.
     private func memory(id: String) -> [String: Any] {
         let url = folder.appending(path: LibraryLocation.wordyFolder, directoryHint: .isDirectory)
             .appending(path: LibraryLocation.memoryFilename)
@@ -198,16 +198,16 @@ nonisolated struct BridgeHandler {
         let isOn = stored.isOn ?? true
         var facts: [[String: Any]] = []
         if isOn {
-            var english: Set<String> = []
+            var known: Set<String> = []
             if case .success(let read) = readLibrary() {
-                english = Set(read.library.profiles.filter { $0.learningCode == "en" }.map(\.id))
+                known = Set(read.library.profiles.map(\.id))
             }
             for fact in stored.facts ?? [] {
                 guard let profile = fact.profileID else {
                     facts.append(["text": fact.text, "scope": "general"])
                     continue
                 }
-                if english.contains(profile) {
+                if known.contains(profile) {
                     facts.append(["text": fact.text, "scope": "profile", "profileID": profile])
                 }
             }

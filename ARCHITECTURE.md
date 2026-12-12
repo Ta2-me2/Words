@@ -1956,8 +1956,9 @@ nobody has checked is worse than no rule.
 `Words/Bridge/` holds what the native messaging host `words-bridge` runs: the
 framing (four bytes of length, then JSON) and a handler for `hello`, `snapshot`
 `push` and `remove`, written against Foundation alone so `Tests/run.sh` can exercise it.
-`snapshot` answers with every profile that learns English, whatever language its
-meanings are in, and the extension picks the one for its own meanings language.
+`snapshot` answers with every profile, whatever pair it learns, and the extension
+picks the ones for its own learning languages and meanings language (BRIDGE.md,
+"Any languages"); `settings.get` lists the same profiles.
 The host never writes `Library.json`: it reads it with a few small `Decodable`
 types of its own and drops `.wordspack` packages and `.wordsremove` requests
 into `Inbox/` through a `.tmp` name and a rename, each named `<ms>-<uuid>`: the
@@ -2045,7 +2046,7 @@ decimal indices of the first entry, and `profiles` and `decks` repeat on every p
 `BridgeSettings` reads the chosen AI from the app's own settings through `CFPreferences`
 (domain `com.words.app`, keys `companion` and `apiConnection`), never the Keychain, so no
 key can reach an answer of the broker's own; `memory.read` reads `Wordy/Memory.json` and gives the general
-facts and those of the English profiles, nothing else of a fact. The broker still writes
+facts and those of the profiles in the library, of any pair, nothing else of a fact. The broker still writes
 nothing but `Inbox/`.
 
 In Words, `BridgeHost` (`App`) owns the `BridgeSocketServer` and the `AIHub` the app uses.
