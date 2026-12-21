@@ -17,17 +17,20 @@ dist/
 # macOS
 .DS_Store
 
-# Promo video. The Remotion sources are kept; the heavy parts are not:
-# node_modules, the raw screen recording and anything rendered from it.
-promo/node_modules/
-promo/out/
-promo/public/footage/
+# Promo video for a portfolio, made in Remotion. Not part of the app.
+promo/
 .agents/
 .claude/skills
 
-# Model spike (stage 4): built models and raw logs
-Spikes/ModelSpike/build/
-Spikes/ModelSpike/results/raw/
+# Model spike (stage 4). Out of the tree since 2.0; in the history up to 1383803.
+Spikes/ModelSpike/
+
+# Working notes kept on the author's Mac: plan, code audit, design review.
+docs/ROADMAP.md
+docs/AUDIT.md
+docs/AUDIT-PLAN.md
+docs/DESIGN-REVIEW.md
+docs/DESIGN-REVIEW-PLAN.md
 
 # Wordy spike (stage 8): compiled tools and snapshots
 Spikes/WordySpike/build/

@@ -1,1 +1,0 @@
-../../../../../Words/AI/TranscriptHistory.swift

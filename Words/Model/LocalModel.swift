@@ -5,7 +5,7 @@ import Foundation
 /// Lives in `Model`, not in the package that runs the weights, so that the
 /// recommendation and what each model can do are checked without MLX
 /// (DECISIONS п. 105). Numbers come from the measurements of stage 4
-/// (`Spikes/ModelSpike/results`).
+/// (`Spikes/ModelSpike/results`, in the history up to commit 1383803).
 nonisolated struct LocalModel: Identifiable, Hashable, Sendable {
 
     nonisolated enum Tier: String, CaseIterable, Sendable {

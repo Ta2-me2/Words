@@ -962,8 +962,8 @@ sent before templates: `Tests/WordyPromptChecks.swift` holds them to
 The set in use is registered once (`WordyPrompts.register`, a `Mutex`, like
 `LanguageCatalog.register`) and every builder takes `prompts: WordyPrompts = .current`,
 so chats, games, sheets and the bridge's chat get a learner's changes without the
-set being handed down through views; the checks and `Spikes/ModelSpike`, which
-register nothing, measure the standard set. `PromptStore` (`Persistence`) reads and
+set being handed down through views; the checks, which register nothing, measure
+the standard set. `PromptStore` (`Persistence`) reads and
 writes `Wordy/Prompts.json` and registers what it holds: only the prompts that
 differ from the standard, each with the FNV-1a fingerprint of the standard it
 replaced, so an improved standard reaches everyone who never changed it and a
@@ -1038,9 +1038,8 @@ refuses a set with no words or too few for a game; `get_statistics`
 (`WordyStatistics.answer`) answers "forgotten most", "time studied", "progress" and
 "due today" in a sentence worked out from `Library.reviews` (practice does not
 count as forgetting). Reading calls get the same refusal of schedule and history
-arguments as writing ones. `Spikes/ModelSpike` links the app's own `Model` and
-asks each model through these same tools and instructions, to measure which models
-call them right (below).
+arguments as writing ones. Which models call them right was measured through
+these same tools and instructions (below).
 
 `add_words` takes the words themselves, or a `topic` and a `count` (5–30, 20 by
 default): "a deck of twenty words about the airport". A list written inside a tool
@@ -1798,23 +1797,20 @@ plural forms, and then runs them a second time in a made-up language, `zz`, in
 which every text of the catalog is wrapped in ‹ ›: there the window's text
 changes and everything a model is told must stay English.
 
-### Measuring models: `Spikes/ModelSpike`
+### Measuring models
 
 Which local models the app offers was decided from measurements, not
-reputation. `Spikes/ModelSpike` is a small standalone Swift package (not part of
-the app target or of `Tests/run.sh`) that downloads a model, loads it the way
-the app does, and records speed, peak memory, whether it reads a picture, and
-how reliably it calls tools for the actions Wordy may take. Apple Intelligence
-goes through the same session API. Its scoring and thresholds live in
-`SpikeCore` with its own `check.sh`; results are JSON in `results/`. Since stage
-25d `SpikeCore` compiles the app's `Model`, `Scheduling` and `FoundationTool`
-through symbolic links (`Sources/SpikeCore/App`): a model is asked in the chat's
-own instructions, with the chat's own tools over a fixed library (`Bench`), and
-a run is judged by what the card would show and what the reply says — words
-that are not the word again, no unasked arguments, no "done" before Apply, no
-number a tool did not give. `--mode cannot` asks the models without tools
-whether they say so honestly. To measure another Mac, build with `xcodebuild` (Release) and run
-`run-all.sh`; see its README.
+reputation. A small standalone Swift package, `Spikes/ModelSpike` (never part of
+the app target or of `Tests/run.sh`), downloaded a model, loaded it the way the
+app does, and recorded speed, peak memory, whether it reads a picture, and how
+reliably it calls tools for the actions Wordy may take; Apple Intelligence went
+through the same session API. It compiled the app's `Model`, `Scheduling` and
+`FoundationTool` and asked each model in the chat's own instructions, with the
+chat's own tools over a fixed library, judging a run by what the card would show
+and what the reply says. The numbers it produced are the ones in
+`Model/LocalModel.swift`. The spike was taken out of the tree for the 2.0
+release; it is in the history up to commit `1383803`, with its README and
+`run-all.sh` for measuring another Mac.
 
 ### Wordy's look: `docs/WORDY.md`, `Spikes/WordySpike`
 
