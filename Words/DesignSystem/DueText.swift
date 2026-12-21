@@ -40,14 +40,15 @@ nonisolated enum DueText {
         }
     }
 
-    /// The same thing said in a sentence, for the day's summary.
-    static func sentence(nextDue: Date?, now: Date, calendar: Calendar = .current) -> String {
+    /// The same thing said in a sentence, for the day's summary. Nil for
+    /// tomorrow: after a finished day that goes without saying.
+    static func sentence(nextDue: Date?, now: Date, calendar: Calendar = .current) -> String? {
         guard let nextDue else { return String(localized: "Nothing scheduled yet.") }
         switch when(nextDue, now: now, calendar: calendar) {
         case .none: return String(localized: "Nothing scheduled yet.")
         case .ready: return String(localized: "Ready to review.")
         case .laterToday: return String(localized: "Next review later today.")
-        case .tomorrow: return String(localized: "Next review tomorrow.")
+        case .tomorrow: return nil
         case .weekday(let day), .date(let day): return String(localized: "Next review \(day).")
         }
     }

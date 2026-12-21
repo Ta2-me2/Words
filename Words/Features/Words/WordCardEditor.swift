@@ -113,9 +113,6 @@ struct WordCardEditor: View {
             case .note: "Note"
             }
         }
-
-        /// A card is a word and what it means; the rest can wait.
-        var isRequired: Bool { self == .term || self == .meaning }
     }
 
     /// Room a field has beyond its text on each side, for the cursor. Taken
@@ -291,7 +288,7 @@ struct WordCardEditor: View {
         Text(mark.text)
             .font(CardStyle.font(for: mark))
             .foregroundStyle(Palette.secondaryText)
-            .background { frame(isFocused: false, isHovered: isOverGender) }
+            .background { frame(isFocused: false, isHovered: isOverGender, isMissing: false) }
             .background(ViewAnchor.Reader(anchor: genderAnchor))
             .contentShape(.rect)
             .onHover { isOverGender = $0 }
@@ -589,9 +586,11 @@ struct WordCardEditor: View {
     private func slot<Content: View>(_ field: Field, @ViewBuilder content: () -> Content) -> some View {
         let isFocused = focus == field
         return content()
-            .background { frame(isFocused: isFocused, isHovered: hovered == field) }
+            .background { frame(isFocused: isFocused, isHovered: hovered == field, isMissing: isMissing(field)) }
             .overlay(alignment: .top) {
-                if isFocused || hovered == field || isMissing(field) {
+                // The word is the card's headline and says what it is; a
+                // caption over its tall text only covered the letters.
+                if field != .term, isFocused || hovered == field || isMissing(field) {
                     caption(for: field)
                 }
             }
@@ -613,9 +612,6 @@ struct WordCardEditor: View {
                     .foregroundStyle(Palette.critical)
             }
             Text(field.name)
-            if field.isRequired {
-                Text("· required")
-            }
         }
         .font(.caption2)
         .foregroundStyle(Palette.secondaryText)
@@ -628,10 +624,12 @@ struct WordCardEditor: View {
         .transition(.opacity)
     }
 
-    private func frame(isFocused: Bool, isHovered: Bool) -> some View {
+    /// A required field left empty is outlined in red: the word has no
+    /// caption to say so.
+    private func frame(isFocused: Bool, isHovered: Bool, isMissing: Bool) -> some View {
         RoundedRectangle(cornerRadius: Metrics.smallRadius, style: .continuous)
             .strokeBorder(
-                isFocused ? Palette.selection : (isHovered ? Palette.separator : .clear),
+                isMissing ? Palette.critical : (isFocused ? Palette.selection : (isHovered ? Palette.separator : .clear)),
                 lineWidth: isFocused ? 2 : 1
             )
             .padding(.horizontal, -Self.frameOutset.width)
@@ -796,21 +794,26 @@ struct WordCardEditor: View {
 
             // A deck is not part of the card — it is where the card is filed —
             // so it sits under it rather than on it.
+            // In a grouped row, as in Settings, so it does not float loose.
             if !decks.isEmpty {
-                HStack(spacing: 12) {
-                    Text("Deck")
-                        .foregroundStyle(Palette.secondaryText)
-                    Spacer(minLength: 8)
-                    Picker("Deck", selection: $deckID) {
-                        Text("None").tag(UUID?.none)
-                        Divider()
-                        ForEach(decks) { deck in
-                            Text(store.library.path(of: deck)).tag(Optional(deck.id))
+                GroupedRows {
+                    GroupedRow(showsDivider: false) {
+                        HStack(spacing: 12) {
+                            Text("Deck")
+                            Spacer(minLength: 8)
+                            Picker("Deck", selection: $deckID) {
+                                Text("None").tag(UUID?.none)
+                                Divider()
+                                ForEach(decks) { deck in
+                                    Text(store.library.path(of: deck)).tag(Optional(deck.id))
+                                }
+                            }
+                            .labelsHidden()
+                            .fixedSize()
                         }
                     }
-                    .labelsHidden()
-                    .frame(maxWidth: 280)
                 }
+                .padding(.bottom, 6)
             }
 
             // Never greyed (Д-008): pressed too soon, it takes the cursor to

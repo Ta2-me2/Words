@@ -366,6 +366,45 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
         speakingExample = false
     }
 
+    // MARK: - Keeping the output awake
+
+    /// An engine that plays nothing, only so the output stays open.
+    ///
+    /// Bluetooth headphones let their audio stream sleep after a few seconds
+    /// of silence, and waking it takes about a second — the first part of the
+    /// word goes with it. A review that speaks every answer is silent between
+    /// answers for exactly that long, so for the length of the review the
+    /// output is held open: silence going out costs nothing a learner can hear.
+    private var keepAwake: AVAudioEngine?
+    private var keepAwakeObserver: NSObjectProtocol?
+
+    /// Holds the output open until `releaseOutput()`.
+    func holdOutput() {
+        guard keepAwake == nil else { return }
+        let engine = AVAudioEngine()
+        _ = engine.mainMixerNode   // an output with nothing connected renders silence
+        engine.prepare()
+        guard (try? engine.start()) != nil else { return }
+        keepAwake = engine
+        // Headphones put on or taken off stop the engine; start it again on
+        // whatever the output is now.
+        keepAwakeObserver = NotificationCenter.default.addObserver(
+            forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let engine = self?.keepAwake, !engine.isRunning else { return }
+                try? engine.start()
+            }
+        }
+    }
+
+    func releaseOutput() {
+        if let keepAwakeObserver { NotificationCenter.default.removeObserver(keepAwakeObserver) }
+        keepAwakeObserver = nil
+        keepAwake?.stop()
+        keepAwake = nil
+    }
+
     // MARK: - Finishing
 
     private func finished() {

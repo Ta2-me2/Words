@@ -96,11 +96,17 @@ struct StudySessionView: View {
             if session == nil {
                 session = StudySession(profile: profile, deck: deck, mode: mode, store: store)
             }
+            // Answers are spoken the moment they appear only if the output is
+            // already awake: Bluetooth headphones take a second to wake.
+            if profile.speaksOnReveal || profile.speaksExampleOnReveal {
+                speaker.holdOutput()
+            }
         }
         .onDisappear {
             // The counts behind the sheet are about to be looked at, and the
             // library has just changed.
             speaker.stop()
+            speaker.releaseOutput()
             clock.refresh()
             chatWindow.close(animated: false)
             // An installed model holds gigabytes while it is loaded; the

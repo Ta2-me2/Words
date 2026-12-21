@@ -89,17 +89,19 @@ struct SittingEndView: View {
                         if summary.streak > 0 {
                             figure(
                                 String(localized: "\(summary.streak) days"),
-                                label: summary.opensDay ? String(localized: "Streak · +1 today") : String(localized: "Streak")
+                                label: String(localized: "Streak")
                             )
                         }
                     }
                     .padding(.top, Metrics.Space.xs)
                 }
 
-                Text(nextLine(summary))
-                    .font(.callout)
-                    .foregroundStyle(Palette.secondaryText)
-                    .multilineTextAlignment(.center)
+                if let next = nextLine(summary) {
+                    Text(next)
+                        .font(.callout)
+                        .foregroundStyle(Palette.secondaryText)
+                        .multilineTextAlignment(.center)
+                }
             }
             // Wordy hidden or not, the whole block sits a little above the
             // middle: the bar below takes the rest.
@@ -114,7 +116,7 @@ struct SittingEndView: View {
         return mode.isPractice ? String(localized: "Practice Finished") : String(localized: "Session Complete")
     }
 
-    private func nextLine(_ summary: SittingSummary) -> String {
+    private func nextLine(_ summary: SittingSummary) -> String? {
         if mode.isPractice {
             return summary.answered == 0 && mode == .practiceToday
                 ? String(localized: "Nothing has been reviewed today yet.")
@@ -160,8 +162,7 @@ struct SittingEndView: View {
 
     /// Where the answer buttons were: the hand and the eye are already there.
     private var finishBar: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: Metrics.Space.s) {
+        HStack(spacing: Metrics.Space.s) {
                 // The same ways on as Home's "Practice" once the day is done.
                 // Grey beside the blue Done: one blue button on the sheet.
                 Menu("Practice More") {
@@ -176,11 +177,6 @@ struct SittingEndView: View {
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
                     .keyboardShortcut(.defaultAction)
-            }
-
-            Text("Return to finish")
-                .font(.caption)
-                .foregroundStyle(Palette.secondaryText)
         }
         .padding(.horizontal, Metrics.cardPadding)
         .padding(.vertical, 14)

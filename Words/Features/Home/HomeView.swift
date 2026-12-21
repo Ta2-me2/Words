@@ -171,33 +171,16 @@ struct HomeView: View {
 
                         if hasWork {
                             // The ordinary thing, blue, and every other way to
-                            // study behind the arrow beside it. Two buttons,
-                            // not a `Menu` with a primary action: SwiftUI draws
-                            // that grey whatever its style (Д-001).
-                            HStack(spacing: 4) {
-                                Button {
-                                    router.startStudy()
-                                } label: {
-                                    Text(isUnfinished ? "Continue Review" : "Start Review")
-                                }
-                                .buttonStyle(.borderedProminent)
-                                .keyboardShortcut(.defaultAction)
-
-                                Menu {
-                                    StudyMenuContent(profile: profile, deck: nil, store: store, router: router, clock: clock)
-                                } label: {
-                                    // Text, not a bare image: an image alone
-                                    // makes the button smaller than its
-                                    // neighbour at the large size.
-                                    Text(Image(systemName: "chevron.down"))
-                                }
-                                .menuStyle(.button)
-                                .menuIndicator(.hidden)
-                                .help("Other ways to study")
-                                .accessibilityLabel(Text("Other Ways to Study"))
+                            // study behind the grey arrow joined to it.
+                            SplitButton(
+                                action: { router.startStudy() },
+                                menuHelp: "Other ways to study",
+                                menuAccessibilityLabel: "Other Ways to Study"
+                            ) {
+                                Text(isUnfinished ? "Continue Review" : "Start Review")
+                            } menuItems: {
+                                StudyMenuContent(profile: profile, deck: nil, store: store, router: router, clock: clock)
                             }
-                            .controlSize(.large)
-                            .fixedSize()
                         } else if counts.words > 0 {
                             HStack(spacing: 12) {
                                 Label("Up to date", systemImage: "checkmark.circle")

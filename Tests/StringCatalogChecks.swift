@@ -246,8 +246,8 @@ func checkStringCatalog() {
     check("ready to review", DueText.sentence(nextDue: now, now: now, calendar: calendar) == "Ready to review.")
     check("later today, in a sentence",
           DueText.sentence(nextDue: later(days: 0, hours: 3), now: now, calendar: calendar) == "Next review later today.")
-    check("tomorrow, in a sentence",
-          DueText.sentence(nextDue: later(days: 1), now: now, calendar: calendar) == "Next review tomorrow.")
+    check("tomorrow goes without saying",
+          DueText.sentence(nextDue: later(days: 1), now: now, calendar: calendar) == nil)
     check("a weekday, in a sentence",
           DueText.sentence(nextDue: saturday, now: now, calendar: calendar) == "Next review \(weekday).")
     check("a date, in a sentence",
