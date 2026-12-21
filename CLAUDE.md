@@ -41,7 +41,8 @@ swift test --package-path Packages/WordFallSDK   # 28 проверок игры 
 xcodebuild -project Words.xcodeproj -scheme Words -configuration Debug \
   -derivedDataPath build -skipPackagePluginValidation -skipMacroValidation build
 xcodebuild -downloadComponent MetalToolchain   # если сборка падает на 'metal' (или Xcode → Settings → Components)
-rm -rf build                                   # если падает на 'SwiftSyntax' после смены Xcode/SDK: кэш со старым prebuilt (DECISIONS п. 45)
+TOOLCHAINS=com.words.metal-27-2 xcodebuild …   # если Metal Toolchain не скачивается (серверы Apple отдают 403): metal из старого тулчейна 27.2 через ~/Library/Developer/Toolchains/WordsMetal-27.2.xctoolchain (DECISIONS п. 230)
+rm -rf build                                   # копия, которой пользуется пользователь, — build/Build/Products/Debug/Words.app, на неё смотрит мост; без нужды не удалять. Если падает на 'SwiftSyntax' после смены Xcode/SDK: кэш со старым prebuilt (DECISIONS п. 45)
 Scripts/make-dmg.sh                            # образ диска для релиза
 python3 Scripts/audit-check.py                  # формат docs/AUDIT.md и связь с ROADMAP
 python3 -I Scripts/strings-check.py             # после сборки: тексты интерфейса не идут мимо String Catalog; selftest — фикстуры проверки
