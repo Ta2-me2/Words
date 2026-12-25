@@ -98,10 +98,13 @@ func checkLargeLibraryShortcuts() {
     let small = Deck(profileID: profile.id, name: "Small")
     shelf.decks = [top, inner, small]
     let homes: [UUID?] = [top.id, inner.id, nil, top.id, small.id]
-    shelf.entries = (0..<40).map { index in
-        Entry(profileID: profile.id, deckID: index < 38 ? homes[index % 4] : small.id,
-              term: index == 5 ? " " : "Wort\(index)", meaning: "word \(index)",
-              createdAt: base.addingTimeInterval(Double((index * 7919) % 40) * 60))
+    // In steps with their types: as one expression, older compilers give up on it.
+    shelf.entries = (0..<40).map { (index: Int) -> Entry in
+        let deckID: UUID? = index < 38 ? homes[index % 4] : small.id
+        let term: String = index == 5 ? " " : "Wort\(index)"
+        let minutes: Int = (index * 7919) % 40
+        return Entry(profileID: profile.id, deckID: deckID, term: term, meaning: "word \(index)",
+                     createdAt: base.addingTimeInterval(Double(minutes) * 60))
     }
     let (collections, tooSmall) = GameVocabulary.shelf(for: profile, in: shelf)
     let decks = shelf.decks(in: profile.id)
