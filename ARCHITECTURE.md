@@ -1963,8 +1963,8 @@ time of writing in milliseconds, thirteen digits, then a uuid. `Bridge/main.swif
 app again ad hoc and writes the browser's permission file. The contract is
 `docs/BRIDGE.md` in the Words EX repository.
 
-Settings → General shows Words EX (its logo and an Install button that waits
-for `BrowserConnection.storeURL`) and the browsers on this Mac. A browser is
+Settings → General shows Words EX (its logo and an Install button that opens
+`BrowserConnection.storeURL`, its Chrome Web Store page) and the browsers on this Mac. A browser is
 found by its app (`NSWorkspace.urlForApplication(withBundleIdentifier:)`), not by
 its data folder: other tools create empty `NativeMessagingHosts` folders for
 browsers that were never installed. `BrowserConnection.known` lists the Chromium

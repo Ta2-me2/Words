@@ -51,7 +51,9 @@ func checkBrowserConnection() {
           BrowserConnection.unsupported.map(\.name).contains("Safari")
               && !BrowserConnection.known.map(\.name).contains("Safari")
               && BrowserConnection.unsupported.map(\.name).contains("Firefox"))
-    check("no store link until Words EX is published", BrowserConnection.storeURL == nil)
+    check("the store link opens the extension the bridge answers",
+          BrowserConnection.storeURL.host() == "chromewebstore.google.com"
+              && BrowserConnection.allowedOrigin == "chrome-extension://\(BrowserConnection.storeURL.lastPathComponent)/")
     try! FileManager.default.createDirectory(at: support.appending(path: "Dia/User Data"), withIntermediateDirectories: true)
 
     // MARK: Connecting

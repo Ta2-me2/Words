@@ -69,9 +69,9 @@ nonisolated enum BrowserConnection {
         OtherBrowser(name: "Zen", bundleID: "app.zen-browser.zen"), // not UI: browser names
     ]
 
-    /// Where Words EX will be installed from; nil until it is published, and
-    /// the button waits (DECISIONS п. 188).
-    static let storeURL: URL? = nil
+    /// Where Words EX is installed from: its page in the Chrome Web Store
+    /// (DECISIONS п. 232).
+    static let storeURL = URL(string: "https://chromewebstore.google.com/detail/words-ex/lmnfdianmjjpnibeccgjmfamhmhgeedj")! // not UI: a link
 
     static var applicationSupport: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first

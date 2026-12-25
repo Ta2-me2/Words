@@ -104,7 +104,7 @@ RealityKit, свои колоды, очки, уровни, точность. О�
 Своя запись слова и примера или голос macOS, где он есть. Значков звука нет, если звучать нечему. Нет голоса в macOS вовсе (грузинский) — так и сказано, вместо ссылки «скачать голос». *(Interface)*
 
 ### F20. Мост к Words EX
-Посредник `words-bridge` внутри `Words.app` отвечает расширению по Native Messaging: `hello`, `snapshot`, `push`, `remove`. Settings → General: блок Words EX (логотип, «Install» — пока заглушка до публикации) и список браузеров на этом Mac: браузеры на Chromium — с «Connect» / «Disconnect» у каждого (ставит или убирает файл-разрешение), остальные — бледно, «Not supported yet» (DECISIONS п. 188). Пакеты из браузера тихо импортируются из `Inbox`. *(The browser bridge)*
+Посредник `words-bridge` внутри `Words.app` отвечает расширению по Native Messaging: `hello`, `snapshot`, `push`, `remove`. Settings → General: блок Words EX (логотип, «Install» открывает страницу в Chrome Web Store, DECISIONS п. 232) и список браузеров на этом Mac: браузеры на Chromium — с «Connect» / «Disconnect» у каждого (ставит или убирает файл-разрешение), остальные — бледно, «Not supported yet» (DECISIONS п. 188). Пакеты из браузера тихо импортируются из `Inbox`. *(The browser bridge)*
 
 ### F21. Settings (⌘,)
 Внешний вид (тема — только из системы, DECISIONS п. 209), Words EX и браузеры, Wordy, ИИ (выбор и установка модели).

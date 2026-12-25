@@ -123,13 +123,7 @@ private struct BrowserSettings: View {
                     .foregroundStyle(Palette.secondaryText)
             }
             Spacer()
-            if let store = BrowserConnection.storeURL {
-                Button("Install") { NSWorkspace.shared.open(store) }
-            } else {
-                Button("Install") {}
-                    .disabled(true)
-                    .help("Coming soon to the Chrome Web Store")
-            }
+            Button("Install") { NSWorkspace.shared.open(BrowserConnection.storeURL) }
         }
     }
 
