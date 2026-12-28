@@ -19,6 +19,15 @@
     "“%@”" : {
 
     },
+    "Check for Updates…" : {
+
+    },
+    "Check for updates automatically" : {
+
+    },
+    "Download from GitHub" : {
+
+    },
     "“%@”\nClick to hear the example." : {
 
     },
@@ -51,7 +60,22 @@
     "“%@” needs a value." : {
 
     },
+    "Once a day Words asks GitHub whether there is a newer version. Nothing about you or your words is sent." : {
+
+    },
     "“this card” beside a card, “what the learner tells you” in a free chat." : {
+
+    },
+    "Update" : {
+
+    },
+    "Update to Words %@" : {
+
+    },
+    "Updates" : {
+
+    },
+    "Version %@" : {
 
     },
     "“with the flashcard in front of them” beside a card, “with the language they are learning” in a free chat." : {
@@ -91,6 +115,12 @@
 
     },
     "**Time**: everything done in the app: flashcards, extra practice and the word games." : {
+
+    },
+    "Words %@ is available" : {
+
+    },
+    "Words couldn’t update itself." : {
 
     },
     "**Words learned** — out of learning for the first time. Words you set aside as already known are not counted." : {

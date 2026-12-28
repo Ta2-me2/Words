@@ -47,6 +47,8 @@ Type one word, paste a whole list or import an Anki deck. Wordy can write the ex
 2. Open Words. macOS will block it the first time, because the app isn't signed with a paid Apple Developer certificate. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. You only need to do this once.
 3. Tell Wordy which language you are learning. **Getting Started** on Home then helps you add your first words.
 
+When a new version comes out, an **Update** button appears at the bottom of the sidebar. Click it, and Words updates itself.
+
 <details>
 <summary>macOS says the app is damaged?</summary>
 <br>
@@ -144,7 +146,7 @@ Small things you might not find on your own.
 
 ---
 
-**Privacy.** No accounts, no analytics. Your words are stored on your Mac in `~/Library/Application Support/Words`. They leave it only if you choose an AI provider on the internet, and Words tells you first.
+**Privacy.** No accounts, no analytics. Your words are stored on your Mac in `~/Library/Application Support/Words`. They leave it only if you choose an AI provider on the internet, and Words tells you first. Once a day Words asks GitHub whether there is a newer version; you can turn that off in **Settings → General**.
 
 **Found a bug or have an idea?** [Open an issue](https://github.com/Ta2-me2/Words/issues).
 

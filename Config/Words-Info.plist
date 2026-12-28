@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Only what Xcode has no build setting for: updates (Packages/AppUpdates).
+     The rest of Info.plist is generated and merged with this. -->
+<plist version="1.0">
+<dict>
+	<key>SUFeedURL</key>
+	<string>https://github.com/Ta2-me2/Words/releases/latest/download/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>WlcXp4x+iWLMSK0qytt1/ttAZGDvyBSWirSH/SyEqgc=</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUAllowsAutomaticUpdates</key>
+	<false/>
+	<key>SUVerifyUpdateBeforeExtraction</key>
+	<true/>
+	<key>SURequireSignedFeed</key>
+	<true/>
+	<key>SURequireFeedBundleIdentifier</key>
+	<true/>
+</dict>
+</plist>

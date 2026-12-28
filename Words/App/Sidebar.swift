@@ -37,6 +37,7 @@ struct Sidebar: View {
             }
         }
         .listStyle(.sidebar)
+        .safeAreaInset(edge: .bottom, spacing: 0) { UpdateButton() }
         .toolbar {
             // Beside the sidebar toggle, where the window's own controls live
             // rather than the library's.

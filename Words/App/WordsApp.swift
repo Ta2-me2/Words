@@ -1,4 +1,5 @@
 import AppKit
+import AppUpdates
 import SwiftUI
 
 @main
@@ -12,6 +13,7 @@ struct WordsApp: App {
     @State private var clock = AppClock()
     @State private var installer = CompanionInstaller(folder: LibraryLocation.modelsURL, transport: .live)
     @State private var ai = BridgeHost.shared.ai
+    @State private var updates = AppUpdater(repository: "Ta2-me2/Words")
 
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
@@ -26,6 +28,7 @@ struct WordsApp: App {
                 .environment(clock)
                 .environment(installer)
                 .environment(ai)
+                .environment(updates)
                 .frame(
                     minWidth: Metrics.windowMinWidth,
                     minHeight: Metrics.windowMinHeight
@@ -49,7 +52,7 @@ struct WordsApp: App {
         .windowToolbarStyle(.unified)
         .defaultSize(width: 1040, height: 680)
         .commands {
-            WordsCommands(store: store, router: router)
+            WordsCommands(store: store, router: router, updates: updates)
         }
 
         // The item of a Words the broker started: no window, no Dock icon.
@@ -65,6 +68,7 @@ struct WordsApp: App {
                 .environment(installer)
                 .environment(ai)
                 .environment(BridgeHost.shared.prompts)
+                .environment(updates)
         }
 
         // Wordy's prompts, to read, change and restore (F41).
@@ -193,8 +197,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 struct WordsCommands: Commands {
     let store: LibraryStore
     let router: Router
+    let updates: AppUpdater
 
     var body: some Commands {
+        CommandGroup(after: .appInfo) {
+            CheckForUpdatesCommand(updates: updates)
+        }
+
         CommandGroup(replacing: .newItem) {
             Button("New Word") { router.newWord() }
                 .keyboardShortcut("n", modifiers: .command)

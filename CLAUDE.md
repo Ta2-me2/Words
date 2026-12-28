@@ -42,7 +42,9 @@ xcodebuild -project Words.xcodeproj -scheme Words -configuration Debug \
   -derivedDataPath build -skipPackagePluginValidation -skipMacroValidation build
 xcodebuild -downloadComponent MetalToolchain   # если сборка падает на 'metal' (или Xcode → Settings → Components; если не скачивается — обход в DECISIONS п. 230)
 rm -rf build                                   # копия, которой пользуется пользователь, — build/Build/Products/Debug/Words.app, на неё смотрит мост; без нужды не удалять. Если падает на 'SwiftSyntax' после смены Xcode/SDK: кэш со старым prebuilt (DECISIONS п. 45)
-Scripts/make-dmg.sh                            # образ диска для релиза
+Scripts/make-dmg.sh                            # образ диска для релиза; перед ним поднять MARKETING_VERSION и CURRENT_PROJECT_VERSION
+Scripts/make-appcast.sh ВЕРСИЯ                 # лента обновлений dist/appcast.xml; к релизу прикладываются образ и она, тег = версия без «v» (DECISIONS п. 233, ../App Update Recipe.md)
+swift test --package-path Packages/AppUpdates   # проверки движка обновлений, секунды
 python3 Scripts/audit-check.py                  # формат docs/AUDIT.md и связь с ROADMAP
 python3 -I Scripts/strings-check.py             # после сборки: тексты интерфейса не идут мимо String Catalog; selftest — фикстуры проверки
 python3 -I Scripts/bridge-ask.py status        # мост: ask / chat / status / hello через words-bridge, как из браузера (WORDS_DATA_FOLDER — своя папка; ask будит Words)
@@ -59,7 +61,7 @@ python3 -I Scripts/profile-bursts.py ТРАССА.trace  # где главный
 ## Стек
 
 - macOS 26, Xcode 27, Swift 6.4: строгая конкурентность, `MainActor` по умолчанию.
-- SwiftUI; RealityKit, PencilKit, Apple Intelligence; MLX через `Packages/WordsCompanion`; игра — `Packages/WordFallSDK`.
+- SwiftUI; RealityKit, PencilKit, Apple Intelligence; MLX через `Packages/WordsCompanion`; обновления — Sparkle через `Packages/AppUpdates`; игра — `Packages/WordFallSDK`.
 - Без песочницы, подпись ad hoc, аккаунт разработчика не нужен.
 
 ## Правила кода

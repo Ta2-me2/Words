@@ -32,6 +32,7 @@ struct SettingsView: View {
 private struct GeneralSettings: View {
     var body: some View {
         Form {
+            UpdateSettings()
             BrowserSettings()
         }
         .formStyle(.grouped)

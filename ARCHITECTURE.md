@@ -402,13 +402,15 @@ Words/
   Exchange/       Zip, and the package Words writes for another copy of itself
   Features/       Intro, Home, Words (add + edit), Library (+ decks), Statistics, Study,
                   Chats, Wordy, Companion (settings, examples), Games (+ Dictation), Export,
-                  Language, Association, Audio
+                  Language, Association, Audio, Updates (the button)
   Resources/      Assets, Wordy's body, the String Catalog
 Bridge/           The broker Chrome starts (words-bridge): a relay to the app's socket
 Tests/            Checks for everything above that has no window in it
 Packages/
   WordFallSDK/    The game, as its developer ships it: a local Swift package
   WordsCompanion/ Installing and running a language model on this Mac (MLX)
+  AppUpdates/     Finding and installing a newer Words (Sparkle)
+Config/           The Info.plist keys Xcode has no build setting for
 ```
 
 The dependency direction is one way: `Features` and `App` know about `AI`
@@ -1946,6 +1948,28 @@ rather than a gap, and a language somebody adds marks none until it is told
 otherwise. Every rule that is written has checks behind it — what the mark
 looks like, whether it is spoken, and what the voice is handed — because a rule
 nobody has checked is worse than no rule.
+
+## Updates
+
+A release on GitHub carries the disk image and `appcast.xml`, a feed that says
+which version it is. `Packages/AppUpdates` wraps Sparkle: once a day it reads
+the feed at `releases/latest/download/appcast.xml`, an address GitHub always
+resolves to the latest release, and compares `CFBundleVersion`. A newer one sets
+`AppUpdater.available`, and `UpdateButton` appears at the foot of the sidebar.
+Sparkle's own window never opens by itself: it would open over a sitting. What
+was found is kept in the app's defaults, because the next check may be a day
+away and the button should not vanish with a restart in between.
+
+A press shows what is new; installing downloads the image, checks it, replaces
+the app and opens it again. If that fails, the old copy stays and a link to the
+release appears under the button. Both the image and the feed are signed with
+an EdDSA key whose public half is in `Config/Words-Info.plist`. An ad-hoc code
+signature says nothing about who made an app, so that key is the only proof of
+origin there is, and there is no way to replace it if it is lost.
+
+A Words the browser started has no window and does not check. A release goes
+out with `Scripts/make-dmg.sh`, then `Scripts/make-appcast.sh VERSION`, which
+refuses a build number that did not grow.
 
 ## The browser bridge
 

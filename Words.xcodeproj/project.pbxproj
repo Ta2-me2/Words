@@ -21,6 +21,7 @@
 		WRDS00000000000000000E08 /* BridgeSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = WRDS00000000000000000E07 /* BridgeSettings.swift */; };
 		WRDS00000000000000000E0A /* APIConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = WRDS00000000000000000E09 /* APIConnection.swift */; };
 		WRDS00000000000000000E0C /* APIKeyLedger.swift in Sources */ = {isa = PBXBuildFile; fileRef = WRDS00000000000000000E0B /* APIKeyLedger.swift */; };
+		WRDS00000000000000000F03 /* AppUpdates in Frameworks */ = {isa = PBXBuildFile; productRef = WRDS00000000000000000F02 /* AppUpdates */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -82,6 +83,7 @@
 				WRDS00000000000000000019 /* WortfallKit in Frameworks */,
 				WRDS0000000000000000001A /* WortfallCore in Frameworks */,
 				WRDS0000000000000000001D /* WordsCompanion in Frameworks */,
+				WRDS00000000000000000F03 /* AppUpdates in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -141,6 +143,7 @@
 				WRDS00000000000000000017 /* WortfallKit */,
 				WRDS00000000000000000018 /* WortfallCore */,
 				WRDS0000000000000000001C /* WordsCompanion */,
+				WRDS00000000000000000F02 /* AppUpdates */,
 			);
 			productName = Words;
 			productReference = WRDS00000000000000000004 /* Words.app */;
@@ -195,6 +198,7 @@
 			packageReferences = (
 				WRDS00000000000000000016 /* XCLocalSwiftPackageReference "Packages/WordFallSDK" */,
 				WRDS0000000000000000001B /* XCLocalSwiftPackageReference "Packages/WordsCompanion" */,
+				WRDS00000000000000000F01 /* XCLocalSwiftPackageReference "Packages/AppUpdates" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = WRDS00000000000000000003 /* Products */;
@@ -316,12 +320,13 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_ASSET_PATHS = "";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = NO;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Words-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Words;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Words records a word in your own voice when you ask it to.";
@@ -330,7 +335,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 2.0.1;
+				MARKETING_VERSION = 2.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.words.app;
 				PRODUCT_NAME = Words;
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -345,12 +350,13 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_ASSET_PATHS = "";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = NO;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Words-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Words;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Words records a word in your own voice when you ask it to.";
@@ -359,7 +365,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 2.0.1;
+				MARKETING_VERSION = 2.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.words.app;
 				PRODUCT_NAME = Words;
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -432,6 +438,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/WordsCompanion;
 		};
+		WRDS00000000000000000F01 /* XCLocalSwiftPackageReference "Packages/AppUpdates" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/AppUpdates;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -446,6 +456,10 @@
 		WRDS0000000000000000001C /* WordsCompanion */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = WordsCompanion;
+		};
+		WRDS00000000000000000F02 /* AppUpdates */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = AppUpdates;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

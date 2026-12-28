@@ -1,4 +1,5 @@
 import AppKit
+import AppUpdates
 import Observation
 import SwiftUI
 
@@ -230,13 +231,19 @@ struct BridgeMenu: View {
 /// The window's content: the app, or nothing while Words runs for the broker.
 struct WindowContent: View {
     @Environment(\.openWindow) private var openWindow
+    @Environment(AppUpdater.self) private var updates
     private let host = BridgeHost.shared
 
     var body: some View {
         Group {
             if host.windowAllowed {
                 RootView()
-                    .onAppear { host.windowOpened() }
+                    .onAppear {
+                        host.windowOpened()
+                        // Here rather than at launch: a Words started for the
+                        // browser has no button to show an update on.
+                        updates.start()
+                    }
                     // A first launch: the window waits, hidden, for Wordy to draw it (F50).
                     .background(PreludeWindowCatcher())
             } else {

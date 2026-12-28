@@ -1,5 +1,5 @@
 {
-  "originHash" : "9729da6b04ee066db9945aa4cd0de778f212d3c28e995350f0704325ebd0eb98",
+  "originHash" : "ef7631c217a1da682dffb331441fbae164170524e630afb6f1008af84254b310",
   "pins" : [
     {
       "identity" : "eventsource",
@@ -25,6 +25,15 @@
       "location" : "https://github.com/ml-explore/mlx-swift-lm",
       "state" : {
         "revision" : "c6446cf7bfb7cea76408013b614d4b2c530eaa03"
+      }
+    },
+    {
+      "identity" : "sparkle",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/sparkle-project/Sparkle",
+      "state" : {
+        "revision" : "7653e0fd5fedeac1951de8059ca891396f8b808c",
+        "version" : "2.11.1"
       }
     },
     {
