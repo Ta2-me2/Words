@@ -43,6 +43,7 @@ xcodebuild -project Words.xcodeproj -scheme Words -configuration Debug \
 xcodebuild -downloadComponent MetalToolchain   # если сборка падает на 'metal' (или Xcode → Settings → Components; если не скачивается — обход в DECISIONS п. 230)
 rm -rf build                                   # копия, которой пользуется пользователь, — build/Build/Products/Debug/Words.app, на неё смотрит мост; без нужды не удалять. Если падает на 'SwiftSyntax' после смены Xcode/SDK: кэш со старым prebuilt (DECISIONS п. 45)
 Scripts/make-dmg.sh                            # образ диска для релиза; перед ним поднять MARKETING_VERSION и CURRENT_PROJECT_VERSION
+Scripts/dmg/layout.sh                          # раскладка окна образа (Scripts/dmg/DS_Store) — только после правки фона или window.applescript; открывает Finder (DECISIONS п. 234)
 Scripts/make-appcast.sh ВЕРСИЯ                 # лента обновлений dist/appcast.xml; к релизу прикладываются образ и она, тег = версия без «v» (DECISIONS п. 233, ../App Update Recipe.md)
 swift test --package-path Packages/AppUpdates   # проверки движка обновлений, секунды
 python3 Scripts/audit-check.py                  # формат docs/AUDIT.md и связь с ROADMAP

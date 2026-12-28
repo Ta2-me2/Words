@@ -1971,6 +1971,10 @@ A Words the browser started has no window and does not check. A release goes
 out with `Scripts/make-dmg.sh`, then `Scripts/make-appcast.sh VERSION`, which
 refuses a build number that did not grow.
 
+The window the image opens in is `Scripts/dmg/`: the picture (`background.mjs`
+draws it) and `DS_Store`, the layout Finder saved. `make-dmg.sh` copies both, so
+a release opens no windows; `layout.sh` saves the layout again after a change.
+
 ## The browser bridge
 
 `Words/Bridge/` holds what the native messaging host `words-bridge` runs: the
