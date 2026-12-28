@@ -9,9 +9,13 @@
 # The feed and the image are signed with the private key in this Mac's Keychain
 # (Sparkle's generate_keys made it). SPARKLE_KEY_FILE names a key file to use
 # instead, for a rehearsal with a throwaway key.
+#
+# REPLACE_IMAGE=1 signs the published version again, for a new image around the
+# same app: the window it opens in, say. A changed app needs a new version, since
+# nobody who has this one would be offered it.
 set -euo pipefail
 
-[[ $# -eq 3 ]] || { sed -n '2,12p' "$0"; exit 64 }
+[[ $# -eq 3 ]] || { sed -n '2,16p' "$0"; exit 64 }
 DMG=${1:A}; NOTES=${2:A}; REPO=$3
 HERE=${0:A:h}
 fail() { print -u2 "make-appcast: $1"; exit 1 }
@@ -51,9 +55,13 @@ else
 fi
 
 # A build number that did not grow is an update nobody is offered.
-LIVE=$(curl -sfL --max-time 20 "https://github.com/$REPO/releases/latest/download/appcast.xml" \
-  | sed -n 's:.*<sparkle\:version>\(.*\)</sparkle\:version>.*:\1:p' | head -1 || true)
-if [[ -n $LIVE ]]; then
+FEED=$(curl -sfL --max-time 20 "https://github.com/$REPO/releases/latest/download/appcast.xml" || true)
+published() { print -r -- "$FEED" | sed -n "s:.*<sparkle\:$1>\(.*\)</sparkle\:$1>.*:\1:p" | head -1 }
+LIVE=$(published version)
+if [[ -n ${REPLACE_IMAGE:-} ]]; then
+  [[ $BUILD == "$LIVE" && $VERSION == "$(published shortVersionString)" ]] \
+    || fail "REPLACE_IMAGE is for the published version only: $(published shortVersionString), build $LIVE"
+elif [[ -n $LIVE ]]; then
   newest=$(print -l "$LIVE" "$BUILD" | sort -V | tail -1)
   [[ $BUILD != "$LIVE" && $newest == "$BUILD" ]] || fail "CFBundleVersion is $BUILD and the published one is $LIVE; raise it"
 fi
